@@ -13,7 +13,7 @@ const html = fs.readFileSync(path.join(ROOT, "public", "index.html"), "utf8");
 const css = fs.readFileSync(path.join(ROOT, "public", "style.css"), "utf8");
 const server = fs.readFileSync(path.join(ROOT, "server.js"), "utf8");
 
-// 1. Le filtre de note Anime DNA doit réellement filtrer la bibliothèque.
+// 1. Le filtre de note de la bibliothèque doit rester opérationnel indépendamment d'Anime DNA.
 const filteredStart = app.indexOf("function filteredAnimes()");
 const filteredEnd = app.indexOf("\nfunction renderStats", filteredStart);
 assert(filteredStart >= 0 && filteredEnd > filteredStart, "filteredAnimes introuvable");
@@ -60,9 +60,32 @@ assert(html.includes('id="csvResultsVisibleCount"'));
 assert(css.includes(".csv-import-workspace"));
 assert(css.includes(".settings-disclosure > summary"));
 
-// 5. Les lignes de note sont des boutons accessibles et navigables.
+// 5. V2.2.0 : le clic sur l'histogramme filtre les jaquettes dans Anime DNA,
+// sans quitter la page ni modifier les filtres de la bibliothèque.
+const galleryUi = fs.readFileSync(path.join(ROOT, "public", "v220-personal-insights.js"), "utf8");
+const galleryModel = require(path.join(ROOT, "public", "v220-personal-insights-model.js"));
+const gallery = [
+  { id: 1, title: "Chef d'œuvre", score: 10 },
+  { id: 2, title: "Très bon", score: "8" },
+  { id: 3, title: "Sans note", score: "" },
+  { id: 4, title: "Excellent", score: 10 }
+];
+const snapshot = JSON.stringify(gallery);
+assert.deepStrictEqual(galleryModel.scoreGallery(gallery, "10").map(a => a.id), [1, 4]);
+assert.deepStrictEqual(galleryModel.scoreGallery(gallery, "8").map(a => a.id), [2]);
+assert.deepStrictEqual(galleryModel.scoreGallery(gallery, "all").map(a => a.id), [1, 4, 2]);
+assert.deepStrictEqual(galleryModel.scoreGallery(gallery, "unrated").map(a => a.id), [3]);
+assert.strictEqual(JSON.stringify(gallery), snapshot, "le filtre de jaquettes doit être non mutatif");
 assert(alm.includes('data-dna-personal-score'));
-assert(alm.includes('window.showLibraryByPersonalScore'));
+assert(alm.includes('window.ALM_V220_SCORE_GALLERY?.render(animes'));
+assert(!alm.includes('window.showLibraryByPersonalScore'), "Anime DNA ne doit plus rediriger vers la bibliothèque");
+assert(app.includes('window.showLibraryByPersonalScore = showLibraryByPersonalScore'), "le filtre existant reste disponible indépendamment");
 assert(css.includes('button.dna-score-column.is-clickable'));
+assert(galleryUi.includes("b.setAttribute('aria-pressed'"));
+assert(galleryUi.includes("b.onclick=()=>{filter=filter===value?'all':value;draw(true);}"));
+assert(galleryUi.includes("window.ALM_CATALOG.openRecords(gallery,"));
+const galleryTest = fs.readFileSync(path.join(ROOT, "scripts", "test-v220-personal-insights-ui.cjs"), "utf8");
+assert(galleryTest.includes("ten.click()") && galleryTest.includes("nine.click()"), "le clic et la désélection restent vérifiés par le test DOM");
+assert(galleryTest.includes("opened.rows.length"), "le test DOM vérifie la navigation entre les fiches");
 
 console.log("OK Beta 16 UI : note Anime DNA, bannière, Réglages et import BetaSeries validés.");
