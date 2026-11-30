@@ -301,3 +301,7 @@ html body #listImportPanel #notebookBulk label>span:first-child{font-size:.82rem
 html body #listImportPanel #notebookBulk :is(button,select,.alm-select-trigger){box-sizing:border-box;min-height:40px;margin:0!important;max-width:100%;white-space:normal;font:inherit}
 html body #listImportPanel #notebookBulk label :is(select,.alm-select,.alm-select-trigger){width:100%;min-width:0}
 @media(max-width:760px){html body #listImportPanel #notebookBulk .alm-bulk-status-group{justify-content:flex-start;flex-basis:100%}html body #listImportPanel #notebookBulk .alm-bulk-status-group label{flex:1 1 145px}html body #listImportPanel #notebookBulk [data-notebook-action=apply-bulk-status]{flex:1 1 180px}}
+
+/* Bulk list feedback uses the existing theme; warnings are textual as well as visual. */
+html body #listImportPanel #notebookBulk .notebook-bulk-notice{flex:1 1 100%;min-width:0;margin:0;color:var(--muted,#bac5dc);font-size:.82rem;line-height:1.5;overflow-wrap:anywhere}
+#listImportPanel .notebook-import-row[data-bulk-suggested=true] .notebook-candidate.is-selected .notebook-candidate-badge{color:var(--text,#f0e5ff)}

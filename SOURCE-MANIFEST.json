@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 24617,
-      "sha256": "6df133bf79058fcc79123aa7c75a339161ef1a48c3cbf210194106b27414965f"
+      "bytes": 25620,
+      "sha256": "c15c4528cdd0cd2aa2095dacdbad4937ee36c68d9151efd5beb5c433dc1d8a34"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -2527,8 +2527,8 @@
     },
     {
       "path": "public/notebook-copy.js",
-      "bytes": 46153,
-      "sha256": "3bdffd6cdc896cb5fa76616dfc03520849ec33e37871a8ac3346237831c93de2"
+      "bytes": 49108,
+      "sha256": "980b4d51e0b55fdf1e5b04d5ccf549ec68b130b82c85ee0d1a633d980e5c49ce"
     },
     {
       "path": "public/notebook.css",
@@ -2537,8 +2537,8 @@
     },
     {
       "path": "public/notebook.js",
-      "bytes": 33260,
-      "sha256": "f80897d3c992b851c77e0538f9e92f13ea914537f01e5ef6bfd2b3748984db16"
+      "bytes": 35454,
+      "sha256": "082eb756a495fefae5c8c2eedce4cb60ebbd910d85dae4d3a4819c2ee814f60f"
     },
     {
       "path": "public/notification-center.js",
@@ -2727,8 +2727,8 @@
     },
     {
       "path": "public/v220.css",
-      "bytes": 30392,
-      "sha256": "d9edef4003d296d57b9c1361dd462a11770fa6a8d3f6aa645397a9d464a3a777"
+      "bytes": 30814,
+      "sha256": "5f69ad689b7f90beabd10640f38e46d6997a6a2e125afba2042b65115910466e"
     },
     {
       "path": "public/watch-status.js",
@@ -3652,8 +3652,8 @@
     },
     {
       "path": "scripts/test-beta67-ui.cjs",
-      "bytes": 11284,
-      "sha256": "7d0fb10badbcd2d46d22994b392f20366631496f946996683f7dd6d7dd524a57"
+      "bytes": 14109,
+      "sha256": "40b8aa1cde0f5149143551119af95386ce7ffb5aebd8e33ca85ebd3874faa051"
     },
     {
       "path": "scripts/test-beta68-release.cjs",
@@ -3887,8 +3887,8 @@
     },
     {
       "path": "scripts/test-beta82-common-profile.cjs",
-      "bytes": 5486,
-      "sha256": "4641f522be3a8bbb889145b188b9ee16db742887ab9867941241c0e9caee1dd4"
+      "bytes": 5771,
+      "sha256": "359bb444c324e539df4f3f8d6cbc7dbd771c467ea24795b93ba04d374f85c64d"
     },
     {
       "path": "scripts/test-beta82-community-navigation.cjs",

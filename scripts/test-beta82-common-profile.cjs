@@ -18,7 +18,7 @@ let captured=null;
 const t=k=>({common:'Animés en commun',viewAllCommon:'Voir tous nos animés en commun',noCommon:'Aucun animé en commun',sample:'Fiches partagées',showcase:'Vitrine',watching:'En cours',discoveries:'Découvrir',back:'Retour',recommend:'Recommander',library:'Bibliothèque',summary:'Résumé',favorites:'Favoris',dna:'Anime DNA',communityTitle:'Communauté',empty:'Aucun animé'}[k]||k);
 const escape=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const mockApi=async(url)=>{if(url==='status')return fakeState;if(url==='friends')return {userId:rootId,relationships:[],cards:[]};if(url==='profiles/'+friendId)return friend;throw Error('UNEXPECTED_API:'+url);};
-const w={ALM_COMMUNITY_API:mockApi,ALM_COMMUNITY_ERROR:error=>error.message,ALM_DESIGN:{escape,language:()=> 'fr'},ALM_COMMUNITY_T:t,ALM_COMMUNITY_SECURITY:{tag:p=>(p.display_name||'Friend')+'#0001'},ALM_COMMUNITY_MODEL:M,ALM_WATCH_STATUS:{label:s=>s},ALM_COMMUNITY_REQUESTS:{create:provider=>provider},ALM_COMMUNITY_WORKSPACE:{reset(){},visit(){},bindLibrary(){},hydratePosters(){},stats(){return '';},library:(data,key,section)=>{captured={data,key,section};return `<span data-tested="true">${data.items.map(x=>escape(x.title)).join(' | ')}</span>`;}},ALM_COMMUNITY_PLUS:{decorate(){},report(){}},showV2Page(){},dispatchEvent(){}};
+const w={ALM_COMMUNITY_API:mockApi,ALM_COMMUNITY_ERROR:error=>error.message,ALM_DESIGN:{escape,language:()=> 'fr'},ALM_COMMUNITY_T:t,ALM_COMMUNITY_SECURITY:{tag:p=>(p.display_name||'Friend')+'#0001'},ALM_COMMUNITY_MODEL:M,ALM_WATCH_STATUS:require('../public/watch-status'),ALM_COMMUNITY_REQUESTS:{create:provider=>provider},ALM_COMMUNITY_WORKSPACE:{reset(){},visit(){},bindLibrary(){},hydratePosters(){},stats(){return '';},library:(data,key,section)=>{captured={data,key,section};return `<span data-tested="true">${data.items.map(x=>escape(x.title)).join(' | ')}</span>`;}},ALM_COMMUNITY_PLUS:{decorate(){},report(){}},showV2Page(){},dispatchEvent(){}};
 const ctx={window:w,document,CustomEvent:class{constructor(name){this.type=name;}},console,setTimeout,clearTimeout,URL,AbortSignal,Promise,FormData:class{}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/community.js'),'utf8'),ctx,{filename:'community.js'});
 (async()=>{
@@ -27,6 +27,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/community.js')
  assert(summary.includes('data-comm-action="show-common"'),'Summary should expose direct link to shared anime');
  assert(summary.includes('id="comm-tab-common"'),'Friend profile should expose the common-anime tab');
  assert(summary.includes('Monster')&&summary.includes('Shared Anime'),'Only common anime are shown in preview');
+ assert.equal((summary.match(/data-comm-status-choice/g)||[]).length,2,'Each shared card uses the real local-status selector');
+ assert.equal((summary.match(/data-current-status="Completed"/g)||[]).length,2,'Local status remains distinct from the shared record');
  assert(!summary.includes('Friend-only anime')&&!summary.includes('My Secret'),'Non-overlapping titles must not appear in the preview');
  assert(!summary.includes('Voir tous nos animés en commun'),'No redundant common-anime button');
  assert.equal((summary.match(/data-comm-action="show-common"/g)||[]).length,1,'One direct common-list action');
