@@ -305,7 +305,7 @@ async function selectAllMedia(){
     if(!draft&&!file.linkedMalId){
      const rows=candidatesFor(file,candidates),proposal=window.ALM_V220_MEDIA_MATCH?.rank(file,rows),match=proposal?proposal.malId:bestMatch(file,index);
      const candidate=rows.find(a=>Number(a.malId)===match);
-     draft=makeMediaDraft(file,match,candidate);draft.safeMatch=!!match;
+     draft=makeMediaDraft(file,match,candidate);draft.safeMatch=proposal?.confidence==='high'&&!!match;
      if(candidate)mediaDrafts.set(file.index,draft);
     }
     if(readyDraft(file,draft,sourceScan)&&(draft.safeMatch||mediaSelected.has(file.index)))mediaSelected.add(file.index);
@@ -391,7 +391,7 @@ function renderMedia(){
    t('unknown'),'alm-v220-caption');
   const actions=el('div',null,'alm-v220-media-actions');
   const draft=mediaDrafts.get(file.index)||makeMediaDraft(file,match,row);
-  draft.safeMatch=!!(proposal?.malId&&Number(proposal.malId)===Number(draft.selected)||!proposal&&match&&match===draft.selected);
+  draft.safeMatch=proposal?.confidence==='high'&&Number(proposal.malId)===Number(draft.selected);
   mediaDrafts.set(file.index,draft);
   let selected=current||draft.selected,displayedCandidates=available.filter(a=>Number(a.malId)===selected);
   const statuses=window.ALM_WATCH_STATUS;
@@ -455,7 +455,7 @@ function renderMedia(){
   const season=el('input');season.type='number';season.min='0';season.max='99';season.step='1';season.value=draft.season;season.setAttribute('aria-label',labels(1));
   const episode=el('input');episode.type='number';episode.min='1';episode.max='999';episode.step='1';episode.value=draft.episode;episode.setAttribute('aria-label',labels(2));
   const end=el('input');end.type='number';end.min='1';end.max='999';end.step='1';end.value=draft.end||'';end.setAttribute('aria-label',bulkLabel('bulkLastEpisode','Last episode (optional)'));
-  const whole=el('input');whole.type='checkbox';whole.checked=draft.wholeWork;episode.disabled=end.disabled=whole.checked;
+  const whole=el('input');whole.type='checkbox';whole.className='alm-media-whole-work';whole.checked=draft.wholeWork;episode.disabled=end.disabled=whole.checked;
   const selectRow=el('input');selectRow.type='checkbox';selectRow.className='alm-media-bulk-select';selectRow.dataset.index=String(file.index);selectRow.setAttribute('aria-label',bulkLabel('bulkSelectVideo','Select this video')+': '+file.filename);
   if(!current){const sl=el('label',labels(1)),ep=el('label',labels(2)),last=el('label',bulkLabel('bulkLastEpisode','Last episode (optional)')),wl=el('label',null,'alm-v220-whole-work');wl.append(whole,el('span',mc(0)));sl.append(season);ep.append(episode);last.append(end);
    const unnumbered=el('button',bulkLabel('bulkNoNumber','Unnumbered file'),'alm-media-unnumbered');unnumbered.type='button';unnumbered.setAttribute('aria-pressed',String(whole.checked));unnumbered.onclick=()=>{whole.checked=!whole.checked;whole.dispatchEvent(new Event('change',{bubbles:true}));};whole.addEventListener('change',()=>unnumbered.setAttribute('aria-pressed',String(whole.checked)));

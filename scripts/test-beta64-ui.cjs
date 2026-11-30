@@ -60,7 +60,7 @@ const A='00000000-0000-0000-0000-000000000001',B='00000000-0000-0000-0000-000000
    assert.deepEqual([...selected.options].map(o=>o.textContent),[...S.copy[code]]);
    selected.closest('.alm-select').querySelector('button').click();assert.deepEqual([...w.document.querySelectorAll('.alm-select-menu [role=option]')].map(o=>o.textContent),[...S.copy[code]]);w.ALM_SELECTS.close();
    assert.equal(w.document.querySelector('[data-comm-filter=status] option[value="On-Hold"]').textContent,S.label('On-Hold',code));
-   assert.equal(w.document.querySelector('[data-comm-action=add-status][data-status="On-Hold"]').textContent,S.label('On-Hold',code));
+   const statusChoice=w.document.querySelector('[data-comm-status-choice]');assert(statusChoice);assert.deepEqual([...statusChoice.options].slice(1).map(o=>o.value),[...S.values]);assert.equal(statusChoice.querySelector('option[value="On-Hold"]').textContent,S.label('On-Hold',code));assert.equal(statusChoice.closest('.comm-status-control').querySelectorAll('[data-comm-action=add-status]').length,1);for(const key of ['communityAddTo','communityChangeStatus','communityChooseStatus','communityYourStatus'])assert.notEqual(w.ALM_COMMUNITY_T(key),key);
    for(const key of ['favoritesRule','groupSeries','syncFailed','librarySearch'])assert.notEqual(w.ALM_COMMUNITY_T(key),key);
   }
   await w.ALM_COMMUNITY.open('','favorites');assert(w.document.querySelector('[data-comm-action=favorite]'),'Own favorites remain manually editable');

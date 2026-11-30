@@ -43,17 +43,17 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
   throw Error('Unexpected fixture fetch '+url);
  };
  for(const file of ['community-requests.js','community-charter.js','community-workspace.js','community-ui-extra.js','community.js'])w.eval(fs.readFileSync(path.join(base,file),'utf8'));
- await w.ALM_COMMUNITY.open('','friends');assert.equal(w.document.querySelectorAll('.comm-friend').length,2);
+ await w.ALM_COMMUNITY.open('','friends');assert.equal(w.document.querySelectorAll('#commFriendRows.comm-friends-grid>.comm-friend').length,2);assert.equal(w.document.querySelectorAll('#commFriendRows .comm-friend-actions').length,2);
  assert(w.document.getElementById('navFriendLibrary'));assert(w.document.querySelector('.comm-stats').textContent.includes('Bibliothèques consultées'));
  await w.ALM_COMMUNITY.open('','friend-library');
  const choice=w.document.getElementById('commFriendChoice');choice.value='Twin#0002';choice.form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick();
  assert.equal(w.document.querySelectorAll('#commLibraryResults .comm-card').length,2);
  const filter=w.document.querySelector('[data-comm-filter=genre]');filter.value='Fantasy';filter.dispatchEvent(new w.Event('change',{bubbles:true}));
  assert.equal(w.document.querySelectorAll('#commLibraryResults .comm-card').length,1);
- w.document.querySelector('[data-comm-action="add-status"][data-status="Completed"]').click();await tick();
+ {const card=w.document.querySelector('#commLibraryResults .comm-card'),select=card.querySelector('[data-comm-status-choice]'),apply=card.querySelector('[data-comm-action="add-status"]');assert.equal(card.querySelectorAll('[data-comm-action="add-status"]').length,1);assert.equal(select.value,'');assert(apply.disabled);select.value='Completed';select.dispatchEvent(new w.Event('change',{bubbles:true}));assert(!apply.disabled);assert.equal(animes.length,0,'Selecting a status does not write');apply.click();await tick();}
  assert.equal(animes[0].status,'Completed');assert.equal(Number(animes[0].malId),20);
  await w.ALM_COMMUNITY.open('','inbox');assert(!w.document.getElementById('commPanel').textContent.includes('Already treated'));
- w.document.querySelector('[data-comm-action="add-status"][data-status="Watching"]').click();await tick();
+ {const card=w.document.querySelector('.comm-recommendation'),select=card.querySelector('[data-comm-status-choice]'),apply=card.querySelector('[data-comm-action="add-status"]');select.value='Watching';select.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(animes.length,1);apply.click();await tick();}
  assert.equal(animes[1].status,'Watching');assert.equal(read.length,1);assert(!w.document.querySelector('.comm-recommendation'));
  w.document.querySelector('[data-comm-plus=copy]').click();await tick();assert.equal(copies.at(-1),'Fixture#0001');
  await w.ALM_COMMUNITY_WORKSPACE.openAccount();

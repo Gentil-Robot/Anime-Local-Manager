@@ -28,7 +28,16 @@ assert(read('public/alm-v2.js').includes('dnaProgressThumbV2(a,"score")'),'Exist
 assert(read('public/navigation.js').includes("cockpitPage:'navCockpit'"),'Back / forward integration');
 assert(read('public/v220-features.js').includes("'/api/v220/media-candidates'"),'Local catalog beyond personal library');
 assert(read('main.js').includes("ipcMain.handle('media-check-episodes'"),'Actual bounded local availability probe');
-assert(read('public/v220-features.js').includes('chosenCorrection={season:'),'Manual episode correction passes through bridge');
+const feature=read('public/v220-features.js'),correctionSource=feature.slice(feature.indexOf('function mediaCorrection('),feature.indexOf('function readyDraft('));
+const mediaCorrection=new Function(correctionSource+';return mediaCorrection;')();
+const scan={scanId:'fixture'},draft={season:'2',episode:'4',end:'6',wholeWork:false};
+assert.deepEqual(mediaCorrection(draft,scan),{season:2,episode:4,episodeEnd:6,wholeWork:false,scanId:'fixture'});
+for(const change of [{season:'100'},{episode:'0'},{end:'11'},{end:'3'},{episode:'4.5'}])assert.equal(mediaCorrection({...draft,...change},scan),null);
+assert.deepEqual(mediaCorrection({...draft,wholeWork:true},scan),{season:2,episode:0,wholeWork:true,scanId:'fixture'});
+assert.match(feature,/const chosenId=draft\.selected,correction=mediaCorrection\(draft,sourceScan\)/,'Manual correction is computed in the shared association path');
+assert.match(feature,/mediaAssociate\(file\.index,chosenId,correction\)/,'Validated correction passes through the native bridge');
+assert.match(read('main.js'),/correction\?\.scanId!==currentIndex\.scanId/);
+assert.match(read('main.js'),/episodeEnd-episode>6/);
 const hero=get('cockpitPage').querySelector('.alm-cockpit-flight');
 assert(hero?.getAttribute('aria-hidden')==='true'&&hero.querySelector('.alm-flight-float')&&hero.querySelector('.alm-flight-propeller')&&hero.querySelector('.alm-flight-travel')&&hero.querySelector('.alm-flight-sky'),'Decorative original cockpit flight');
 assert(!hero.querySelector('image,foreignObject,script,audio,video,a[href],use[href]'),'No remote or executable SVG content');

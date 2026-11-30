@@ -106,3 +106,8 @@ Les règles de la seconde itération sont remplacées sur les points suivants :
 
 - Actualités : interrogation SQLite par langue choisie, annulation des réponses obsolètes et pagination bornée à la langue. Les flux distants réels restent à contrôler sur la VM, avec le bouton Actualiser même si le filtre est vide.
 - Jaquettes : réutilisation des cartes DNA lors d'un rendu identique et des rails Cockpit si leurs données visibles n'ont pas changé ; les réponses image réussies autorisent la revalidation privée (sans supprimer le contrôle de session, d'identité ou d'origine). Tester les gains réels sur VM ; pas de mesure native disponible ici.
+
+## Retours communauté — 30 novembre 2026
+- Amis : grille adaptative de cartes (largeur de base 300 px), recherche et tri conservés ; la première carte ne remplit plus toute la page. Les actions de profil et de gestion restent accessibles, y compris les demandes en attente.
+- Bibliothèque d'un ami, résumé, animés communs, favoris, recommandations et saisons : un sélecteur ALM des cinq statuts et un bouton Ajouter à / Modifier. Choisir ne déclenche aucune écriture ; le bouton valide explicitement, un statut déjà identique est sans action, le statut partagé est distinct du statut local. Aucun changement de la politique de partage, des API ou du site déployé.
+- CI 46436939642 : le test OAV ciblait la nouvelle case de sélection au lieu de la case œuvre complète ; le contrôle statique cherchait l'ancien objet chosenCorrection. Sélecteurs distincts, test réel des bornes et du passage de la correction par le pont IPC, sélection automatique limitée aux correspondances à confiance élevée. Relancer la recette complète avant publication.

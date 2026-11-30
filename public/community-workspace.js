@@ -322,8 +322,11 @@
         const name=record.dataset.commAction;
         if(name==='anime-detail'){try{openAnime(Number(record.dataset.malId),record);}catch(error){report(error);}return;}
         if(name==='add-status'||name==='favorite'){
-          record.disabled=true;const id=Number(record.dataset.malId);
-          (async()=>{if(name==='add-status')await addAnime(id,record.dataset.status);else{const old=C().snapshot().own.items.find(i=>i.mal_id===id);await C().api('favorite','PUT',{malId:id,value:!old?.favorite});await C().refresh();}C().paint();const item=C().snapshot().own.items.find(i=>i.mal_id===id);for(const b of document.querySelectorAll('#commDialog [data-comm-action="add-status"][data-mal-id="'+id+'"]'))b.setAttribute('aria-pressed',String(item?.status===b.dataset.status));if(name==='favorite'){record.setAttribute('aria-pressed',String(item?.favorite));record.textContent=(item?.favorite?'♥':'♡')+' '+t('favorites');}document.querySelector('#commDialog .comm-series-status')?.replaceChildren(document.createTextNode(t('saved')));})().catch(report).finally(()=>{if(record.isConnected)record.disabled=false;});
+          const id=Number(record.dataset.malId),status=name==='add-status'?C().chosenStatus(record):'';
+          if(record.disabled||name==='add-status'&&!status)return;
+          const unlock=name==='add-status'?C().lockStatusControl(record):()=>{if(record.isConnected)record.disabled=false;};
+          record.disabled=true;let saved;
+          (async()=>{if(name==='add-status'){await addAnime(id,status);saved=status;}else{const old=C().snapshot().own.items.find(i=>i.mal_id===id);await C().api('favorite','PUT',{malId:id,value:!old?.favorite});await C().refresh();}C().paint();const item=C().snapshot().own.items.find(i=>i.mal_id===id);if(name==='favorite'){record.setAttribute('aria-pressed',String(item?.favorite));record.textContent=(item?.favorite?'♥':'♡')+' '+t('favorites');}if(record.isConnected)document.querySelector('#commDialog .comm-series-status')?.replaceChildren(document.createTextNode(t('saved')));})().catch(error=>{if(record.isConnected)report(error);}).finally(()=>unlock(saved));
         }
         return;
       }
