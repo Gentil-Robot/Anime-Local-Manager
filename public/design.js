@@ -63,7 +63,7 @@
     document.querySelectorAll('.dna-header,.reco-header,.audit-hero,.lexicon-hero,.season-news-header,.news-v2-header').forEach(el=>el.classList.add('studio-page-heading'));
   }
   function navigation() {
-    const entries=[['#navCockpit','cockpit'],['.nav-item[data-filter=""]','library'],['.nav-item[data-filter="Watching"]','play'],['.nav-item[data-filter="Plan to Watch"]','heart'],['#navMemories','memories'],['#navDiscovery','search'],['#navSeasonNews','season'],['#navRanking','star'],['#navNewsV2','news'],['#navReco','compass'],['#navDna','dna'],['#navLexicon','book'],['#navAudit','shield'],['#navSettings','settings'],['#navAbout','info']];
+    const entries=[['#navCockpit','cockpit'],['.nav-item[data-filter=""]','library'],['.nav-item[data-filter="Watching"]','play'],['.nav-item[data-filter="Plan to Watch"]','heart'],['#navMemories','memories'],['#navDiscovery','search'],['#navSeasonNews','season'],['#navCalendar','calendar'],['#navRanking','star'],['#navNewsV2','news'],['#navReco','compass'],['#navDna','dna'],['#navLexicon','book'],['#navAudit','shield'],['#navSettings','settings'],['#navAbout','info']];
     for(const [sel,ico] of entries){const b=document.querySelector(sel);if(!b||b.dataset.visualReady)continue;
       const caption=b.textContent.trim().replace(/^[^\p{L}\p{N}]+/u,'');
       b.replaceChildren();b.insertAdjacentHTML('afterbegin',D.icon(ico));const label=document.createElement('span');label.className='studio-nav-label';label.textContent=caption;

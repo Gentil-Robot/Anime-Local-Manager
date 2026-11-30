@@ -275,8 +275,9 @@ button.lexicon-example{font:inherit;text-align:left;color:inherit;cursor:pointer
 #animeGrid .card .alm-card-options{display:block;width:100%;margin-top:8px;white-space:nowrap;min-width:0}
 #animeGrid .card .actions.alm-options-menu:not(.alm-options-open){display:none!important}
 #animeGrid .card .actions.alm-options-menu.alm-options-open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px;position:fixed;inset:auto;margin:0!important;padding:10px;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:var(--panel,#151d33);color:var(--text);border:1px solid var(--border,#655ca3);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);z-index:10000}
-#animeGrid .card .actions.alm-options-menu.alm-options-open>*{min-width:0;width:100%;grid-column:auto!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;text-align:center;padding:8px;box-sizing:border-box}
-#animeGrid .card .actions.alm-options-menu.alm-options-open> .alm-source-trigger,#animeGrid .card .actions.alm-options-menu.alm-options-open> [data-action="recommend"],#animeGrid .card .actions.alm-options-menu.alm-options-open> [data-action="delete"]{grid-column:1/-1!important}
+html body #animeGrid .card .actions.alm-options-menu.alm-options-open{align-items:stretch;justify-items:stretch}
+html body #animeGrid .card .actions.alm-options-menu.alm-options-open>:is(button,a){display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:36px;margin:0!important;grid-column:auto!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;text-align:center;padding:8px 10px;box-sizing:border-box}
+html body #animeGrid .card .actions.alm-options-menu.alm-options-open>.alm-options-wide{grid-column:1/-1!important}
 #animeGrid .card .actions.alm-options-menu>[hidden]{display:none!important}
 .alm-source-toolbar,.alm-source-pager,.alm-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .alm-source-toolbar input{flex:1 1 220px;min-width:120px}.alm-source-toolbar select{max-width:100%}.alm-source-pager{justify-content:center}.alm-source-counts{font-size:.9rem;color:var(--muted)}
@@ -289,3 +290,14 @@ button.lexicon-example{font:inherit;text-align:left;color:inherit;cursor:pointer
 #mediaImportPanel .alm-media-unnumbered{white-space:normal;flex:0 1 auto}
 #mediaImportPanel .alm-media-unnumbered[aria-pressed="true"]{border-color:var(--accent,#8b79c9);background:rgba(133,102,199,.2)}
 #v220MediaBulkReport details{margin-top:8px;max-height:200px;overflow:auto;overflow-wrap:anywhere}
+
+/* List import: two clearly separated control groups, one common baseline. */
+html body #listImportPanel #notebookBulk{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:14px 0 18px;padding:12px;border:1px solid var(--line,#414c68);border-radius:12px;background:var(--panel,#151d33)}
+#notebookBulk[hidden]{display:none!important}
+html body #listImportPanel #notebookBulk .alm-bulk-selection,html body #listImportPanel #notebookBulk .alm-bulk-status-group{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
+html body #listImportPanel #notebookBulk .alm-bulk-status-group{flex:1 1 300px;justify-content:flex-end}
+html body #listImportPanel #notebookBulk label{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;min-width:0;flex:0 1 190px}
+html body #listImportPanel #notebookBulk label>span:first-child{font-size:.82rem;color:var(--muted,#bac5dc)}
+html body #listImportPanel #notebookBulk :is(button,select,.alm-select-trigger){box-sizing:border-box;min-height:40px;margin:0!important;max-width:100%;white-space:normal;font:inherit}
+html body #listImportPanel #notebookBulk label :is(select,.alm-select,.alm-select-trigger){width:100%;min-width:0}
+@media(max-width:760px){html body #listImportPanel #notebookBulk .alm-bulk-status-group{justify-content:flex-start;flex-basis:100%}html body #listImportPanel #notebookBulk .alm-bulk-status-group label{flex:1 1 145px}html body #listImportPanel #notebookBulk [data-notebook-action=apply-bulk-status]{flex:1 1 180px}}

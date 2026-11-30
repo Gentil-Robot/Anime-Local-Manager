@@ -16,6 +16,15 @@ try{
  w.ALM_CATALOG={openRecords:(items,index)=>opened={items,index}};w.ALM_COMMUNITY_ERROR=()=> 'Fixture error';w.HTMLElement.prototype.scrollIntoView=function(){};w.fetch=async()=>({ok:false});
  w.eval(fs.readFileSync(path.join(base,'community-workspace.js'),'utf8'));const W=w.ALM_COMMUNITY_WORKSPACE;w.ALM_COMMUNITY.paint();
  assert(panel.querySelector('[data-comm-common]').disabled);assert.equal(panel.querySelector('[data-comm-common] strong').textContent,'—');
+ // Suggestions are rendered in ALM, keyboard accessible, and do not request profiles.
+ const picker=panel.querySelector('#commFriendChoice'),suggestions=panel.querySelector('#commFriendChoices');
+ assert(!picker.hasAttribute('list'));assert.equal(picker.getAttribute('role'),'combobox');assert.equal(suggestions.getAttribute('role'),'listbox');
+ picker.focus();picker.value='Tw';picker.dispatchEvent(new w.Event('input',{bubbles:true}));assert(!suggestions.hidden);
+ assert.equal(suggestions.querySelectorAll('[role=option]').length,1);assert.equal(suggestions.querySelector('[role=option]').textContent,'Twin#0002');
+ picker.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));assert.equal(suggestions.querySelector('[role=option]').getAttribute('aria-selected'),'true');
+ picker.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));assert.equal(picker.value,'Twin#0002');assert(suggestions.hidden);assert.equal(apiCalls,0,'Suggestion selection is not a profile request');
+ picker.value='unmatched';picker.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(suggestions.querySelectorAll('[role=option]').length,0);
+ picker.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert(suggestions.hidden);
  const choose=async()=>{const input=panel.querySelector('#commFriendChoice');input.value='Twin#0002';input.form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,5));};
  await choose();const stats=panel.querySelector('.comm-network-stats').children;assert.equal(stats[0].dataset.communityStat,'friendLibraries');assert(stats[1].matches('[data-comm-common]'));assert.equal(stats[2].dataset.communityStat,'friendLibraryAnimes');assert.equal(stats[1].querySelector('strong').textContent,'2');assert(stats[1].textContent.includes('Twin#0002'));
  panel.querySelector('[data-comm-common]').click();assert.equal(panel.querySelector('[data-comm-common]').getAttribute('aria-pressed'),'true');assert.equal(panel.querySelectorAll('#commLibraryResults .comm-card').length,2);assert.equal(w.document.activeElement,panel.querySelector('[data-comm-common]'));

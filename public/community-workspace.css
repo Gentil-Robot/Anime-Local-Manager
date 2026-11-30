@@ -227,3 +227,16 @@ html body #aboutPage .alm-wallpapers .wallpaper-grid{flex:1;grid-template-rows:r
 #communityPage .comm-ranking-card>.comm-card-body>.comm-status-control,.comm-series-dialog-records .comm-ranking-card>.comm-card-body>.comm-status-control{margin-left:-70px}
 #communityPage .comm-library-view[data-view=cards]>.comm-grid>.comm-card>.comm-card-body>.comm-status-control{margin-left:0}
 @media(max-width:600px){#communityPage .comm-ranking-card>.comm-card-body>.comm-status-control,.comm-series-dialog-records .comm-ranking-card>.comm-card-body>.comm-status-control{margin-left:0}}
+
+/* Friend lookup is rendered by ALM, not the native Chromium datalist. */
+.comm-friend-choice .comm-actions{align-items:center}
+.comm-friend-picker{position:relative;display:flex;align-items:stretch;flex:0 1 290px;min-width:0;max-width:100%}
+.comm-friend-picker #commFriendChoice{flex:1 1 auto;width:100%;min-width:0;padding-right:42px}
+.comm-friend-picker-toggle{position:absolute;right:4px;top:4px;bottom:4px;display:flex;align-items:center;justify-content:center;min-width:32px;padding:0 8px!important;margin:0!important;border:0!important;background:transparent!important;color:inherit;font:inherit}
+.comm-friend-picker-toggle[aria-expanded=true] span{transform:rotate(180deg)}
+.comm-friend-suggestions{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:30;max-height:260px;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:5px;border:1px solid var(--line,#5c698b);border-radius:11px;background:var(--panel,#182139);color:var(--text,#f1f5ff);box-shadow:0 12px 26px #05091c66}
+.comm-friend-suggestions[hidden]{display:none!important}
+.comm-friend-suggestions [role=option]{padding:10px 12px;min-width:0;overflow-wrap:anywhere;border-radius:7px;cursor:pointer}
+.comm-friend-suggestions [role=option]:hover,.comm-friend-suggestions [aria-selected=true]{background:var(--accent-soft,#3b315c);color:var(--text,#f1f5ff)}
+.comm-friend-suggestions-note{padding:7px 10px;margin:0;font-size:.82rem;color:var(--muted,#bac5dc)}
+@media(max-width:600px){.comm-friend-picker{flex:1 1 100%}}

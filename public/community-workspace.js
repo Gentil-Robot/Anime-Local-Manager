@@ -32,7 +32,7 @@
     const person = people.find(p => p.id === selectedFriend);
     const data=selectedData&&(commonOnly?{...selectedData,items:commonRows()}:selectedData);
     const commonTitle=t('commonWith').replace('{friend}',person?S.tag(person):t('chooseFriend'));
-    return `<header class="comm-friend-library-header"><div><h2>${e(t('friendsLibrary'))}</h2><form id="commChooseFriend" class="comm-friend-choice"><label for="commFriendChoice">${e(t('chooseFriend'))}</label><div class="comm-actions"><input id="commFriendChoice" list="commFriendChoices" autocomplete="off" value="${e(person ? S.tag(person) : '')}" placeholder="${e(t('chooseFriend'))}" maxlength="90"><datalist id="commFriendChoices">${people.map(p => `<option value="${e(S.tag(p))}">${e(p.display_name)}</option>`).join('')}</datalist><button type="submit">${e(t('open'))}</button></div></form></div>${stats(true,true)}</header><p class="comm-help">${e(t('friendsLibraryHint'))}</p>${commonOnly?`<div class="comm-common-heading"><h3>${e(commonTitle)}</h3><button type="button" class="comm-common-back" data-comm-common-back>${e(t('commonBack'))}</button></div><p class="comm-help">${e(t('commonScope'))}</p>`:''}${data ? library(data, (commonOnly?'common:':'friend:') + selectedFriend) : `<p class="comm-help" role="status">${e(t(selectionLoading?'running':people.length?'chooseFriend':'empty'))}</p>`}`;
+    return `<header class="comm-friend-library-header"><div><h2>${e(t('friendsLibrary'))}</h2><form id="commChooseFriend" class="comm-friend-choice"><label for="commFriendChoice">${e(t('chooseFriend'))}</label><div class="comm-actions"><div class="comm-friend-picker"><input id="commFriendChoice" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="commFriendChoices" aria-expanded="false" autocomplete="off" spellcheck="false" value="${e(person ? S.tag(person) : '')}" placeholder="${e(t('chooseFriend'))}" maxlength="90"><button type="button" class="comm-friend-picker-toggle" aria-label="${e(t('chooseFriend'))}" aria-controls="commFriendChoices" aria-expanded="false"><span aria-hidden="true">▾</span></button><div class="comm-friend-suggestions" id="commFriendChoices" role="listbox" aria-label="${e(t('chooseFriend'))}" hidden></div></div><button type="submit">${e(t('open'))}</button></div></form></div>${stats(true,true)}</header><p class="comm-help">${e(t('friendsLibraryHint'))}</p>${commonOnly?`<div class="comm-common-heading"><h3>${e(commonTitle)}</h3><button type="button" class="comm-common-back" data-comm-common-back>${e(t('commonBack'))}</button></div><p class="comm-help">${e(t('commonScope'))}</p>`:''}${data ? library(data, (commonOnly?'common:':'friend:') + selectedFriend) : `<p class="comm-help" role="status">${e(t(selectionLoading?'running':people.length?'chooseFriend':'empty'))}</p>`}`;
   }
 
   // Compare the current user's LOCAL collection with the friend's already-authorized
@@ -116,9 +116,56 @@
     const stats=`<div class="comm-stats comm-library-stats">${[['','total',counts.total],['Completed','completed',counts.completed],['On-Hold','onhold',counts.onhold],['Watching','watching',counts.watching],['Plan to Watch','plan',counts.planned]].map(([status,label,count])=>`<button type="button" class="comm-stat" data-comm-stat="${status}" aria-pressed="${f.status===status}"><strong>${count}</strong><span>${e(t(label))}</span></button>`).join('')}</div>`;
     return `${key.startsWith('own:')&&section==='favorites'?`<p class="comm-help">${e(t('favoritesRule'))}</p>`:''}${stats}<div class="comm-library-filters" role="group" aria-label="${e(t('library'))}" data-no-i18n><input data-comm-filter="query" type="search" value="${e(f.query)}" placeholder="${e(t('librarySearch'))}" aria-label="${e(t('search'))}"><select data-comm-filter="status" aria-label="${e(t('statusFilter'))}"><option value="">${e(t('allStatuses'))}</option>${window.ALM_WATCH_STATUS.options(f.status)}</select>${[['type','typeFilter','allTypes'],['genres','genreFilter','allGenres'],['studios','studioFilter','allStudios']].map(([dataKey,title,all])=>{const field={genres:'genre',studios:'studio'}[dataKey]||dataKey;return `<select data-comm-filter="${field}" aria-label="${e(t(title))}">${options(values(rows,dataKey),f[field],t(all))}</select>`;}).join('')}<select data-comm-filter="year" aria-label="${e(t('yearFilter'))}">${yearOptions}</select><select data-comm-filter="mode" aria-label="${e(t('viewFilter'))}">${[['cards','viewCards'],['compact','viewCompact'],['list','viewList']].map(([v,k])=>`<option value="${v}" ${f.mode===v?'selected':''}>${e(t(k))}</option>`).join('')}</select><select data-comm-filter="sort" aria-label="${e(t('sortFilter'))}">${sorts.map(([v,k])=>`<option value="${v}" ${f.sort===v?'selected':''}>${e(t(k))}</option>`).join('')}</select><button type="button" id="commResetFilters">${e(t('resetFilters'))}</button><label class="comm-check"><input type="checkbox" data-comm-filter="unrated" ${f.unrated?'checked':''}><span>${e(t('unratedOnly'))}</span></label><label class="comm-check"><input type="checkbox" data-comm-filter="group" ${f.group?'checked':''}><span>${e(t('groupSeries'))}</span></label></div><div id="commLibraryResults">${results()}</div>`;
   }
+  // A themed, bounded local friend chooser. Selecting a suggestion never fetches a profile.
+  function bindFriendPicker(root){
+    const input=root.querySelector('#commFriendChoice'),list=root.querySelector('#commFriendChoices'),toggle=root.querySelector('.comm-friend-picker-toggle');
+    if(!input||!list||!toggle)return;
+    const picker=input.closest('.comm-friend-picker');
+    let active=-1,rows=[];
+    const fold=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().trim();
+    function close(){
+      list.hidden=true;input.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1;
+    }
+    function highlight(index){
+      active=rows.length?Math.max(0,Math.min(index,rows.length-1)):-1;
+      for(const [i,node] of [...list.querySelectorAll('[role=option]')].entries())node.setAttribute('aria-selected',String(i===active));
+      const node=list.querySelector('[data-friend-index="'+active+'"]');
+      if(node){input.setAttribute('aria-activedescendant',node.id);node.scrollIntoView?.({block:'nearest'});}else input.removeAttribute('aria-activedescendant');
+    }
+    function select(index){
+      if(!rows[index])return;input.value=S.tag(rows[index]);close();input.focus({preventScroll:true});close();
+    }
+    function render(all=false){
+      const q=all?'':fold(input.value);
+      const matches=accepted().filter(p=>S.tag(p)&&(!q||fold(S.tag(p)).includes(q)||fold(p.display_name).includes(q))).sort((a,b)=>S.tag(a).localeCompare(S.tag(b)));
+      rows=matches.slice(0,50);list.replaceChildren();active=-1;
+      for(const [i,p] of rows.entries()){
+        const option=document.createElement('div'),name=document.createElement('strong');
+        option.id='commFriendOption-'+i;option.dataset.friendIndex=String(i);option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+        name.textContent=S.tag(p);option.append(name);list.append(option);
+      }
+      if(!rows.length){const empty=document.createElement('p');empty.className='comm-friend-suggestions-note';empty.textContent=t('empty');list.append(empty);}
+      if(matches.length>rows.length){const note=document.createElement('p');note.className='comm-friend-suggestions-note';note.textContent=rows.length+' / '+matches.length+' · '+t('searchFriends');list.append(note);}
+      list.hidden=false;input.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');
+    }
+    input.addEventListener('input',()=>render());
+    input.addEventListener('focus',()=>render());
+    toggle.addEventListener('click',()=>{if(!list.hidden){close();return;}input.focus({preventScroll:true});render(true);});
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){if(!list.hidden){event.preventDefault();event.stopPropagation();close();}return;}
+      if(event.key==='Tab'){close();return;}
+      if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if(list.hidden)render(true);highlight(active<0?(event.key==='ArrowDown'?0:rows.length-1):active+(event.key==='ArrowDown'?1:-1));return;}
+      if(event.key==='Enter'&&!list.hidden&&active>=0){event.preventDefault();select(active);}
+    });
+    list.addEventListener('pointerdown',event=>{if(event.target.closest('[data-friend-index]'))event.preventDefault();});
+    list.addEventListener('click',event=>{const option=event.target.closest('[data-friend-index]');if(option)select(Number(option.dataset.friendIndex));});
+    picker.addEventListener('focusout',event=>{if(!picker.contains(event.relatedTarget))close();});
+    input.form?.addEventListener('submit',close);
+  }
   function bindLibrary() {
     const root = document.getElementById('commPanel');
     if (!root) return;
+    bindFriendPicker(root);
     root.querySelector('#commChooseFriend')?.addEventListener('submit', ev => {ev.preventDefault();chooseFriend(root.querySelector('#commFriendChoice').value).catch(error => C().toast(window.ALM_COMMUNITY_ERROR(error),true));});
     root.querySelector('[data-comm-common]')?.addEventListener('click',()=>{if(!selectedData)return;commonOnly=!commonOnly;C().paint();document.querySelector('[data-comm-common]')?.focus({preventScroll:true});});
     root.querySelector('[data-comm-common-back]')?.addEventListener('click',()=>{commonOnly=false;C().paint();document.querySelector('[data-comm-common]')?.focus({preventScroll:true});});

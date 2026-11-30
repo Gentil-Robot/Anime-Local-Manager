@@ -115,3 +115,10 @@ Les règles de la seconde itération sont remplacées sur les points suivants :
 - CI 46439580876 : sécurité et verrou Electron réussis. L'ancienne règle Beta 10 interdisant le filtre serveur par langue est remplacée par une vérification fonctionnelle des sept langues et de Toutes, tout en conservant dates et catégories locales. Les historiques partiellement chargés proposent une suite même sans correspondance visible ; le curseur avance suivant les lignes serveur consommées, les réponses et erreurs d'une langue précédente sont ignorées.
 
 - CI 46465314926 : sécurité et verrou Electron réussis ; le contrôle de conformité générale des actualités passe. Le test Beta66 de la fenêtre des saisons communautaires utilisait encore les anciens boutons de statut. Il vérifie maintenant le sélecteur commun, la confirmation explicite, l'absence de double écriture, le statut local enregistré et la préservation des notes et de la progression partagées. Le contrôle navigateur historique de la bibliothèque est aligné sur le menu Options flottant (jaquette et hauteur stables, ordre des actions, fenêtre étroite et Échap). Les tests complets restent à exécuter.
+
+## Retours visuels — 30 novembre, essai depuis les sources
+- Menu Options : deux colonnes de même largeur, action isolée sur toute la ligne, sources/recommandation/suppression pleine largeur ; menu centré sur le bouton et contenu dans la fenêtre. Aucune reconstruction de jaquette.
+- Import de liste libre : deux groupes distincts, sélection et statut commun ; champs/boutons alignés et retour à la ligne sur fenêtre étroite.
+- Bibliothèque d'un ami : liste de suggestions locale au thème ALM (pas de datalist Chromium), recherche dans les amis acceptés, maximum de 50 suggestions visibles, clavier et confirmation explicite ; aucun appel de profil au choix d'une suggestion.
+- Navigation : pictogramme clap pour Nouvelles saisons et calendrier quadrillé pour Calendrier, y compris le bouton injecté par beta39.
+- Prépublication : rétablir les copies partagées du site communautaire dans la branche candidate et recalculer les deux manifestes. Aucun déploiement, API ni production modifiés.
