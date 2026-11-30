@@ -193,6 +193,7 @@
     "scripts/test-v220-sources-ui.cjs",
     "scripts/test-v220-full-code-audit.cjs",
     "scripts/test-v220-vm-design.cjs",
-    "scripts/test-v220-bulk-media.cjs"
+    "scripts/test-v220-bulk-media.cjs",
+    "scripts/test-v220-news-scope.cjs"
   ]
 }

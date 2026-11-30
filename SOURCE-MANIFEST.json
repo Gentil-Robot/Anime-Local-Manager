@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 20831,
-      "sha256": "f612a6d6499e0176212a497ab0c3f682b152ee0f9ed68b757c1b77e1b9e5d8de"
+      "bytes": 21415,
+      "sha256": "2b5c216b9698a90c9bd9a23e7d86e6b179fe4ed770cc27db0c4d76271e85bdfc"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1687,8 +1687,8 @@
     },
     {
       "path": "public/alm-v2.js",
-      "bytes": 245482,
-      "sha256": "f46dfb1f7830782002c9468db192f92ac93a869abbd68ebfa7ef77bb7b918c0a"
+      "bytes": 245896,
+      "sha256": "4bc3e882f8f2ea81f57ae17bc18118c4669cb60cda4923679cb60244fe708a7c"
     },
     {
       "path": "public/anime-association.js",
@@ -2682,8 +2682,8 @@
     },
     {
       "path": "public/v220-card-options.js",
-      "bytes": 3419,
-      "sha256": "7b56a22add2403d152051349d48ba063b36d8679051724b19890f3a57fd17e3c"
+      "bytes": 3424,
+      "sha256": "c8e0d25bee912d52dfc848921e3f77bce834a595f0ceee731fd7aa36ab5cc423"
     },
     {
       "path": "public/v220-episode-gaps.js",
@@ -2692,8 +2692,8 @@
     },
     {
       "path": "public/v220-features.js",
-      "bytes": 69472,
-      "sha256": "fed73ef2e571951cfc8ce29a4e7178827185a595730e2e9703487a7b95d758a3"
+      "bytes": 69582,
+      "sha256": "53a891a5d2fecba9f05f32a1d1f333220e1cf63ace79080e6e3d37c1cb0a69ab"
     },
     {
       "path": "public/v220-media-match.js",
@@ -2707,8 +2707,8 @@
     },
     {
       "path": "public/v220-personal-insights.js",
-      "bytes": 6755,
-      "sha256": "83b2408fbf02f176896c9cf609accd9ff22cb6e779e7666c6120665f94e47818"
+      "bytes": 6974,
+      "sha256": "36edb9d1a2f2b2778c914d848475d38ba02bdfb8d2eb209c10da5d6289091774"
     },
     {
       "path": "public/v220-sources.js",
@@ -2722,8 +2722,8 @@
     },
     {
       "path": "public/v220-watch-rails.js",
-      "bytes": 17522,
-      "sha256": "36bd5ee741a1a7841c32dd4b0d5ec0d229b397ae452995f6fc0ab02469165f1d"
+      "bytes": 17900,
+      "sha256": "33a2dfcc61bcf29c19aa904ea521b25b49c9cab2d3e6b11cb70681683aa0576e"
     },
     {
       "path": "public/v220.css",
@@ -4231,6 +4231,11 @@
       "sha256": "b5d59d23d3ae4760dcd66e3c9c68c32f440cbfb5b5a1d3f64a79998425a7ca86"
     },
     {
+      "path": "scripts/test-v220-news-scope.cjs",
+      "bytes": 1224,
+      "sha256": "81ae76f10b65b938ae8371ac70f6366cb85aa6a74109465160d1967325b99d0f"
+    },
+    {
       "path": "scripts/test-v220-offline-media.cjs",
       "bytes": 6868,
       "sha256": "7f510ee3179973d23acd35d0f034a97aa65854827e699a2ca0c05f24475994f9"
@@ -4242,8 +4247,8 @@
     },
     {
       "path": "scripts/test-v220-personal-insights-ui.cjs",
-      "bytes": 3274,
-      "sha256": "2784ab7ae5137d4cc0b4a922198ef7b4169df1a642e906b9c66a665a050f1be6"
+      "bytes": 3462,
+      "sha256": "fa142d88e4f855e9f4b51f092c44a090685e583f8f439919cb5a4f51e65127f4"
     },
     {
       "path": "scripts/test-v220-personal-insights.cjs",
@@ -4342,8 +4347,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 7856,
-      "sha256": "966a4425dbd72be84557e19a23943233696891bd074f96e7392bff34b2e27072"
+      "bytes": 7896,
+      "sha256": "e153e541b60ef8daaf8270fb96ba0089e6a175f6898c7be67be5e83c1cd9583b"
     },
     {
       "path": "scripts/verify-native.cjs",
@@ -4363,7 +4368,7 @@
     {
       "path": "server.js",
       "bytes": 627710,
-      "sha256": "81fc35a5a3319967ca17fa3eff6d332f7159e443a537d5097f6c31c2a9af6298"
+      "sha256": "d211dafec34c87b4bbc88ff1f9deff70597268d3e2452bfb6c2285aed552f4a0"
     },
     {
       "path": "start_mac_linux.sh",

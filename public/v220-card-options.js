@@ -33,7 +33,7 @@ function decorate(){
   menu.classList.add('alm-options-menu');menu.setAttribute('role','group');menu.setAttribute('aria-label',label());
   if(typeof menu.showPopover==='function')menu.setAttribute('popover','manual');
   menu.before(trigger);trigger.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();open(menu,trigger);});
-  menu.addEventListener('click',event=>{if(event.target.closest('button,a[href]'))queueMicrotask(()=>{if(active?.menu===menu)close(false);});});
+  menu.addEventListener('click',event=>{if(event.target.closest('button,a[href]'))queueMicrotask(()=>{if(active?.menu===menu)close(false);});},true);
  }
 }
 document.addEventListener('pointerdown',event=>{if(active&&!active.menu.contains(event.target)&&!active.trigger.contains(event.target))close();},true);

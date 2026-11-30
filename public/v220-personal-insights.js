@@ -14,7 +14,7 @@ const copy={
 const lang=()=>window.ALM_I18N?.getLanguage?.()||window.ALM_DESIGN?.language?.()||document.documentElement.lang||'fr';
 const t=i=>(copy[lang()]||copy.en)[i];
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;};
-let records=[],filter='all',thumb=null,initialized=false,observer=null,gallery=[];
+let records=[],filter='all',thumb=null,initialized=false,observer=null,gallery=[],lastPaint='';
 const library=()=>Array.isArray(window._almAnimes)?window._almAnimes:[];
 const title=a=>window.ALM_TITLES?.title?.(a)||a.title||'Anime';
 const size=()=>{const w=$('dnaScorePosters')?.clientWidth||960;return Math.max(2,Math.min(8,Math.floor(w/95)));};
@@ -45,17 +45,19 @@ function draw(reset=false){
  if(!host||!prev||!next||!summary)return;
  const old=reset?0:host.scrollLeft;
  const page=size();gallery=M.scoreGallery(records,filter);
- host.style.setProperty('--alm-score-columns',String(page));host.replaceChildren();
+ const signature=JSON.stringify([lang(),gallery.map(a=>[a.id,a.malId,title(a),a.score,a.poster,a.imageUrl])]);
+ host.style.setProperty('--alm-score-columns',String(page));
+ if(signature!==lastPaint){lastPaint=signature;host.replaceChildren();
  for(const a of gallery){
   const button=el('button',null,'dna-score-poster');button.type='button';button.dataset.animeId=String(a.id);button.dataset.score=String(M.score(a.score)??'');
   button.title=title(a)+' — '+(M.score(a.score)===null?t(2):M.score(a.score)+'/10');button.setAttribute('aria-label',t(6)+': '+button.title);
   if(thumb){button.innerHTML=thumb(a);}else button.append(localThumb(a));
   if(M.score(a.score)!==null)button.append(el('span','⭐ '+a.score,'dna-score-badge'));
   button.append(el('span',title(a),'dna-score-poster-title'));
-  button.addEventListener('click',()=>{if(window.ALM_CATALOG?.openRecords)window.ALM_CATALOG.openRecords(gallery,gallery.findIndex(r=>Number(r.id)===Number(a.id)),button);else window.openEdit?.(a);});
+  button.addEventListener('click',()=>{if(window.ALM_CATALOG?.openRecords)window.ALM_CATALOG.openRecords(gallery,gallery.findIndex(r=>Number(r.id)===Number(a.id)),button);else window.openEdit?.(gallery.find(r=>Number(r.id)===Number(a.id))||a);});
   host.append(button);
  }
- if(!gallery.length)host.append(el('p',t(3),'alm-v220-note'));
+ if(!gallery.length)host.append(el('p',t(3),'alm-v220-note'));}
  host.scrollLeft=Math.min(old,Math.max(0,metrics().max));sync();
  for(const [b,i] of [[prev,4],[next,5]]){b.title=t(i);b.setAttribute('aria-label',t(i));}
  for(const b of $('dnaScoreDist')?.querySelectorAll('[data-dna-personal-score]')||[]){

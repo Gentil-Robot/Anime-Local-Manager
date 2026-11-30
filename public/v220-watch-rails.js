@@ -36,7 +36,7 @@ const t=key=>{const language=window.ALM_DESIGN?.language?.()||document.documentE
  if(key==='localOpen'||key==='fileError')return (localLabels[language]||localLabels.en)[key==='localOpen'?0:1];
  return (copy[language]||copy.en)[key]||copy.en[key]||key;};
 let schedule={items:[]},scheduleAt=0,loading=null,initialized=false,frame=0,observer=null;
-const associations=new Map();
+const associations=new Map(),paintedRails=new WeakMap();let sourceRevision=0;
 async function reloadAssociations(){
  if(!window.animeManager?.mediaSummary)return;
  try{const rows=await window.animeManager.mediaSummary();associations.clear();for(const entry of rows||[])associations.set(Number(entry.malId),entry);draw();}catch{}
@@ -114,6 +114,8 @@ function card(row,{fresh=false,gallery=[]}={}){
 function rail(kind,rows){
  const host=$(kind==='fresh'?'v220RecentRows':'v220ResumeRows'),empty=$(kind==='fresh'?'v220RecentEmpty':'v220ResumeEmpty');
  if(!host||!empty)return;
+ const signature=JSON.stringify([window.ALM_DESIGN?.language?.()||document.documentElement.lang,sourceRevision,rows.map(row=>[row,window.ALM_TITLES?.title?.(row.anime)||row.anime.title,associations.get(Number(row.anime?.malId))])]);
+ if(paintedRails.get(host)===signature)return;paintedRails.set(host,signature);
  const oldScroll=host.scrollLeft,frag=document.createDocumentFragment(),gallery=rows.map(row=>row.anime);
  for(const row of rows){
   const tile=card(row,{fresh:kind==='fresh',gallery});
@@ -203,7 +205,7 @@ function init(){
  window.addEventListener('alm:library-rendered',onRendered);
  window.addEventListener('alm:collection-changed',()=>{queueDraw();if(visible())void checkSchedule();});
  window.addEventListener('alm:language-changed',draw);
- window.addEventListener('alm:source-overview-changed',()=>{if(visible())queueDraw();});
+ window.addEventListener('alm:source-overview-changed',()=>{sourceRevision++;if(visible())queueDraw();});
  window.addEventListener('alm:media-associations-changed',event=>{
    associations.clear();for(const item of event.detail?.summaries||[])associations.set(Number(item.malId),item);
    draw();

@@ -103,3 +103,6 @@ Les règles de la seconde itération sont remplacées sur les points suivants :
 
 - Vidéos : sélection multiple sur l'ensemble du scan local (lots de 40, plafond de scan historique), exclusion des correspondances ambiguës, choix individuel possible. Un statut commun ne s'applique qu'aux nouvelles fiches. Confirmation globale, traitement séquentiel, déduplication par identité, rapport des associations échouées et des fiches créées. Une création de fiche réussie suivie d'un échec d'association reste signalée et n'est pas annulée silencieusement.
 - Fichiers non numérotés : bouton explicite, sans numéro inventé ; fin de plage facultative, 7 épisodes maximum comme le format d'association existant. Vérifier les OAV, les fichiers de plusieurs épisodes et l'absence de progression implicite.
+
+- Actualités : interrogation SQLite par langue choisie, annulation des réponses obsolètes et pagination bornée à la langue. Les flux distants réels restent à contrôler sur la VM, avec le bouton Actualiser même si le filtre est vide.
+- Jaquettes : réutilisation des cartes DNA lors d'un rendu identique et des rails Cockpit si leurs données visibles n'ont pas changé ; les réponses image réussies autorisent la revalidation privée (sans supprimer le contrôle de session, d'identité ou d'origine). Tester les gains réels sur VM ; pas de mesure native disponible ici.

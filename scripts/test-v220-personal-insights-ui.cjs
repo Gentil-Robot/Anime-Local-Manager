@@ -22,7 +22,7 @@ try{
  window.ALM_V220_SCORE_GALLERY.render(library);
  assert.equal(posters().length,19);assert($('v220ScorePrev').disabled);assert(!$('v220ScoreNext').disabled);
  assert.equal($('v220ScorePrev').nextElementSibling,host);assert.equal(host.nextElementSibling,$('v220ScoreNext'));
- const first=posters()[0];$('v220ScoreNext').click();assert.equal(host.scrollLeft,121);assert.strictEqual(posters()[0],first,'Smooth scrolling, no rerender on arrows');
+ const first=posters()[0],firstImage=first.querySelector('img');window.ALM_V220_SCORE_GALLERY.render(library);assert.strictEqual(posters()[0],first);assert.strictEqual(posters()[0].querySelector('img'),firstImage);$('v220ScoreNext').click();assert.equal(host.scrollLeft,121);assert.strictEqual(posters()[0],first,'Smooth scrolling, no rerender on arrows');
  assert($('v220ScoreSummary').textContent.includes('2–9 / 19'));
  for(let i=0;i<25;i++)$('v220ScoreNext').click();assert($('v220ScoreNext').disabled);
  $('v220ScorePrev').click();assert(!$('v220ScoreNext').disabled);

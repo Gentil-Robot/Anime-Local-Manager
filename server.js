@@ -3455,7 +3455,7 @@ app.get('/api/cover-cache/:malId', async (req,res)=>{
  if(!source)return res.status(404).end();
  const file=await albumCovers.get(source,{offline:process.env.ALM_RELEASE_SMOKE==='1'});
  if(!file)return res.status(404).end();
- res.set('Cache-Control','private, no-store');
+ res.set('Cache-Control','private, no-cache');
  res.set('X-Content-Type-Options','nosniff');
  res.type(path.extname(file));
  return res.sendFile(file,error=>{if(error&&!res.headersSent)res.status(error.code==='ENOENT'?404:500).end();});
@@ -3488,7 +3488,7 @@ app.get('/api/v220/media-cover/:malId',async(req,res)=>{
   const offline=req.query.load!=='1'||process.env.ALM_RELEASE_SMOKE==='1'||(!owned&&!mediaCoverGate.permits(id));
   const file=source&&await albumCovers.get(source,{offline});
   if(!file)return res.status(404).end();
-  res.set('Cache-Control','private, no-store');res.set('X-Content-Type-Options','nosniff');
+  res.set('Cache-Control','private, no-cache');res.set('X-Content-Type-Options','nosniff');
   res.type(path.extname(file));return res.sendFile(file,error=>{if(error&&!res.headersSent)res.status(error.code==='ENOENT'?404:500).end();});
  }catch{return res.status(404).end();}
 });

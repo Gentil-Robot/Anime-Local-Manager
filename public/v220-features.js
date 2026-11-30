@@ -536,9 +536,10 @@ async function loadSequels(){
     if(!status)return;
     const duplicate=window.ALM_COLLECTION?.find(item)||animeList().find(a=>Number(a.malId)===Number(item.malId));
     if(duplicate){await loadSequelsAfter();return;}
-    if(!await confirmApp(item.title,window.ALM_ADD_LABEL?.(status)||statuses.label(status),t('sequelTitle')))return;
     button.disabled=true;select.disabled=true;sequelSaving++;
     try{
+     if(!await confirmApp(item.title,window.ALM_ADD_LABEL?.(status)||statuses.label(status),t('sequelTitle')))return;
+     if(window.ALM_COLLECTION?.find(item)||animeList().some(a=>Number(a.malId)===Number(item.malId)))return;
      const total=Number(item.episodesTotal||item.episodes)||0;
      const payload=await window.ALM_BETA38.preparePayload({...item,title:item.title,malId:Number(item.malId),poster:item.imageUrl||'',episodesTotal:total?String(total):'',status,episodesSeen:status==='Completed'?(total?String(total):''):'0',autoInfo:false,catalogAdd:true},null);
      if(!payload)return;

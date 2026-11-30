@@ -1175,6 +1175,7 @@ let _newsMeta = {};
 let _newsDisplayLimit = 31;
 let _newsLoadController = null;
 let _newsRequestSerial = 0;
+let _newsQueryScope = "";
 const _newsImageAttempted = new Map();
 let _newsImageHydrationRunning = false;
 let _newsImageHydrationQueued=null;
@@ -1245,9 +1246,8 @@ function newsLocalIsoDayV2(date = new Date()) {
 function buildNewsQueryParamsV2(force = false, offset = 0, limit = 1000) {
   const params = new URLSearchParams();
   if (force) params.set("refresh", "1");
-  // La page charge un historique maître non filtré puis applique catégorie,
-  // langue et calendrier localement. Les filtres répondent ainsi immédiatement
-  // et ne peuvent plus être désynchronisés par une requête réseau précédente.
+  // Query the selected language on SQLite, not a capped global sample.
+  if (_newsLang !== "all") params.set("lang", _newsLang);
   params.set("limit", String(limit));
   if (offset > 0) params.set("offset", String(offset));
   return params;
@@ -1629,17 +1629,18 @@ function openNewsArticleModalV2(item,items=[item],source=document.activeElement)
 async function loadNews(force=false) {
   const container = document.getElementById("newsV2Container");
   if (!container || !validateNewsDateRangeV2()) return;
-  const serial = ++_newsRequestSerial;
+  const serial = ++_newsRequestSerial, scope = _newsLang;
+  if (_newsQueryScope !== scope) { _newsCache = null; _newsMeta = {}; _newsDisplayLimit = 31; _newsQueryScope = scope; }
   _newsLoadController?.abort();
   const controller = _newsLoadController = new AbortController();
-  const current = () => serial === _newsRequestSerial && !controller.signal.aborted;
+  const current = () => serial === _newsRequestSerial && scope === _newsLang && !controller.signal.aborted;
   let progress = document.getElementById("newsRefreshProgress");
   if (!progress) { progress = document.createElement("p"); progress.id="newsRefreshProgress"; progress.className="news-refresh-progress";progress.setAttribute("role","status");container.before(progress); }
   const loading = () => { container.innerHTML = '<div class="news-loading"><div class="news-spinner"></div><p data-design-text="newsUpdating" data-no-i18n></p></div>';window.ALM_DESIGN?.applyText(); };
   if (Array.isArray(_newsCache) && _newsCache.length) renderNewsV2(); else loading();
   const request = async ({quick=false,refresh=false}={}) => {
     const params = buildNewsQueryParamsV2(refresh, 0, Math.max(1000, _newsCache?.length || 0));
-    params.set("preferredLang",interfaceNewsLanguageV2());
+    params.set("preferredLang",scope === "all" ? interfaceNewsLanguageV2() : scope);
     if (quick) params.set("quick", "1"); else params.set("background", "1");
     const response = await fetch(`/api/v2/news?${params}`, { signal: controller.signal });
     const data = await response.json();
@@ -1693,7 +1694,8 @@ async function loadNews(force=false) {
 }
 
 async function loadMoreNewsFromServerV2() {
-  if (!_newsMeta.truncated || !Array.isArray(_newsCache)) return;
+  if (!_newsMeta.truncated || !Array.isArray(_newsCache) || _newsQueryScope !== _newsLang) return;
+  const serial = _newsRequestSerial, scope = _newsLang, cache = _newsCache;
   const button = document.getElementById("newsLoadMoreBtn");
   if (button) {
     button.disabled = true;
@@ -1706,6 +1708,7 @@ async function loadMoreNewsFromServerV2() {
     const response = await fetch(`/api/v2/news?${params.toString()}`);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Suite de l’historique indisponible");
+    if (serial !== _newsRequestSerial || scope !== _newsLang || cache !== _newsCache) return;
     const existing = new Set(_newsCache.map((item, index) => newsKeyV2(item, index)));
     const additions = (Array.isArray(data.items) ? data.items : []).filter((item, index) => {
       const key = newsKeyV2(item, offset + index);
@@ -1779,7 +1782,7 @@ window.resetNewsFiltersV2 = function() {
   document.querySelectorAll(".news-v2-filter").forEach(b=>b.classList.toggle("active", b.dataset.filter==="all"));
   document.querySelectorAll(".news-lang-btn").forEach(b=>b.classList.toggle("active", normalizeNewsLanguageV2(b.dataset.lang)===_newsLang));
   _newsImageAttempted.clear();
-  if (Array.isArray(_newsCache)) {
+  if (_newsQueryScope === _newsLang && Array.isArray(_newsCache)) {
     renderNewsV2();
     syncNewsHistoryMetaV2(_newsMeta);
   } else {
@@ -1802,7 +1805,7 @@ function renderNewsV2() {
   if(!items.length){
     const period = (_newsDateFrom || _newsDateTo) ? " pour cette période" : " avec ces filtres";
     const filtersActive = _newsCatFilter !== "all" || _newsLang !== "all" || Boolean(_newsDateFrom || _newsDateTo);
-    container.innerHTML=`<div class="news-empty"><p style="padding:40px;text-align:center;color:var(--muted)">Aucune actualité enregistrée${period}.<br><small>${filtersActive ? "Aucun article ne correspond aux filtres actuels." : "Les sources n’ont renvoyé aucune actualité pour le moment."}</small><br>${filtersActive ? `<button data-news-action="reset" class="primary" style="margin-top:12px">Effacer les filtres</button>` : `<button data-news-action="refresh" class="primary" style="margin-top:12px">Actualiser les sources</button>`}</p></div>`;
+    container.innerHTML=`<div class="news-empty"><p style="padding:40px;text-align:center;color:var(--muted)">Aucune actualité enregistrée${period}.<br><small>${filtersActive ? "Aucun article ne correspond aux filtres actuels." : "Les sources n’ont renvoyé aucune actualité pour le moment."}</small><br>${filtersActive ? `<button data-news-action="reset" style="margin-top:12px">Effacer les filtres</button>` : ""} <button data-news-action="refresh" class="primary" style="margin-top:12px">Actualiser les sources</button></p></div>`;
     return;
   }
 
@@ -4412,7 +4415,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   });
   document.getElementById("navNewsV2")?.addEventListener("click",()=>{
     showV2Page("newsV2Page","navNewsV2");
-    if (!Array.isArray(_newsCache) || !_newsCache.length) loadNews(false);
+    if (_newsQueryScope !== _newsLang || !Array.isArray(_newsCache) || !_newsCache.length) loadNews(false);
     else renderNewsV2();
   });
   ["newsDateFrom","newsDateTo"].forEach(id=>{
@@ -4473,7 +4476,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       _newsLang=normalizeNewsLanguageV2(language); writeNewsLanguageV2(_newsLang);
       document.querySelectorAll(".news-lang-btn").forEach(btn=>btn.classList.toggle("active",normalizeNewsLanguageV2(btn.dataset.lang||"all")===_newsLang));
       window.dispatchEvent(new CustomEvent("alm:news-language-changed",{detail:{language:_newsLang}}));
-      if(reload){if(Array.isArray(_newsCache)){renderNewsV2();syncNewsHistoryMetaV2(_newsMeta);}else loadNews(false);}
+      if(reload){if(_newsQueryScope!==_newsLang||!Array.isArray(_newsCache))loadNews(false);else{renderNewsV2();syncNewsHistoryMetaV2(_newsMeta);}}
       return _newsLang;
     },
     supported:()=>[{code:"all",flag:"🌍",label:"Toutes"},...Object.entries(NEWS_LANG_META_V2).map(([code,meta])=>({code,...meta}))]
@@ -4486,8 +4489,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       _newsLang=normalizeNewsLanguageV2(btn.dataset.lang||"all");
       writeNewsLanguageV2(_newsLang);
       window.dispatchEvent(new CustomEvent("alm:news-language-changed",{detail:{language:_newsLang}}));
-      if (Array.isArray(_newsCache)) { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
-      else loadNews(false);
+      if (_newsQueryScope !== _newsLang || !Array.isArray(_newsCache)) loadNews(false);
+      else { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
     });
   });
 
