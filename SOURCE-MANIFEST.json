@@ -527,8 +527,8 @@
     },
     {
       "path": "db.js",
-      "bytes": 76403,
-      "sha256": "1ec98b75823090ba4fcd2cdf47afa05aa13f9aabc75fbe0957341fc3091caa87"
+      "bytes": 78797,
+      "sha256": "72618a86c4e8f17abd6eec2dd88701a702f01f80c4b5e82ed42feb3461c7f410"
     },
     {
       "path": "docs/AUDIT-V220-DOUBLE-REVUE-20261130.md",
@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 25620,
-      "sha256": "c15c4528cdd0cd2aa2095dacdbad4937ee36c68d9151efd5beb5c433dc1d8a34"
+      "bytes": 27196,
+      "sha256": "8dd25be1c3797a913bf988bceff95ff3827ac54dc0d560cfef55d88241e1de3a"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3782,8 +3782,8 @@
     },
     {
       "path": "scripts/test-beta78-news.cjs",
-      "bytes": 5377,
-      "sha256": "fb868835b52b6d9d15e95f08e6413b85cc09cdb6f047f85154181532b6d97c3d"
+      "bytes": 7005,
+      "sha256": "becf29ecf7d5cc3af3acccf8bec8ee1a0e441a6ab707e12f48a396988b1eb801"
     },
     {
       "path": "scripts/test-beta78-season-races.cjs",
@@ -3797,8 +3797,8 @@
     },
     {
       "path": "scripts/test-beta78-storage.cjs",
-      "bytes": 6453,
-      "sha256": "9b129d477f0c0b6e3c6538dc1c8d5057cc0808a960305a55e8e5aae23a110429"
+      "bytes": 7616,
+      "sha256": "54564e2d5e702514614e54ef5c18c19a2663258cbd5c07b139b0ed58e97b806d"
     },
     {
       "path": "scripts/test-beta78-ui-recovery.cjs",
@@ -4367,8 +4367,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 627710,
-      "sha256": "d211dafec34c87b4bbc88ff1f9deff70597268d3e2452bfb6c2285aed552f4a0"
+      "bytes": 626422,
+      "sha256": "dd8b55e33345177b05922277b925a94d7555edba138c315a9d18c2508785e0be"
     },
     {
       "path": "start_mac_linux.sh",

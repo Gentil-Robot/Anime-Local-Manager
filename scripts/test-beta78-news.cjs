@@ -15,9 +15,21 @@ process.env.ALM_DATA_DIR=dir;process.env.ALM_IMAGES_DIR=path.join(dir,'images');
  const callbacks=vm.runInNewContext(source.slice(start,end)+';newsRefresh',{require:()=>({createNewsRefresh:input=>input}),RSS_SOURCES:[],collectLatestNewsBatch:async()=>{},db:{upsertNewsItems:()=>({ok:stage!=='upsert'}),pruneNewsHistory:()=>({ok:stage!=='prune'})},readNewsV2RefreshState:()=>({}),getNewsRetentionDays:()=>365,writeNewsV2RefreshState:()=>writes++,console});
  const batch={items:[{title:'Fictional news'}],sourceStats:[],successfulSources:1};assert.throws(()=>callbacks.finish(batch),/ALM_NEWS_WRITE_FAILED/);assert.equal(writes,0);stage='prune';assert.throws(()=>callbacks.finish(batch),/ALM_NEWS_PRUNE_FAILED/);assert.equal(writes,0);stage='success';assert.equal(callbacks.finish(batch).successfulSources,1);assert.equal(writes,1);
  console.log('OK RSS refresh: SQL publish/final write/prune failures stay explicit; success timestamps and revisions do not advance; retry succeeds.');
- const api=require(root+'/server'),db=require(root+'/db');await db.whenReady();db.upsertNewsItems([{newsKey:'fictional',title:'Fictional retained news'}]);listener=await new Promise(resolve=>{const s=api.app.listen(0,'127.0.0.1',()=>resolve(s));});const origin='http://127.0.0.1:'+listener.address().port,send=(url,body)=>fetch(origin+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ // Real storage migration: a partial historical refresh file must be consumed
+ // once, and the settings/cache clear paths must not recreate removed articles.
+ const legacyFile=path.join(dir,'cache','news-v2-rss.json');fs.mkdirSync(path.dirname(legacyFile),{recursive:true});
+ fs.writeFileSync(legacyFile,JSON.stringify({_at:new Date().toISOString(),items:[{title:'Fictional retained news',articleUrl:'https://example.invalid/legacy',lang:'fr',publishedAt:new Date().toISOString()}]}));
+ const api=require(root+'/server'),db=require(root+'/db');await db.whenReady();listener=await new Promise(resolve=>{const s=api.app.listen(0,'127.0.0.1',()=>resolve(s));});const origin='http://127.0.0.1:'+listener.address().port,send=(url,body)=>fetch(origin+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const responses=await Promise.all([fetch(origin+'/api/v2/news?quick=1'),fetch(origin+'/api/v2/news/settings')]);assert(responses.every(r=>r.status===200));const first=await responses[0].json();assert.equal(first.items.length,1);const item=first.items[0];assert.equal(item.title,'Fictional retained news');
+ const state=JSON.parse(fs.readFileSync(legacyFile,'utf8'));assert.equal(state.historyMigrated,true);assert(!Object.hasOwn(state,'items'));
+ const unchanged=db.upsertNewsItems([item]);assert(unchanged.ok);assert.equal(unchanged.inserted,0);assert.equal(unchanged.updated,0);
+ const updated=db.upsertNewsItems([{...item,summary:'A longer fictional summary'}]);assert(updated.ok);assert.equal(updated.updated,1);
+ assert.equal(db.getNewsHistoryCount(),1);
+ assert.equal((await send('/api/news/cache/clear',{clearHistory:false})).status,200);assert.equal(db.getNewsHistoryCount(),1);
  const clear=db.clearNewsHistory,prune=db.pruneNewsHistory;db.clearNewsHistory=()=>({ok:false,error:'Fictional denial'});db.pruneNewsHistory=()=>({ok:false,error:'Fictional denial'});
  try{const a=await send('/api/news/cache/clear',{clearHistory:true});assert.equal(a.status,500);assert.match((await a.json()).error,/ALM_NEWS_CLEAR_FAILED/);const b=await send('/api/v2/news/settings',{retentionDays:365});assert.equal(b.status,500);assert.match((await b.json()).error,/ALM_NEWS_PRUNE_FAILED/);assert.equal(db.getNewsHistoryCount(),1);}finally{db.clearNewsHistory=clear;db.pruneNewsHistory=prune;}
  assert.equal((await send('/api/news/cache/clear',{clearHistory:true})).status,200);assert.equal(db.getNewsHistoryCount(),0);
+ const empty=await fetch(origin+'/api/v2/news?quick=1');assert.equal(empty.status,200);assert.equal((await empty.json()).items.length,0);
+ const stale=await send('/api/v2/news/images/resolve',{items:[item]});assert.equal(stale.status,200);assert.equal((await stale.json()).requested,0);assert.equal(db.getNewsHistoryCount(),0);
  console.log('OK HTTP: failed purge/clear return errors and keep news; successful clear removes it.');
 }finally{await require(root+'/scripts/runtime-cleanup').cleanupRuntime(dir,listener,root);}})().catch(e=>{console.error(e);process.exitCode=1;});

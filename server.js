@@ -10864,7 +10864,7 @@ app.post('/api/bulk/titles',async(req,res)=>{
 });
 app.get('/api/updates',(req,res)=>res.json(versionCheck.state()));
 app.post('/api/updates/check',async(req,res)=>res.json(await updateNotifications.check(req.body?.force===true,maintenance.state().settings.channel)));
-const backupManager = encryptedBackup.createBackupManager({settingsFile:path.join(DATA_DIR,'encrypted-backup-settings.json'),imagesDir:IMAGES_DIR,getPayload:async()=>{await db.whenReady();return createBackupPayload();}});
+const backupManager = encryptedBackup.createBackupManager({settingsFile:path.join(DATA_DIR,'encrypted-backup-settings.json'),imagesDir:IMAGES_DIR,getPayload:async()=>{await db.whenReady();await importLegacyNewsCacheOnce();return createBackupPayload();}});
 app.get('/api/backup/encrypted/status',(req,res)=>res.json(backupManager.state()));
 app.post('/api/backup/encrypted/settings',async(req,res)=>{
   try { res.json(await backupManager.configure(req.body||{})); }
@@ -10877,6 +10877,7 @@ app.post('/api/backup/encrypted/run',async(req,res)=>{
 app.post('/api/backup/encrypted/export',async(req,res)=>{
   try {
     await db.whenReady();
+    await importLegacyNewsCacheOnce();
     const payload=await encryptedBackup.attachImages(createBackupPayload(),IMAGES_DIR);
     const bytes=await encryptedBackup.encrypt(payload,req.body?.password);
     res.setHeader('Content-Type','application/octet-stream');
@@ -10889,6 +10890,7 @@ app.post('/api/backup/encrypted/export',async(req,res)=>{
 app.get("/api/backup/export", async (req, res) => {
   try {
     await db.whenReady();
+    await importLegacyNewsCacheOnce();
     const payload = createBackupPayload();
     const date = new Date().toISOString().slice(0, 10);
     res.setHeader("Content-Disposition", `attachment; filename=anime-local-manager-backup-${date}.json`);
@@ -10921,6 +10923,7 @@ function normalizeRestoredAnimeImages(animes) {
 async function restoreBackupPayload(...args){return mediaReviewQueue.run(()=>restoreBackupPayloadUnlocked(...args));}
 async function restoreBackupPayloadUnlocked(payload,options={}) {
     await db.whenReady();
+    await importLegacyNewsCacheOnce();
     if(automation.jobs().some(j=>['queued','running'].includes(j.status))||activeCompletionJobEntry())throw Error('ALM_LIBRARY_TASK_ACTIVE');
     const data = payload.data || payload;
     if(!Array.isArray(data?.animes)||data.animes.length>100000||data.animes.some(a=>!a||typeof a.title!=='string'||!Number.isSafeInteger(Number(a.id))||Number(a.id)<1))throw Error('ALM_BACKUP_FORMAT');
@@ -11624,42 +11627,14 @@ function persistResolvedNewsImages(resolvedItems) {
     batchResult = { ok: false, processed: items.length, updated: 0, unmatchedKeys: items.map(item => item.newsKey), error: error.message };
   }
 
-  // Une URL peut changer après une redirection ou une source peut n'avoir été
-  // conservée que dans le cache JSON. Dans ce cas seulement, on fait un upsert
-  // avec la newsKey originale pour ne jamais créer une seconde actualité.
-  const unmatched = new Set(Array.isArray(batchResult.unmatchedKeys) ? batchResult.unmatchedKeys : []);
-  const toUpsert = items.filter(item => item.newsKey && unmatched.has(item.newsKey));
-  let upsertResult = { ok: true, processed: 0, inserted: 0, updated: 0 };
-  if (toUpsert.length && db.upsertNewsItems) {
-    try { upsertResult = db.upsertNewsItems(toUpsert); }
-    catch (error) { upsertResult = { ok: false, processed: 0, inserted: 0, updated: 0, error: error.message }; }
-  }
-
-  const byUrl = new Map();
-  for (const item of items) {
-    for (const url of [item.originalArticleUrl, item.articleUrl, canonicalNewsUrl(item.articleUrl)]) {
-      if (url) byUrl.set(canonicalNewsUrl(url) || url, item.imageUrl);
-    }
-  }
-  const state = readNewsV2RefreshState();
-  if (Array.isArray(state.items)) {
-    let changed = false;
-    state.items = state.items.map(item => {
-      const key = canonicalNewsUrl(item.articleUrl) || item.articleUrl;
-      const imageUrl = byUrl.get(key);
-      if (!imageUrl || item.imageUrl === imageUrl) return item;
-      changed = true;
-      return { ...item, imageUrl };
-    });
-    if (changed) writeNewsV2RefreshState(state);
-  }
-
+  // Image hydration is an update only: an old browser tab must never recreate
+  // an article removed by retention, clear history, or restore.
   return {
-    ok: batchResult.ok !== false && upsertResult.ok !== false,
+    ok: batchResult.ok !== false,
     processed: items.length,
-    updated: Number(batchResult.updated || 0) + Number(upsertResult.updated || 0),
-    inserted: Number(upsertResult.inserted || 0),
-    error: [batchResult.error, upsertResult.error].filter(Boolean).join(" ; ")
+    updated: Number(batchResult.updated || 0),
+    inserted: 0,
+    error: batchResult.error || ""
   };
 }
 
@@ -11828,24 +11803,21 @@ async function fetchPublicNewsUrl(rawUrl, options = {}, maxRedirects = 4) {
 
 const { extractReadableArticle, READER_VERSION: NEWS_ARTICLE_READER_VERSION } = require('./lib/news-article-text');
 
-let _newsLegacyHistoryImported = false;
+let _newsLegacyHistoryImported = false, _newsLegacyHistoryFlight = null;
 
-function readNewsV2RefreshState() {
+function readNewsV2RefreshState({strict=false}={}) {
   try {
-    const parsed = JSON.parse(fs.readFileSync(NEWS_V2_CACHE_FILE, "utf8"));
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
+    const parsed=JSON.parse(fs.readFileSync(NEWS_V2_CACHE_FILE,"utf8"));
+    if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw Error("ALM_NEWS_LEGACY_FORMAT");
+    return parsed;
+  }catch(error){
+    if(strict&&error.code!=="ENOENT")throw Error("ALM_NEWS_LEGACY_READ_FAILED");
     return {};
   }
 }
 
 function writeNewsV2RefreshState(state) {
-  try {
-    fs.mkdirSync(path.dirname(NEWS_V2_CACHE_FILE), { recursive: true });
-    fs.writeFileSync(NEWS_V2_CACHE_FILE, JSON.stringify(state || {}, null, 2), "utf8");
-  } catch (error) {
-    console.warn("[RSS] Écriture état cache impossible :", error.message);
-  }
+  require('./lib/atomic-file').atomicJson(NEWS_V2_CACHE_FILE,state||{});
 }
 
 function mergeNewsHistoryItem(base, incoming) {
@@ -11877,20 +11849,28 @@ function dedupeNewsHistoryItems(items) {
 }
 
 async function importLegacyNewsCacheOnce() {
-  if (_newsLegacyHistoryImported) return;
-  _newsLegacyHistoryImported = true;
-  try {
+  if(_newsLegacyHistoryImported)return;
+  if(_newsLegacyHistoryFlight)return _newsLegacyHistoryFlight;
+  _newsLegacyHistoryFlight=(async()=>{
     await db.whenReady();
-    if (!db.upsertNewsItems) return;
-    const state = readNewsV2RefreshState();
-    const items = dedupeNewsHistoryItems(state.items || []);
-    if (items.length) {
-      const result = db.upsertNewsItems(items);
-      if (result.ok && result.inserted) console.log(`[news] Migration ancien cache : ${result.inserted} actualité(s) ajoutée(s) à SQLite.`);
+    const state=readNewsV2RefreshState({strict:true});
+    if(Object.hasOwn(state,"items")){
+      if(!Array.isArray(state.items))throw Error("ALM_NEWS_LEGACY_FORMAT");
+      const items=dedupeNewsHistoryItems(state.items);
+      if(items.length){
+        const result=db.upsertNewsItems(items,{strict:true});
+        if(!result.ok)throw Error("ALM_NEWS_LEGACY_WRITE_FAILED");
+        if(result.inserted)console.log(`[news] Migration ancien cache : ${result.inserted} actualité(s) ajoutée(s) à SQLite.`);
+      }
+      // Retention is authoritative. Never replay a purged article on later starts.
+      const prune=db.pruneNewsHistory(getNewsRetentionDays(),{save:true});
+      if(!prune.ok)throw Error("ALM_NEWS_PRUNE_FAILED");
+      const {items:legacyItems,...refreshMetadata}=state;
+      writeNewsV2RefreshState({...refreshMetadata,historyMigrated:true});
     }
-  } catch (error) {
-    console.warn("[news] Migration ancien cache ignorée :", error.message);
-  }
+    _newsLegacyHistoryImported=true;
+  })();
+  try{return await _newsLegacyHistoryFlight;}finally{_newsLegacyHistoryFlight=null;}
 }
 
 function filterNewsItemsInMemory(items, options = {}) {
@@ -11965,7 +11945,7 @@ async function collectLatestNewsBatch(options = {}) {
       sourceStats.push({ source: src.name, lang: src.lang, elapsedMs: Date.now() - startedAt, ok: false, error: error.message });
       console.warn("[RSS]", src.name, error.message);
     } finally {
-      options.onSource?.({ items: sourceItems });
+      options.onSource?.({ items: dedupeNewsHistoryItems(sourceItems) });
     }
   }));
 
@@ -12050,11 +12030,10 @@ const newsRefresh = require("./lib/news-refresh").createNewsRefresh({
         : { ok: false, deleted: 0 };
       if (prune.ok === false) throw Error('ALM_NEWS_PRUNE_FAILED');
       const now = new Date().toISOString();
-      const stateItems = batch.items.length ? batch.items : (Array.isArray(state.items) ? state.items : []);
       writeNewsV2RefreshState({
         _at: now,
         _successAt: batch.items.length ? now : (state._successAt || ""),
-        items: stateItems.slice(0, 500),
+        historyMigrated: true,
         stats: {
           sourceStats: batch.sourceStats,
           fallback: batch.fallback,
@@ -12081,7 +12060,7 @@ const newsRefresh = require("./lib/news-refresh").createNewsRefresh({
 });
 
 const maintenance=require('./lib/maintenance').createMaintenance({directory:DATA_DIR,network:()=>require('./lib/os-maintenance').networkStatus(),handlers:{
- news:async()=>{await db.whenReady();const r=await newsRefresh.start({allowFallback:false,skipNetworkFallback:true,preferredLang:readConfig().language||'fr'});return r.successfulSources>0?{ok:true}:{ok:false,error:r.error||'ALM_MAINTENANCE_RSS'};},
+ news:async()=>{await db.whenReady();await importLegacyNewsCacheOnce();const r=await newsRefresh.start({allowFallback:false,skipNetworkFallback:true,preferredLang:readConfig().language||'fr'});return r.successfulSources>0?{ok:true}:{ok:false,error:r.error||'ALM_MAINTENANCE_RSS'};},
  seasons:async()=>{await db.whenReady();if(!readAnimes().length)return {ok:true,skipped:true,reason:'empty-library'};const active=_seasonScanJobs[_activeSeasonScanJobId];if(active&&!['done','error','cancelled'].includes(active.status))return {ok:true,skipped:true,reason:'already-running'};const previousResults=readNewsResults(),previousState=readSeasonScanState();const job=newSeasonScanJob(true);_seasonScanJobs[job.jobId]=job;_activeSeasonScanJobId=job.jobId;try{const r=await executeSeasonScan(job);if(job.status==='error'||job.status==='cancelled'||job.failed>0){writeNewsResults(previousResults);writeSeasonScanState(previousState);return {ok:false,error:'ALM_MAINTENANCE_SEASONS'};}return await require('./lib/maintenance').refreshSeasonAiring(r,releaseWatch);}finally{if(_activeSeasonScanJobId===job.jobId)_activeSeasonScanJobId='';}},
  catalog:async()=>{await db.whenReady();if(metadataAutonomousJob)return {ok:true,skipped:true,reason:'already-running'};const remote=isMetadataRemoteConfigured()?await almMetadataRemoteSync({startup:true,force:true}):null;if(remote?.ok&&!remote.skipped)return remote;return runMetadataAutonomousUpdate({force:true,wait:true});},
  application:async({settings})=>maintenanceUpdate(settings)
@@ -12119,7 +12098,7 @@ app.get("/api/v2/news", async (req, res) => {
     const lastAttemptAt = state._at || "";
     const ageMinutes = lastAttemptAt ? (Date.now() - Date.parse(lastAttemptAt)) / 60000 : Number.POSITIVE_INFINITY;
     const historyBefore = db.getNewsHistoryCount ? db.getNewsHistoryCount() : 0;
-    const hasStoredItems = historyBefore > 0 || (Array.isArray(state.items) && state.items.length > 0);
+    const hasStoredItems = historyBefore > 0;
     const refreshDue = forceRefresh || !Number.isFinite(ageMinutes) || ageMinutes >= NEWS_V2_TTL || (!hasStoredItems && ageMinutes >= 1) || (ageMinutes >= 5 && (state.stats?.sourceStats || []).some(source => !source.ok || !source.accepted));
     const shouldRefresh = !quickLoad && refreshDue;
     const retentionDays = getNewsRetentionDays();
@@ -12136,17 +12115,8 @@ app.get("/api/v2/news", async (req, res) => {
       ? db.queryNewsHistory({ lang, category, from, to, limit, offset })
       : { items: [], total: 0, limit, offset };
 
-    // Secours JSON uniquement si sql.js est indisponible. L'historique normal reste SQLite.
-    if (!query.items.length && (!db.getNewsHistoryCount || db.getNewsHistoryCount() === 0)) {
-      const fallbackItems = filterNewsItemsInMemory(readNewsV2RefreshState().items || [], { lang, category, from, to });
-      query = {
-        items: fallbackItems.slice(offset, offset + limit),
-        total: fallbackItems.length,
-        limit,
-        offset
-      };
-    }
-
+    // db.js owns both SQLite and the supported JSON history fallback.
+    // The historical RSS refresh-state JSON must never serve deleted articles.
     const meta = newsHistoryResponseMeta({ lang, category });
     const latestState = readNewsV2RefreshState();
     res.json({
@@ -12172,22 +12142,6 @@ app.get("/api/v2/news", async (req, res) => {
       refreshDue: Boolean(refreshDue)
     });
   } catch (error) {
-    const state = readNewsV2RefreshState();
-    const fallbackItems = filterNewsItemsInMemory(state.items || [], { lang, category, from, to });
-    if (fallbackItems.length) {
-      return res.json({
-        ok: true,
-        cached: true,
-        stale: true,
-        items: fallbackItems.slice(offset, offset + limit),
-        total: fallbackItems.length,
-        count: Math.min(limit, fallbackItems.length),
-        limit,
-        offset,
-        warning: error.message,
-        retentionDays: getNewsRetentionDays()
-      });
-    }
     res.status(500).json({ error: error.message });
   }
 });
@@ -12207,12 +12161,15 @@ app.post("/api/v2/news/images/resolve", async (req, res) => {
     const unique = [];
     const seen = new Set();
     for (const raw of requested) {
-      const originalArticleUrl = String(raw?.articleUrl || raw?.url || "").trim();
+      const key=String(raw?.newsKey||"").trim().slice(0,500);
+      const stored=key&&db.getNewsItemByKey(key);
+      if(!stored)continue;
+      const originalArticleUrl = String(stored.articleUrl || "").trim();
       const articleUrl = canonicalNewsUrl(originalArticleUrl);
       if (!articleUrl || seen.has(articleUrl)) continue;
       seen.add(articleUrl);
       unique.push({
-        newsKey: String(raw?.newsKey || "").trim(),
+        newsKey: key,
         id: String(raw?.id || "").trim(),
         title: htmlStrip(raw?.title || "Actualité").slice(0, 500),
         originalArticleUrl,
@@ -12313,18 +12270,17 @@ app.get("/api/v2/news/article", async (req, res) => {
 app.post("/api/news/cache/clear", async (req, res) => {
   try {
     await db.whenReady();
-    await Promise.all([
-      fsp.rm(NEWS_V2_CACHE_FILE, { force: true }),
-      fsp.rm(NEWS_ARTICLE_CACHE_FILE, { force: true }),
-      fsp.rm(NEWS_CACHE_FILE, { force: true })
-    ]);
-    _newsArticleImageCache.clear();
-
+    // Import once before removing the old cache; a failed migration leaves its file intact.
+    await importLegacyNewsCacheOnce();
+    if(newsRefresh.snapshot().pending)return res.status(409).json({error:'ALM_NEWS_REFRESH_ACTIVE'});
     const clearHistory = req.body?.clearHistory === true;
     const historyResult = clearHistory && db.clearNewsHistory
       ? db.clearNewsHistory()
       : null;
     if (historyResult?.ok === false) throw Error('ALM_NEWS_CLEAR_FAILED');
+    // No await between the active-refresh check and removal.
+    for(const file of [NEWS_V2_CACHE_FILE,NEWS_ARTICLE_CACHE_FILE,NEWS_CACHE_FILE])fs.rmSync(file,{force:true});
+    _newsArticleImageCache.clear();
     const historyTotal = db.getNewsHistoryCount ? db.getNewsHistoryCount() : 0;
     res.json({
       ok: true,
@@ -13518,7 +13474,7 @@ module.exports = {
   configureMaintenance:input=>maintenance.configure(input),
   runMaintenance:options=>maintenance.run(options),
   configureMaintenanceUpdate:callback=>{maintenanceUpdate=callback;maintenance.start();},
-  prepareUpdateBackup:async()=>{await db.whenReady();const directory=path.join(DATA_DIR,'update-recovery');fs.mkdirSync(directory,{recursive:true});const file=path.join(directory,'library-'+Date.now()+'.json');require('./lib/atomic-file').atomicJson(file,createBackupPayload());return {ok:true,file};},
+  prepareUpdateBackup:async()=>{await db.whenReady();await importLegacyNewsCacheOnce();const directory=path.join(DATA_DIR,'update-recovery');fs.mkdirSync(directory,{recursive:true});const file=path.join(directory,'library-'+Date.now()+'.json');require('./lib/atomic-file').atomicJson(file,createBackupPayload());return {ok:true,file};},
   closeCommunity:()=>community.close(),
   stopMaintenance:()=>maintenance.stop(),
   stopBackups:()=>{runtimeStopping=true;automation.stop();clearTimeout(automationRetryTimer);clearTimeout(metadataStartupTimer);metadataStartupTimer=null;clearTimeout(_mediaReviewAliasRefreshTimer);_mediaReviewAliasRefreshTimer=null;backupManager.stop();releaseWatch.stop();updateNotifications.stop();},
