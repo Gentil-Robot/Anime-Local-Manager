@@ -8,6 +8,7 @@
  const button=(action,key,extra='')=>'<button type="button" data-notebook-action="'+action+'" '+extra+' data-notebook-text="'+key+'">'+esc(t(key))+'</button>';
  const input=(name,value='',extra='')=>'<input name="'+name+'" value="'+esc(value)+'" '+extra+'>';
  const area=(name,value='',max=50000)=>'<textarea name="'+name+'" maxlength="'+max+'" rows="4">'+esc(value)+'</textarea>';
+ const bulkText=(key,fallback)=>window.ALM_DESIGN?.t?.(key)||fallback;
  const statusOptions=selected=>['Completed','On-Hold','Watching','Plan to Watch','Dropped'].map(s=>'<option value="'+s+'" '+(s===selected?'selected':'')+' data-notebook-text="status_'+s+'">'+esc(t('status_'+s))+'</option>').join('');
  async function request(url,options={}){const r=await fetch(url,{...options,headers:{'Content-Type':'application/json',...options.headers}});const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.code||data.error||'ERROR'),data);return data;}
  const message=(dialog,key,vars)=>{const node=dialog.querySelector('.notebook-footer [role=status]');node.dataset.messageKey=key;node.dataset.messageVars=JSON.stringify(vars||{});node.textContent=t(key,vars);};
@@ -77,6 +78,7 @@
   const rows=[...panel.querySelectorAll('.notebook-import-row')],selected=rows.filter(row=>row.querySelector('.notebook-select')?.checked&&row.querySelector('.notebook-match')?.value).length;
   panel.querySelector('[data-notebook-action=commit-list]').disabled=!preview||!selected||panel.dataset.busy==='true';
   const count=$('notebookSelectionCount');count.textContent=preview?t('selectionCount',{selected,total:rows.length}):'';
+  const toolbar=$('notebookBulk');if(toolbar){toolbar.hidden=!preview;const blocked=panel.dataset.busy==='true';toolbar.querySelectorAll('button,select').forEach(n=>n.disabled=blocked);toolbar.querySelector('[data-notebook-action=apply-bulk-status]').disabled=blocked||!selected;}
  }
  function mountImportPanel(){
   const dialog=$('listImportPanel');if(!dialog||dialog.dataset.mounted)return;dialog.dataset.mounted='true';dialog.dataset.busy='false';dialog.dataset.dirty='false';
@@ -134,6 +136,7 @@
   const payload={text:$('notebookListText').value,delimiter:$('notebookDelimiter').value,header:$('notebookHeader').value==='auto'?'auto':$('notebookHeader').value==='true',status:$('notebookDefaultStatus').value,columns};
   const result=await request('/api/import/list/preview',{method:'POST',body:JSON.stringify(payload)});if(generation!==importGeneration)return;preview=result;
   $('notebookListPreview').innerHTML='<h3 id="notebookMatchesTitle" tabindex="-1" data-notebook-text="reviewMatches">'+esc(t('reviewMatches'))+'</h3><p data-notebook-text="matchHelp">'+esc(t('matchHelp'))+'</p>'+result.rows.map(row=>'<article class="notebook-import-row" data-key="'+esc(row.key)+'"><header><label class="notebook-check"><input type="checkbox" class="notebook-select" '+(row.invalid||row.existing||!row.selectedMalId?'disabled':'checked')+'><span translate="no">'+esc(row.title)+'</span></label>'+(row.invalid||row.existing?'<small data-notebook-status="'+esc(row.status)+'">'+esc(t('status_'+row.status))+(row.score?' · '+esc(row.score)+'/10':'')+'</small>':'<div class="notebook-import-state">'+label('status','<select class="notebook-row-status">'+statusOptions(row.status)+'</select>')+(row.score?'<small>'+esc(row.score)+'/10</small>':'')+'</div>')+'</header>'+(row.invalid?'<p data-notebook-text="invalidRow">'+esc(t('invalidRow'))+'</p>':row.existing?'<p data-notebook-text="alreadyExists">'+esc(t('alreadyExists'))+'</p>':'<input type="hidden" class="notebook-match" value="'+esc(row.selectedMalId||'')+'"><div class="notebook-candidates"></div><p class="notebook-no-match" data-notebook-text="noMatches">'+esc(t('noMatches'))+'</p>'+button('more-matches','moreMatches')+'<form class="notebook-match-search"><label><span data-notebook-text="searchMatch">'+esc(t('searchMatch'))+'</span><input type="search" maxlength="160" minlength="2" required aria-label="'+esc(t('searchMatch'))+'" value="'+esc(row.title)+'"></label>'+button('search-match','searchMatch')+'</form><p class="notebook-match-status" data-match-status role="status" aria-live="polite"></p>'+button('manual-match','manual','class="notebook-manual" aria-pressed="false"'))+(row.notes?'<details class="notebook-import-notes"><summary data-notebook-text="notes">'+esc(t('notes'))+'</summary><p class="notebook-preview">'+esc(row.notes)+'</p></details>':'')+'</article>').join('');
+  const bulk=document.createElement('div');bulk.id='notebookBulk';bulk.className='alm-bulk-toolbar';bulk.innerHTML='<button type="button" data-notebook-action="select-all" data-design-text="bulkSelectAll">'+esc(bulkText('bulkSelectAll','Select all'))+'</button><button type="button" data-notebook-action="deselect-all" data-design-text="bulkDeselectAll">'+esc(bulkText('bulkDeselectAll','Deselect all'))+'</button><label><span data-design-text="bulkStatus">'+esc(bulkText('bulkStatus',t('defaultStatus')))+'</span><select id="notebookBulkStatus">'+statusOptions($('notebookDefaultStatus').value)+'</select></label><button type="button" data-notebook-action="apply-bulk-status" data-design-text="bulkApply">'+esc(bulkText('bulkApply','Apply to selected'))+'</button>'; $('notebookMatchesTitle').after(bulk);
   for(const row of dialog.querySelectorAll('.notebook-import-row')){const data=result.rows.find(r=>String(r.key)===row.dataset.key);if(data.invalid||data.existing)continue;matches.set(row,{candidates:data.candidates||[],expanded:false,sequence:0});paintCandidates(row);}
   $('notebookImportSource').open=false;$('notebookImportScroll').scrollTop=0;$('notebookMatchesTitle').focus({preventScroll:true});message(dialog,'previewOnly');
  });updateImportSelection();}
@@ -163,6 +166,13 @@
   if(action==='open-notebook')open(b.dataset.id);else if(action==='memories')memories();else if(action==='import-list')importDialog();else if(action==='export-dialog')exports();else if(action==='close-import'){if(dialog.dataset.busy!=='true')dialog.closest('dialog').close();}else if(action==='close')close(dialog);else if(action==='add-episode'){if(dialog.querySelectorAll('.notebook-episode').length>=300){message(dialog,'invalid');return;}$('notebookEpisodes').insertAdjacentHTML('beforeend',episodeRow());dialog.dataset.dirty='true';$('notebookEpisodes').lastElementChild.querySelector('input').focus();}
   else if(action==='add-award'){$('notebookAwards').insertAdjacentHTML('beforeend',awardRow());dialog.dataset.dirty='true';$('notebookAwards').lastElementChild.querySelector('input').focus();}
   else if(action==='remove-entry'){b.closest('fieldset').remove();dialog.dataset.dirty='true';}
+  else if(['select-all','deselect-all','apply-bulk-status'].includes(action)){
+   if(!preview||dialog.dataset.busy==='true')return;
+   for(const row of dialog.querySelectorAll('.notebook-import-row')){const check=row.querySelector('.notebook-select'),match=row.querySelector('.notebook-match'),status=row.querySelector('.notebook-row-status');if(!check||check.disabled||!match?.value)continue;
+    if(action==='apply-bulk-status'){if(check.checked&&status)status.value=$('notebookBulkStatus').value;}
+    else check.checked=action==='select-all';
+   }updateImportSelection();window.ALM_SELECTS?.refresh?.();
+  }
   else if(action==='choose-match')chooseMatch(b.closest('.notebook-import-row'),b.dataset.malId);
   else if(action==='manual-match')chooseMatch(b.closest('.notebook-import-row'),'manual');
   else if(action==='match-detail')openMatch(b.closest('.notebook-import-row'),b.dataset.malId,b);

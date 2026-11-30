@@ -990,7 +990,6 @@
         <button type="button" class="import-tab" data-tab="csvImportPanel">BetaSeries CSV</button>
         <button type="button" class="import-tab" data-tab="listImportPanel" data-notebook-text="importList" data-no-i18n>Importer une liste libre</button>
         <button type="button" class="import-tab" id="v220MediaTab" data-tab="mediaImportPanel" data-no-i18n>Associer mes fichiers</button>
-        <button type="button" class="import-tab" id="v220SourcesTab" data-tab="v220SourcesPanel" data-no-i18n>Mes sources</button>
       </div>
 
       <form id="importForm" method="dialog" class="import-panel" data-panel="xmlImportPanel">
@@ -1112,14 +1111,7 @@
       <div id="v220SavedRows" class="alm-v220-saved-list" aria-live="polite"></div>
     </section>
   <menu><button type="button" id="v220MediaClose" data-design-text="close">Fermer</button></menu></section>
-  <section id="v220SourcesPanel" class="import-panel hidden" data-panel="v220SourcesPanel" data-no-i18n hidden>
-    <header><h3 id="v220SourcesTitle">Mes sources</h3><p class="muted" id="v220SourcesIntro">Conservées sur cet appareil.</p></header>
-    <input type="search" id="v220SourcesSearch" placeholder="Rechercher un animé…" aria-label="Rechercher un animé">
-    <p id="v220SourcesStatus" role="status" aria-live="polite"></p>
-    <div id="v220SourcesList" class="alm-source-body"></div>
-    <button type="button" id="v220SourcesMore" hidden>Afficher plus</button>
-    <menu><button type="button" id="v220SourcesClose">Fermer</button></menu>
-  </section>
+
 
     </div>
   </dialog>
@@ -1131,6 +1123,21 @@
 
       <section class="settings-grid">
         <div class="settings-main">
+          <section id="v220SourcesPanel" class="alm-source-manager" data-no-i18n>
+            <header><h3 id="v220SourcesTitle">Mes sources</h3><p class="muted" id="v220SourcesIntro">Conservées sur cet appareil.</p></header>
+            <p id="v220SourcesCounts" class="alm-source-counts" role="status"></p>
+            <div class="alm-source-toolbar">
+              <input type="search" id="v220SourcesSearch" placeholder="Rechercher un animé…" aria-label="Rechercher un animé">
+              <select id="v220SourcesFilter" aria-label="Type de source"></select>
+              <select id="v220SourcesSort" aria-label="Tri"></select>
+              <select id="v220SourcesPageSize" aria-label="Animés par page"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+            </div>
+            <p id="v220SourcesStatus" role="status" aria-live="polite"></p>
+            <div id="v220SourcesList" class="alm-source-body"></div>
+            <nav class="alm-source-pager" aria-label="Pagination">
+              <button type="button" id="v220SourcesPrev">Précédent</button><span id="v220SourcesPage" aria-live="polite"></span><button type="button" id="v220SourcesMore">Suivant</button>
+            </nav>
+          </section>
 
           <details class="settings-section settings-disclosure">
             <summary>
@@ -1377,5 +1384,6 @@
 <script src="/v220-episode-gaps.js"></script>
 <script src="/v220-features.js"></script>
 <script src="/v220-sources.js"></script>
+<script src="/v220-card-options.js"></script>
 </body>
 </html>

@@ -11,15 +11,17 @@
  'zh-CN':['来源','观看来源','本地视频','流媒体链接','集数（0 = 整部作品）','选择视频','来源名称','HTTP(S) 地址','保存','打开','编辑','解除关联','没有已保存的来源。','仅保存在本机，不改变观看进度。','无法完成操作。','关闭','解除关联？视频不会被删除。','取消','整部作品','集','添加链接']
  };
  const extra={
- fr:['Mes sources','Source favorite','Définir comme favorite','Retirer des favoris','Affichage des sources','Sur toutes les cartes','Uniquement les cartes avec sources','Uniquement dans les fiches','Masquer les raccourcis','Rechercher un animé…','Afficher plus','Regarder','Choisir la saison','Chargement…','Fichier(s)','Lien(s)','Les sources restent accessibles dans Importer.','Saison','Importation de vidéos locales','Réglage enregistré'],
- en:['My sources','Favorite source','Set as favorite','Remove favorite','Source display','On all cards','Only cards with sources','Details only','Hide shortcuts','Search anime…','Show more','Watch','Choose season','Loading…','File(s)','Link(s)','Sources remain accessible in Import.','Season','Import local videos','Setting saved'],
- es:['Mis fuentes','Fuente favorita','Marcar como favorita','Quitar favorita','Mostrar fuentes','En todas las tarjetas','Solo tarjetas con fuentes','Solo en la ficha','Ocultar accesos','Buscar anime…','Mostrar más','Ver','Elegir temporada','Cargando…','Archivo(s)','Enlace(s)','Las fuentes siguen disponibles en Importar.','Temporada','Importar vídeos locales','Ajuste guardado'],
- de:['Meine Quellen','Bevorzugte Quelle','Als Favorit festlegen','Favorit entfernen','Quellenanzeige','Auf allen Karten','Nur Karten mit Quellen','Nur in Details','Verknüpfungen ausblenden','Anime suchen…','Mehr anzeigen','Ansehen','Staffel auswählen','Lädt…','Datei(en)','Link(s)','Quellen bleiben unter Import verfügbar.','Staffel','Lokale Videos importieren','Einstellung gespeichert'],
- ja:['視聴元一覧','お気に入りの視聴元','お気に入りにする','お気に入りを解除','視聴元の表示','すべてのカード','視聴元があるカードのみ','詳細のみ','ショートカットを非表示','作品を検索…','さらに表示','視聴する','シーズンを選択','読み込み中…','ファイル','リンク','インポートから視聴元を管理できます。','シーズン','ローカル動画をインポート','設定を保存しました'],
- 'pt-BR':['Minhas fontes','Fonte favorita','Definir como favorita','Remover favorita','Exibição das fontes','Em todos os cartões','Apenas cartões com fontes','Apenas na ficha','Ocultar atalhos','Buscar anime…','Mostrar mais','Assistir','Escolher temporada','Carregando…','Arquivo(s)','Link(s)','As fontes continuam disponíveis em Importar.','Temporada','Importar vídeos locais','Configuração salva'],
- 'zh-CN':['我的来源','首选来源','设为首选','取消首选','来源显示','所有卡片','仅有来源的卡片','仅详情页','隐藏快捷入口','搜索作品…','显示更多','观看','选择季度','加载中…','文件','链接','仍可在导入中管理来源。','季度','导入本地视频','设置已保存']
+ fr:['Mes sources','Source favorite','Définir comme favorite','Retirer des favoris','Affichage des sources','Sur toutes les cartes','Uniquement les cartes avec sources','Uniquement dans les fiches','Masquer les raccourcis','Rechercher un animé…','Afficher plus','Regarder','Choisir la saison','Chargement…','Fichier(s)','Lien(s)','Les sources restent accessibles dans Réglages.','Saison','Importation de vidéos locales','Réglage enregistré'],
+ en:['My sources','Favorite source','Set as favorite','Remove favorite','Source display','On all cards','Only cards with sources','Details only','Hide shortcuts','Search anime…','Show more','Watch','Choose season','Loading…','File(s)','Link(s)','Sources remain accessible in Settings.','Season','Import local videos','Setting saved'],
+ es:['Mis fuentes','Fuente favorita','Marcar como favorita','Quitar favorita','Mostrar fuentes','En todas las tarjetas','Solo tarjetas con fuentes','Solo en la ficha','Ocultar accesos','Buscar anime…','Mostrar más','Ver','Elegir temporada','Cargando…','Archivo(s)','Enlace(s)','Las fuentes siguen disponibles en Ajustes.','Temporada','Importar vídeos locales','Ajuste guardado'],
+ de:['Meine Quellen','Bevorzugte Quelle','Als Favorit festlegen','Favorit entfernen','Quellenanzeige','Auf allen Karten','Nur Karten mit Quellen','Nur in Details','Verknüpfungen ausblenden','Anime suchen…','Mehr anzeigen','Ansehen','Staffel auswählen','Lädt…','Datei(en)','Link(s)','Quellen bleiben in den Einstellungen verfügbar.','Staffel','Lokale Videos importieren','Einstellung gespeichert'],
+ ja:['視聴元一覧','お気に入りの視聴元','お気に入りにする','お気に入りを解除','視聴元の表示','すべてのカード','視聴元があるカードのみ','詳細のみ','ショートカットを非表示','作品を検索…','さらに表示','視聴する','シーズンを選択','読み込み中…','ファイル','リンク','設定から視聴元を管理できます。','シーズン','ローカル動画をインポート','設定を保存しました'],
+ 'pt-BR':['Minhas fontes','Fonte favorita','Definir como favorita','Remover favorita','Exibição das fontes','Em todos os cartões','Apenas cartões com fontes','Apenas na ficha','Ocultar atalhos','Buscar anime…','Mostrar mais','Assistir','Escolher temporada','Carregando…','Arquivo(s)','Link(s)','As fontes continuam disponíveis em Configurações.','Temporada','Importar vídeos locais','Configuração salva'],
+ 'zh-CN':['我的来源','首选来源','设为首选','取消首选','来源显示','所有卡片','仅有来源的卡片','仅详情页','隐藏快捷入口','搜索作品…','显示更多','观看','选择季度','加载中…','文件','链接','仍可在设置中管理来源。','季度','导入本地视频','设置已保存']
  };
  const locale=()=>window.ALM_DESIGN?.language?.()||'fr';
+ const dcopy=(key,fallback)=>window.ALM_DESIGN?.t?.(key)||fallback;
+ const confirmUnlink=()=>window.showAppConfirm?.(tr(16),{title:tr(1),okText:tr(11),cancelText:tr(17),danger:true})??Promise.resolve(false);
  const tr=i=>(copy[locale()]||copy.en)[i],tx=i=>(extra[locale()]||extra.en)[i];
  const bridge=()=>window.animeManager,byId=()=>new Map((window._almAnimes||[]).map(a=>[String(a.id),a]));
  const validId=id=>Number.isSafeInteger(Number(id))&&Number(id)>0&&Number(id)<=100000000;
@@ -33,7 +35,7 @@
  const title=a=>window.ALM_TITLES?.title(a)||a.title||'';
  const notify=()=>window.notifyApp?.(tr(14),'error');
  const $=id=>document.getElementById(id);
- let dialog,current,body,heading,notice,serial=0,paintSerial=0,busy=false,returnFocus=null,returnTarget=null,initialized=false,localLimit=40,streamLimit=40,centralLimit=50;
+ let dialog,current,body,heading,notice,serial=0,paintSerial=0,busy=false,returnFocus=null,returnTarget=null,initialized=false,localLimit=40,streamLimit=40,centralPage=0;
  let display='always',groups=new Map(),overviewError=false,overviewFlight=null,overviewPending=false,settingsBusy=false;
  const changed=local=>window.dispatchEvent(new CustomEvent('alm:sources-changed',{detail:{local}}));
  const hasSources=id=>groups.has(Number(id));
@@ -75,6 +77,7 @@
    if(!target&&returnTarget?.central)target=[...document.querySelectorAll('#v220SourcesList [data-mal-id]')].find(row=>row.dataset.malId===returnTarget.central)?.querySelector('[data-source-action="manage-central"]')||$('v220SourcesSearch');
    if(!target&&returnTarget?.card)target=[...document.querySelectorAll('#animeGrid .card[data-anime-id]')].find(row=>row.dataset.animeId===returnTarget.card)?.querySelector('.alm-source-trigger');
    if(!target)target=document.querySelector('dialog[open] .alm-source-trigger:not([hidden])');
+   const menu=target?.closest('.alm-options-menu');if(menu&&!menu.classList.contains('alm-options-open'))target=menu.previousElementSibling;
    if(target&&!target.hidden)target.focus({preventScroll:true});returnFocus=returnTarget=null;
   });
  }
@@ -125,7 +128,7 @@
    const play=btn(tr(9),()=>void run(()=>api.mediaOpenKey(id,row.key),{reload:false}),null,'open-local');if(row.legacy||(!row.wholeWork&&!row.episodeGuess))play.disabled=true;
    const edit=btn(tr(10),()=>{localEditing=row.key;localEpisode.value=String(row.episodeGuess||0);season.value=String(row.seasonGuess||0);choose.textContent=tr(8);cancelLocal.hidden=false;localEpisode.focus();},null,'edit-local');edit.disabled=!!row.legacy;
    const fav=favoriteButton(id,'local',row.key);fav.disabled=play.disabled;
-   line.append(label,play,fav,edit,btn(tr(11),()=>{if(window.confirm(tr(16)))void run(()=>api.mediaRemoveKey(id,row.key),{local:true});},null,'remove-local'));local.append(line);
+   line.append(label,play,fav,edit,btn(tr(11),async()=>{if(await confirmUnlink())void run(()=>api.mediaRemoveKey(id,row.key),{local:true});},null,'remove-local'));local.append(line);
   }
   addMore(local,localSorted,localLimit,()=>localLimit+=40);
   const streaming=el('section',null,'alm-source-section');streaming.append(el('h3',tr(3)));
@@ -144,7 +147,7 @@
    let host='';try{host=new URL(row.url).hostname;}catch{}
    info.append(el('strong',row.label),el('small',epText(row.episode)+' · '+host));
    const edit=btn(tr(10),()=>{editing=row.key;label.value=row.label;url.value=row.url;episode.value=String(row.episode);cancel.hidden=false;add.open=true;label.focus();},null,'edit-stream');
-   line.append(info,btn(tr(9),()=>void run(()=>api.streamOpen(id,row.key),{reload:false}),null,'open-stream'),favoriteButton(id,'stream',row.key),edit,btn(tr(11),()=>{if(window.confirm(tr(16)))void run(()=>api.streamRemove(id,row.key));},null,'remove-stream'));streaming.append(line);
+   line.append(info,btn(tr(9),()=>void run(()=>api.streamOpen(id,row.key),{reload:false}),null,'open-stream'),favoriteButton(id,'stream',row.key),edit,btn(tr(11),async()=>{if(await confirmUnlink())void run(()=>api.streamRemove(id,row.key));},null,'remove-stream'));streaming.append(line);
   }
   addMore(streaming,streamSorted,streamLimit,()=>streamLimit+=40);body.append(local,streaming);
  }
@@ -180,19 +183,34 @@
   }
   syncTriggers();
  }
+ function centralVisible(){const panel=$('v220SourcesPanel'),section=$('settingsPanel-sources');return !!(panel&&$('settingsDialog')?.open&&(!section||!section.hidden));}
  function renderCentral(){
-  const panel=$('v220SourcesPanel'),host=$('v220SourcesList');if(!panel||!host||panel.hidden||!$('importDialog')?.open)return;
-  const search=$('v220SourcesSearch'),query=(search?.value||'').trim().toLocaleLowerCase();
+  const host=$('v220SourcesList');if(!host||!centralVisible())return;
+  const query=($('v220SourcesSearch')?.value||'').trim().normalize('NFKC').toLocaleLowerCase();
+  const mode=$('v220SourcesFilter')?.value||'all',sort=$('v220SourcesSort')?.value||'title';
+  const limit=[25,50,100].includes(Number($('v220SourcesPageSize')?.value))?Number($('v220SourcesPageSize').value):25;
   const animeByMal=new Map((window._almAnimes||[]).filter(valid).map(a=>[Number(a.malId),a]));
-  const rows=[...groups.values()].map(g=>({...g,anime:animeByMal.get(g.malId)||{malId:g.malId,title:'MAL #'+g.malId}})).filter(g=>!query||title(g.anime).toLocaleLowerCase().includes(query)||String(g.malId).includes(query)).sort((a,b)=>title(a.anime).localeCompare(title(b.anime),locale()));
+  const all=[...groups.values()].map(g=>({...g,anime:animeByMal.get(g.malId)||{malId:g.malId,title:'MAL #'+g.malId}}));
+  const rows=all.filter(g=>(mode==='all'||mode==='local'&&g.localCount>0||mode==='stream'&&g.streamCount>0||mode==='favorite'&&g.favorite)&&(!query||title(g.anime).normalize('NFKC').toLocaleLowerCase().includes(query)||String(g.malId).includes(query))).sort((a,b)=>(sort==='count'?(b.localCount+b.streamCount)-(a.localCount+a.streamCount):0)||title(a.anime).localeCompare(title(b.anime),locale())||a.malId-b.malId);
+  const pages=Math.max(1,Math.ceil(rows.length/limit));centralPage=Math.max(0,Math.min(centralPage,pages-1));
+  $('v220SourcesCounts').textContent=all.length+' · '+all.reduce((n,g)=>n+g.localCount,0)+' '+tx(14)+' · '+all.reduce((n,g)=>n+g.streamCount,0)+' '+tx(15)+' · ★ '+all.filter(g=>g.favorite).length;
   host.replaceChildren();$('v220SourcesStatus').textContent=overviewError?tr(14):'';
   if(!rows.length&&!overviewError)host.append(el('p',tr(12),'alm-v220-note'));
-  for(const g of rows.slice(0,centralLimit)){
+  for(const g of rows.slice(centralPage*limit,(centralPage+1)*limit)){
    const line=el('article',null,'alm-source-row'),info=el('div');line.dataset.malId=String(g.malId);
    info.append(el('strong',title(g.anime)),el('small',g.localCount+' '+tx(14)+' · '+g.streamCount+' '+tx(15)+(g.favorite?' · ★ '+tx(1):'')));
    line.append(info,btn(tr(0),source=>open(g.anime,source),null,'manage-central'));host.append(line);
   }
-  const more=$('v220SourcesMore');more.hidden=rows.length<=centralLimit;more.textContent=tx(10)+' · '+Math.max(0,rows.length-centralLimit);
+  $('v220SourcesPrev').disabled=centralPage===0;$('v220SourcesMore').disabled=centralPage>=pages-1;
+  $('v220SourcesPage').textContent=(rows.length?centralPage*limit+1:0)+'–'+Math.min(rows.length,(centralPage+1)*limit)+' / '+rows.length+' · '+(centralPage+1)+' / '+pages;
+ }
+ function centralLabels(){
+  const choices=(id,options)=>{const field=$(id);if(!field)return;const value=field.value;field.replaceChildren();for(const [v,k,fallback] of options){const o=el('option',dcopy(k,fallback));o.value=v;field.append(o);}if([...field.options].some(o=>o.value===value))field.value=value;field.setAttribute('aria-label',field.selectedOptions[0]?.textContent||'');};
+  choices('v220SourcesFilter',[['all','sourceAll','All'],['local','sourceLocal',tr(2)],['stream','sourceStreaming',tr(3)],['favorite','sourceFavorites',tx(1)]]);
+  choices('v220SourcesSort',[['title','sourceTitleSort','Title'],['count','sourceCountSort','Source count']]);
+  $('v220SourcesPageSize')?.setAttribute('aria-label',dcopy('sourcePageSize','Anime per page'));
+  if($('v220SourcesPrev'))$('v220SourcesPrev').textContent=dcopy('sourcePrevious','Previous');
+  if($('v220SourcesMore'))$('v220SourcesMore').textContent=dcopy('sourceNext','Next');
  }
  function syncSettings(){
   const panel=$('almSourceSettings');if(!panel)return;
@@ -201,8 +219,8 @@
  }
  function init(){
   if(initialized)return;initialized=true;
-  const tab=$('v220SourcesTab');if(!available()){if(tab)tab.hidden=true;return;}
-  const host=$('settingsPanel-library')||document.querySelector('#settingsDialog .settings-main');
+  if(!available()){$('v220SourcesPanel')?.setAttribute('hidden','');const tab=$('settingsTab-sources');if(tab)tab.hidden=true;return;}
+  const host=$('settingsPanel-sources')||document.querySelector('#settingsDialog .settings-main');
   if(host){
    const field=el('fieldset',null,'alm-source-settings');field.id='almSourceSettings';field.setAttribute('data-no-i18n','');field.append(el('legend',tx(4)));
    for(const [i,mode] of ['always','associated','details','off'].entries()){
@@ -212,19 +230,20 @@
    }
    const help=el('p',tx(16),'alm-v220-note');help.dataset.sourceSettingsHelp='';const status=el('p',null,'alm-v220-note');status.setAttribute('role','status');field.append(help,status);host.append(field);syncSettings();
   }
-  $('v220SourcesSearch')?.addEventListener('input',()=>{centralLimit=50;renderCentral();});
-  $('v220SourcesMore')?.addEventListener('click',()=>{centralLimit+=50;renderCentral();});
-  $('v220SourcesClose')?.addEventListener('click',()=>$('importDialog')?.close());
-  window.addEventListener('alm:import-tab-changed',e=>{if(e.detail?.panel==='v220SourcesPanel'){centralLimit=50;void refreshOverview();}});
+  $('v220SourcesSearch')?.addEventListener('input',()=>{centralPage=0;renderCentral();});
+  for(const id of ['v220SourcesFilter','v220SourcesSort','v220SourcesPageSize'])$(id)?.addEventListener('change',()=>{centralPage=0;renderCentral();});
+  $('v220SourcesPrev')?.addEventListener('click',()=>{centralPage--;renderCentral();});
+  $('v220SourcesMore')?.addEventListener('click',()=>{centralPage++;renderCentral();});
+  window.addEventListener('alm:settings-section-changed',e=>{if(e.detail?.section==='sources'){centralPage=0;void refreshOverview();}});
+  const settings=$('settingsDialog');if(settings&&typeof MutationObserver==='function'){const observer=new MutationObserver(()=>{if(centralVisible())renderCentral();});observer.observe(settings,{attributes:true,attributeFilter:['open']});window.addEventListener('pagehide',e=>{if(!e.persisted)observer.disconnect();},{once:true});}
   window.addEventListener('alm:source-links-changed',()=>void refreshOverview());
   translate();decorate();void refreshOverview();
  }
  function translate(){
-  const tab=$('v220SourcesTab');if(tab)tab.textContent=tx(0);
+  centralLabels();
   const title=$('v220SourcesTitle');if(title)title.textContent=tx(0);
   const intro=$('v220SourcesIntro');if(intro)intro.textContent=tr(13);
   const search=$('v220SourcesSearch');if(search){search.placeholder=tx(9);search.setAttribute('aria-label',tx(9));}
-  const close=$('v220SourcesClose');if(close)close.textContent=tr(15);
   syncSettings();syncTriggers();renderCentral();
   if(dialog?.open){dialog.querySelector('.alm-source-close').textContent=tr(15);if(!busy)void paint().catch(notify);}
  }

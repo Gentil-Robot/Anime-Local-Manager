@@ -41,7 +41,7 @@ window.animeManager={
  mediaDissociate:async()=>{},
  mediaSummary:async()=>[{malId:55,count:links,latestEpisode:13}]
 };
-window.confirm=()=>true;
+window.confirm=()=>{throw Error('Native confirm forbidden');};window.showAppConfirm=async()=>true;
 window.reloadAnimeLibrary=async()=>{window._almAnimes.push({id:2,malId:56,title:'Frieren II',status:'Plan to Watch'});};
 window.fetch=async(url,opts)=>{
  if(url==='/api/v220/sequels')return {ok:true,json:async()=>({items:[{malId:56,title:'Frieren II',sourceTitle:'Frieren'}],scanned:1})};

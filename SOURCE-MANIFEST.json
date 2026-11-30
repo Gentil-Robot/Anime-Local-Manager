@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 19127,
-      "sha256": "fc096a3f4d4addcd95f81677339abf538cf0fed9e4fa1aaaff1aaac335801515"
+      "bytes": 20096,
+      "sha256": "4bf9b1e678c2f80780fce1caaa707ef471972d342995ff8d73976e154386461b"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -2352,13 +2352,13 @@
     },
     {
       "path": "public/design-copy.js",
-      "bytes": 92050,
-      "sha256": "9dabff02581ef7ece3ba92b5b5d77f3410a36b6ae8c11113241e42b7d78c3e7b"
+      "bytes": 97811,
+      "sha256": "396b2891902cfc772c2478aae21b5ef8d2ad433f981637241c45528c2aa3bd95"
     },
     {
       "path": "public/design-core.js",
-      "bytes": 4291,
-      "sha256": "aacb4cf742661d259d0d74eb9095ae37ed218c4243f62febd79d5ca61329ce25"
+      "bytes": 4355,
+      "sha256": "031ad66660cd09194e379447fc4bdd8e54d8c0edf74002ad59c519ef5036df1e"
     },
     {
       "path": "public/design-manifest.json",
@@ -2417,8 +2417,8 @@
     },
     {
       "path": "public/index.html",
-      "bytes": 106850,
-      "sha256": "47a0f83b34bccb232c9b03ef7589c6649f7ba57f8716ba5a48441ed429f1d58b"
+      "bytes": 107379,
+      "sha256": "26aeb5e6336286808cf6266918f3e5ba2052b0da8c573137aaa6a002e3dbe843"
     },
     {
       "path": "public/input-focus.js",
@@ -2537,8 +2537,8 @@
     },
     {
       "path": "public/notebook.js",
-      "bytes": 31385,
-      "sha256": "c8446378834ca968ec213215d0dcfd199f035f6cf6d8bdde425c73aff7046be5"
+      "bytes": 33156,
+      "sha256": "795d441b4315e48df1c5e9c898ea7a08a7f5368005b0e4113e81f380314efca8"
     },
     {
       "path": "public/notification-center.js",
@@ -2622,8 +2622,8 @@
     },
     {
       "path": "public/settings-navigation.js",
-      "bytes": 8755,
-      "sha256": "d12093a170347a8dfad62a3dd58c550cfa190827683aaebd5c8cb1fe1744b631"
+      "bytes": 8951,
+      "sha256": "5f4cecbd4323b6a7497508e07faf8453256d71d755cff10bbadf62b2d18fabc1"
     },
     {
       "path": "public/settings.js",
@@ -2681,14 +2681,19 @@
       "sha256": "454fcc37449730a2aa4f749d8693cb582efd910cab53a684a20756e3f9f0ca21"
     },
     {
+      "path": "public/v220-card-options.js",
+      "bytes": 3419,
+      "sha256": "7b56a22add2403d152051349d48ba063b36d8679051724b19890f3a57fd17e3c"
+    },
+    {
       "path": "public/v220-episode-gaps.js",
       "bytes": 1603,
       "sha256": "39366db33aa065816bdf07146804b67f235d95801bb7f10edb974238cb8b8a2d"
     },
     {
       "path": "public/v220-features.js",
-      "bytes": 59112,
-      "sha256": "445d2876f464806f30c08e99b70b925f05b90ccf113bac3d6b2d9020f98488b8"
+      "bytes": 59308,
+      "sha256": "1cec600150d2d4642cc1beff46a5a4b51c75f2807db7f49784f34cc62c2eccff"
     },
     {
       "path": "public/v220-media-match.js",
@@ -2707,8 +2712,8 @@
     },
     {
       "path": "public/v220-sources.js",
-      "bytes": 24726,
-      "sha256": "d26f8c21e5bafaf1096d476022d79e51715226fa73ce8f54b50eaf8a7586ad53"
+      "bytes": 27498,
+      "sha256": "90e5d9912c09e57a307303a1331c06863a91db90c77ae62e0da57d193f068994"
     },
     {
       "path": "public/v220-watch-model.js",
@@ -2722,8 +2727,8 @@
     },
     {
       "path": "public/v220.css",
-      "bytes": 26405,
-      "sha256": "8e3c4f09e0457f8d5fb4e86759f0f3e25fa9b53b99c737c54c3963843c24f332"
+      "bytes": 28167,
+      "sha256": "69dbb4230fdaf183bc43037c9d1f36d2550962553645b507c45fc4167a1a2738"
     },
     {
       "path": "public/watch-status.js",
@@ -4202,8 +4207,8 @@
     },
     {
       "path": "scripts/test-v220-integration.cjs",
-      "bytes": 5396,
-      "sha256": "c2589f9e1ff011fbff74dccae54caf180df6f772826bb760fd486fd52caeedc9"
+      "bytes": 5470,
+      "sha256": "4bcd1176890c72a95d691b8104cb1e109a33d93108cd3514b5bb07352bb5406d"
     },
     {
       "path": "scripts/test-v220-local-media-index.cjs",
@@ -4272,8 +4277,8 @@
     },
     {
       "path": "scripts/test-v220-sources-ui.cjs",
-      "bytes": 6768,
-      "sha256": "a6b91ad436c142301b76f487bae4b16a2b1c9eb53fd0298f0d0c2b1cf6ece3fd"
+      "bytes": 6853,
+      "sha256": "7e17764e20663adfe459c8e72dd3f74e3e86c9e5512dd5ad2142239249869e6d"
     },
     {
       "path": "scripts/test-v220-streaming-sources.cjs",
@@ -4291,14 +4296,19 @@
       "sha256": "77c971d5173020171fd27fea1f158347d9cd0d0c203b09f6fcb426fe2b495e43"
     },
     {
+      "path": "scripts/test-v220-vm-design.cjs",
+      "bytes": 2292,
+      "sha256": "15b2cc894edf54a5d7dbe14a46c1ecaff6aa065163d2ea8bde0fb03d9583b1ed"
+    },
+    {
       "path": "scripts/test-v220-vm-feedback.cjs",
       "bytes": 6917,
       "sha256": "1f53966654428d2b8f9b06327c44a443af89884ef737edf5d1cbb8a07003e993"
     },
     {
       "path": "scripts/test-v220-vm-round3.cjs",
-      "bytes": 5039,
-      "sha256": "1f2f3c7cdce552bdd13f3083fbf7268d8dcd313a3c63f353c3fb60d95501bedc"
+      "bytes": 5108,
+      "sha256": "3e0c665385653bb9140ca762d6ac3319096378da911dc646d5fdc0d921925cea"
     },
     {
       "path": "scripts/test-v220-watch-model.cjs",
@@ -4327,8 +4337,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 7777,
-      "sha256": "986fd94ec6c4a90412c8057f84851ce3c4ae39117e331c31b7e040efbc573e39"
+      "bytes": 7816,
+      "sha256": "5647f653a3714580a3d95a4c4d85a15760ec84ff9a0ee9b5f2a4b54202bd7b22"
     },
     {
       "path": "scripts/verify-native.cjs",

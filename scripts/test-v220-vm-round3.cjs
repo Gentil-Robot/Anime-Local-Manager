@@ -9,7 +9,7 @@ const records=statuses.map((status,i)=>({malId:501+i,title:'Unique title '+Strin
 const existing={id:99,malId:599,title:'Existing title',status:'Watching',episodesSeen:3,episodesTotal:12};
 const all=[...records,existing],adds=[],links=[],detail=[],payloads=[];let searches=0;
 w._almAnimes=[existing];
-w.ALM_DESIGN={language:()=> 'fr'};w.confirm=()=>true;w.notifyApp=()=>{};
+w.ALM_DESIGN={language:()=> 'fr'};w.confirm=()=>{throw Error('Native confirm forbidden');};w.showAppConfirm=async()=>true;w.notifyApp=()=>{};
 w.ALM_BETA38={preparePayload:async raw=>{payloads.push({...raw});return raw;}};
 w.ALM_CATALOG={openRecords:(rows,index,source,context)=>detail.push({rows,index,context})};
 w.fetch=async(url,opts)=>{

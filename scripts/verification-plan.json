@@ -191,6 +191,7 @@
     "scripts/test-v220-detail-navigation.cjs",
     "scripts/test-v220-source-preferences.cjs",
     "scripts/test-v220-sources-ui.cjs",
-    "scripts/test-v220-full-code-audit.cjs"
+    "scripts/test-v220-full-code-audit.cjs",
+    "scripts/test-v220-vm-design.cjs"
   ]
 }

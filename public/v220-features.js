@@ -40,6 +40,7 @@ const mediaImportCopy={
  'zh-CN':['导入状态','已在收藏库中 · 保留状态','双击打开作品','加载海报','本地详情','添加并关联？','海报不可用']
 };
 const mi=i=>(mediaImportCopy[lang()]||mediaImportCopy.en)[i];
+const confirmApp=(message,okText,title)=>window.showAppConfirm?.(message,{title,okText,cancelText:window.ALM_DESIGN?.t?.('bulkCancel')||'Cancel'})??Promise.resolve(false);
 const coverAllCopy={fr:'Charger les jaquettes manquantes',en:'Load missing covers',es:'Cargar portadas que faltan',de:'Fehlende Cover laden',ja:'未取得のポスターを読み込む','pt-BR':'Carregar capas ausentes','zh-CN':'加载缺失的海报'};
 function mediaCoverSrc(a,load=false,preferLocal=true){
  const local=String(a.poster||a.imageUrl||'').replace(/^images\//i,'/images/');
@@ -373,7 +374,7 @@ function renderMedia(){
       if(!Number.isSafeInteger(chosenId)||chosenId<1||!validEpisode())return;
       if(!animeList().some(a=>Number(a.malId)===chosenId)){
         const candidate=[...available,...[...catalogMatches.values()].flat()] .find(a=>Number(a.malId)===chosenId);
-        if(!candidate||!window.confirm(mi(5)+'\n'+candidate.title+' · '+(statuses?.label(chosenStatus)||chosenStatus)))return;
+        if(!candidate||!await confirmApp(candidate.title+' · '+(statuses?.label(chosenStatus)||chosenStatus),t('associate'),mi(5)))return;
         const total=Number(candidate.episodesTotal||candidate.episodes)||0;
         const raw={title:candidate.title,malId:chosenId,status:chosenStatus,episodesSeen:chosenStatus==='Completed'?(total?String(total):''):'0',type:candidate.type||'TV',episodesTotal:total?String(total):'',poster:candidate.imageUrl||candidate.poster||'',autoInfo:false,catalogAdd:true};
         const payload=await window.ALM_BETA38.preparePayload(raw,null);if(!payload)return;
@@ -444,7 +445,7 @@ async function loadSequels(){
     if(!status)return;
     const duplicate=window.ALM_COLLECTION?.find(item)||animeList().find(a=>Number(a.malId)===Number(item.malId));
     if(duplicate){await loadSequelsAfter();return;}
-    if(!window.confirm((window.ALM_ADD_LABEL?.(status)||statuses.label(status))+'\n'+item.title))return;
+    if(!await confirmApp(item.title,window.ALM_ADD_LABEL?.(status)||statuses.label(status),t('sequelTitle')))return;
     button.disabled=true;select.disabled=true;sequelSaving++;
     try{
      const total=Number(item.episodesTotal||item.episodes)||0;
