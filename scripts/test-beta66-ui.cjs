@@ -29,7 +29,20 @@ const A='00000000-0000-0000-0000-000000000001',B='00000000-0000-0000-0000-000000
   const series=w.document.querySelector('.comm-series-card');assert(series.querySelector('img'));assert(!series.querySelector('summary'));assert(series.querySelector('.comm-series-meta').textContent.includes('15 / 24'));assert.equal(w.document.querySelectorAll('.comm-grid>.comm-series-card').length,1);
   series.querySelector('.series-show').click();await tick();const modal=w.document.getElementById('commDialog');assert(modal.open);assert.equal(modal.querySelectorAll('[data-comm-action=anime-detail]').length,2);assert(modal.textContent.includes('Series Season 2'));
   modal.querySelector('[data-comm-action=anime-detail][data-mal-id="5"]').click();await tick();assert.equal(opened.length,1);assert.equal(opened[0].index,1);assert.equal(opened[0].records.length,2);for(const r of opened[0].records)for(const privateKey of ['status','score','episodesSeen','favorite'])assert(!(privateKey in r));
-  modal.querySelector('[data-comm-action=add-status][data-mal-id="5"][data-status=Watching]').click();await tick();assert.equal(posts.length,1);assert.equal(posts[0].episodesSeen,'0');assert.equal(posts[0].score,'0');assert.equal(posts[0].malId,5);assert.equal(modal.querySelector('[data-comm-action=add-status][data-mal-id="5"][data-status=Watching]').getAttribute('aria-pressed'),'true');modal.close();
+  // V2.2.0: the season dialog uses the same explicit status selector as other shared cards.
+  const seasonCard=modal.querySelector('[data-comm-anime="5"]'),seasonStatus=seasonCard.querySelector('[data-comm-status-choice]'),seasonApply=seasonCard.querySelector('[data-comm-action=add-status]');
+  assert.equal(seasonCard.querySelectorAll('[data-comm-action=add-status]').length,1);
+  assert.deepEqual([...seasonStatus.options].slice(1).map(o=>o.value),[...w.ALM_WATCH_STATUS.values]);
+  assert.equal(seasonStatus.value,'','Friend status is not a local status');
+  assert(seasonApply.disabled,'No status is applied without an explicit selection');
+  seasonStatus.value='Watching';seasonStatus.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert(!seasonApply.disabled);assert.equal(posts.length,0,'Selection alone must not write');
+  seasonApply.click();seasonApply.click();await tick();
+  assert.equal(posts.length,1,'Repeated confirmation must not duplicate an anime');
+  assert.equal(posts[0].status,'Watching');assert.equal(posts[0].episodesSeen,'0');assert.equal(posts[0].score,'0');assert.equal(posts[0].malId,5);
+  assert.equal(seasonStatus.value,'Watching');assert.equal(seasonApply.textContent,'Modifier');assert(seasonApply.disabled,'Saved status is a no-op');
+  assert(!seasonStatus.disabled);assert.equal(seasonCard.querySelector('.comm-status-control').dataset.currentStatus,'Watching');
+  assert.equal(friend.items.find(i=>i.mal_id===5).episodes_seen,3,'Shared progress is unchanged');assert.equal(friend.items.find(i=>i.mal_id===5).score,8,'Shared score is unchanged');modal.close();
   w.document.querySelector('[data-comm-stat="On-Hold"]').click();assert.equal(w.document.querySelectorAll('#commLibraryResults [data-comm-anime]').length,1);assert.equal(w.document.querySelector('#commLibraryResults [data-comm-anime]').dataset.commAnime,'6');w.document.getElementById('commResetFilters').click();
   const search=w.document.querySelector('[data-comm-filter=query]');search.value='Series';search.dispatchEvent(new w.Event('input',{bubbles:true}));network.animes=5002;await w.ALM_COMMUNITY.refresh();await tick();assert.equal(w.document.querySelector('[data-community-stat=friendLibraryAnimes] strong').textContent,'5002');assert.equal(w.document.querySelector('[data-comm-filter=query]').value,search.value);assert.equal(search.value,'Series');
   await w.ALM_COMMUNITY_WORKSPACE.openAccount();const exclusion=w.document.querySelector('#commAccountSettings [aria-describedby=commAdultShareHint]');assert(exclusion.checked&&exclusion.disabled);assert.equal(exclusion.nextElementSibling.textContent,'Exclure les contenus adultes de mon partage');assert(!exclusion.nextElementSibling.textContent.includes('Ecchi'));w.document.getElementById('commDialog').close();

@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 22966,
-      "sha256": "be120825171917212d17ef3d96c85532d59fc1ba96dec29a623614228a4ad108"
+      "bytes": 23604,
+      "sha256": "ae36a0df536647e2f6fe81ae165fa0ab873e7d5a67b0d9b788c4704e4f4b0205"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3642,8 +3642,8 @@
     },
     {
       "path": "scripts/test-beta66-ui.cjs",
-      "bytes": 9759,
-      "sha256": "6149962ea29871ec098f5f1b91d9a408b36413ecd12527beae31c19ff2cbc40d"
+      "bytes": 10961,
+      "sha256": "c704613f0e892bae62d1be0c51ac1ace9023328e2197bbeb74e4b92d9a84dc4c"
     },
     {
       "path": "scripts/test-beta67-notebook.cjs",
@@ -3972,8 +3972,8 @@
     },
     {
       "path": "scripts/test-beta82-ux-browser.cjs",
-      "bytes": 24795,
-      "sha256": "20c2fd39fb5f77319332e2bbec76d9f655b236ac8e28348655c5c4e070d67b6e"
+      "bytes": 26179,
+      "sha256": "fe8ea7091a135778c7a1c829821125ba7ad76641a5ee8266c828fb87444c8dd6"
     },
     {
       "path": "scripts/test-beta82-ux6.cjs",

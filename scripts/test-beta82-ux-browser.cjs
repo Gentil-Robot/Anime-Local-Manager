@@ -77,7 +77,14 @@ const ownerId='00000000-0000-0000-0000-000000000001',friendId='00000000-0000-000
  }
  await check('Real app loads 70 local records with bounded library DOM',async()=>{assert.equal(await page.locator('#animeGrid .card').count(),60);assert.equal(await page.locator('#libraryPagesTop').getAttribute('data-total'),'70');});
  await check('Footer uses the connected identity once and has no old version signature',async()=>{assert.equal(await page.locator('#commProfileName').textContent(),'GentilRobot');assert.equal(await page.locator('#commProfileState').textContent(),'GentilRobot#0004');assert.equal(await page.locator('#commProfileEntry').count(),1);assert.equal(await page.locator('.studio-sidebar-footer').count(),0);assert(await page.locator('#commProfileEntry').evaluate(n=>n.parentElement.matches('.sidebar')));});
- await check('Recommendation stays before Delete, visible and within three action rows',async()=>{const card=page.locator('#animeGrid [data-anime-id="1"].card');assert(await shown(card.locator('[data-action="recommend"]')));const layout=await card.locator('.actions').evaluate(node=>{const actions=[...node.children].filter(n=>!n.hidden&&getComputedStyle(n).display!=='none');return {actions:actions.map(n=>n.dataset.action||n.dataset.notebookAction||n.tagName),lines:new Set(actions.map(n=>Math.round(n.getBoundingClientRect().top))).size};});assert(layout.actions.indexOf('recommend')<layout.actions.indexOf('delete'));assert(layout.lines<=3,'Action layout uses '+layout.lines+' lines');});
+ await check('Compact Options preserves card actions and Recommendation before Delete',async()=>{
+  const card=page.locator('#animeGrid [data-anime-id="1"].card'),trigger=card.locator('.alm-card-options'),menu=card.locator('.actions'),recommend=card.locator('[data-action="recommend"]');
+  assert.equal(await trigger.count(),1);assert(await shown(trigger));assert.equal(await trigger.getAttribute('aria-expanded'),'false');assert.equal(await shown(recommend),false);
+  await card.evaluate(node=>{node.dataset.vmOptionsHeight=String(node.getBoundingClientRect().height);node.querySelector('img')?.setAttribute('data-vm-options-original-image','true');});
+  await trigger.click();assert.equal(await trigger.getAttribute('aria-expanded'),'true');assert(await shown(recommend));
+  const layout=await card.evaluate(node=>{const menu=node.querySelector('.actions'),rect=menu.getBoundingClientRect(),actions=[...menu.children].filter(n=>!n.hidden&&getComputedStyle(n).display!=='none');return {actions:actions.map(n=>n.dataset.action||n.dataset.notebookAction||n.tagName),inViewport:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1,height:node.getBoundingClientRect().height,originalHeight:Number(node.dataset.vmOptionsHeight),image:!!node.querySelector('img[data-vm-options-original-image]')};});
+  assert(layout.actions.indexOf('recommend')<layout.actions.indexOf('delete'));assert(layout.inViewport,'Options stay within the viewport');assert(Math.abs(layout.height-layout.originalHeight)<=1,'Options do not expand the card');assert(layout.image,'Opening Options preserves the cover node');
+ });
  await page.locator('#animeGrid [data-anime-id="1"].card [data-action="recommend"]').click();
  await page.waitForSelector('#commDialog select[name="recipient"]');
  await check('Recommendation opens the friend chooser without sending a message',async()=>{assert.equal(await page.locator('#commDialog select[name="recipient"] option').count(),2);assert.equal(communityRequests.filter(r=>r.method!=='GET').length,0);});
@@ -142,7 +149,13 @@ const ownerId='00000000-0000-0000-0000-000000000001',friendId='00000000-0000-000
  await library();
  await page.setViewportSize({width:390,height:844});
  await check('Narrow library has no horizontal page overflow',async()=>{assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));});
- await check('Narrow library keeps readable full-width cards and three action rows',async()=>{const card=page.locator('#animeGrid [data-anime-id="1"].card');assert(await card.evaluate(n=>n.getBoundingClientRect().width>250));const lines=await card.locator('.actions').evaluate(node=>new Set([...node.children].filter(n=>!n.hidden&&getComputedStyle(n).display!=='none').map(n=>Math.round(n.getBoundingClientRect().top))).size);assert(lines<=3,'Narrow action layout uses '+lines+' lines');});
+ await check('Narrow library keeps readable full-width cards and viewport-contained Options',async()=>{
+  const card=page.locator('#animeGrid [data-anime-id="1"].card'),trigger=card.locator('.alm-card-options');
+  assert(await card.evaluate(n=>n.getBoundingClientRect().width>250));assert(await shown(trigger));assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+  await trigger.click();assert(await card.locator('.actions').evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.width>0&&r.height>0;}));
+  assert(await shown(card.locator('[data-action="recommend"]')));assert(await shown(card.locator('[data-action="delete"]')));
+  await page.keyboard.press('Escape');assert.equal(await trigger.getAttribute('aria-expanded'),'false');assert.equal(await shown(card.locator('.actions')),false);assert(await trigger.evaluate(n=>n===document.activeElement));
+ });
  await page.screenshot({path:path.join(output,'library-mobile.png')});
  await page.locator('#animeGrid .card').first().scrollIntoViewIfNeeded();await settle();
  await page.screenshot({path:path.join(output,'library-cards-mobile.png')});
