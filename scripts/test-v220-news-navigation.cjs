@@ -31,6 +31,8 @@ const resolve=(request,data,ok=true)=>request.resolve({ok,json:async()=>data});
  by('newsArticleModalV2').dispatchEvent(new w.Event('cancel',{cancelable:true}));assert(!by('newsArticleModalV2').open);assert.equal(d.activeElement,d.querySelector('.news-hero [data-news-read-index]'));assert.equal(w._newsDateFrom,'2026-11-01');assert.equal(w._newsDisplayLimit,31);
  d.querySelector('[data-news-key="first"] .news-tile-img').click();await wait();assert.equal(by('newsReaderModalTitle').textContent,'Title first');assert.equal(requests.length,3,'Cached article opens without another fetch');
  by('newsArticleModalV2').querySelector('.news-reader-modal-close').click();
+ d.querySelector('[data-news-key="first"] [data-news-read-index]').click();assert(by('newsArticleModalV2').open);assert.equal(by('newsReaderModalTitle').textContent,'Title first');
+ by('newsArticleModalV2').querySelector('.news-reader-modal-close').click();
  for(const locale of ['en','es','de','ja','pt-BR','zh-CN','fr']){lang=locale;w.renderNewsV2();assert(d.querySelector('.news-hero-read').textContent.trim());}
  assert.equal(requests.length,3);console.log('OK news navigation: full grid, one click, lazy text, filtered display order, abort and stale response guard, RSS fallback, focus restoration, cache, seven languages.');
  }finally{w.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

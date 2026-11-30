@@ -1468,7 +1468,7 @@ function ensureNewsArticleModalV2(){
   if(modal.open)return;
   const state=newsReaderStateV220;newsReaderStateV220=null;state?.controller?.abort();
   const page=document.getElementById("newsV2Page");
-  if(state?.restore!==false&&page&&!page.classList.contains("hidden")){
+  if(state&&state.restore!==false&&page&&!page.classList.contains("hidden")){
    if(state.imagesChanged)renderNewsV2();
    const replacement=[...document.querySelectorAll("#newsV2Container [data-news-key]")].find(card=>card.dataset.newsKey===state.originKey)?.querySelector("[data-news-read-index]");
    const focus=state.origin?.isConnected?state.origin:replacement||document.getElementById("newsV2RefreshBtn");
@@ -1623,11 +1623,11 @@ function openNewsArticleModalV2(item,items=[item],source=document.activeElement)
  const modal=ensureNewsArticleModalV2(),ordered=Array.isArray(items)?items.filter(Boolean):[item];
  const key=newsKeyV2(item);let index=ordered.findIndex(row=>row===item||newsKeyV2(row)===key);
  if(index<0){ordered.unshift(item);index=0;}
- if(modal.open){newsReaderStateV220?.controller?.abort();modal.close();}
- const page=document.getElementById("newsV2Page");
- const nodes=new Set([document.scrollingElement,page,...(page?[...page.parentElement?.querySelectorAll(".main-area,.page")||[]]:[])].filter(Boolean));
- newsReaderStateV220={items:ordered,index,origin:source,originKey:key,restore:true,imagesChanged:false,scroll:[...nodes].map(node=>[node,node.scrollTop,node.scrollLeft])};
- modal.showModal();renderNewsArticleV220();
+ const active=modal.open?newsReaderStateV220:null;active?.controller?.abort();
+ const page=document.getElementById("newsV2Page"),nodes=new Set([document.scrollingElement].filter(Boolean));
+ for(let node=page;node;node=node.parentElement)nodes.add(node);
+ newsReaderStateV220={items:ordered,index,origin:active?.origin||source,originKey:active?.originKey||key,restore:true,imagesChanged:active?.imagesChanged||false,scroll:active?.scroll||[...nodes].map(node=>[node,node.scrollTop,node.scrollLeft])};
+ if(!modal.open)modal.showModal();renderNewsArticleV220();
 }
 
 async function loadNews(force=false) {

@@ -1682,8 +1682,8 @@
     },
     {
       "path": "public/alm-v2.js",
-      "bytes": 245591,
-      "sha256": "7847b747d8ba36a415cdd2223692510c1bfccfb1d4f3877121ce1b4448ef545e"
+      "bytes": 245665,
+      "sha256": "85d3398ee132bacac88f6bc424aaee614637262fd19822eb0b8a48f6dc243a9a"
     },
     {
       "path": "public/anime-association.js",
@@ -3072,8 +3072,8 @@
     },
     {
       "path": "scripts/test-beta-stable.js",
-      "bytes": 80907,
-      "sha256": "03df1ab8cde2e6b180b9ec2f3c8fe0f46a89c54e6315e83bb45d299d7f9f0efd"
+      "bytes": 81207,
+      "sha256": "137be0b880996cf72518163d7a0b0c0d136c7c07a2186322b6167b445e2c179f"
     },
     {
       "path": "scripts/test-beta15-ui-logic.js",
@@ -4202,8 +4202,8 @@
     },
     {
       "path": "scripts/test-v220-news-navigation.cjs",
-      "bytes": 4866,
-      "sha256": "46bd149e0353bf54c6a71411042903e14fabd9e9bcb20b2d3d4f84a3303a5333"
+      "bytes": 5124,
+      "sha256": "c6f8ab1573f0c33a49d4487bc88ebc5b7c97de5f68b56ae7bad37c6abef708e9"
     },
     {
       "path": "scripts/test-v220-news-reader.cjs",

@@ -1150,8 +1150,12 @@ check("Beta 10 : périodes Actualités filtrées localement et CTA héros cohér
   }
   assert(almV2Js.includes("function setNewsQuickRangeV2"));
   assert(almV2Js.includes("filteredNewsV2().length"));
-  assert(almV2Js.includes("✓ Article affiché à droite"));
-  assert(almV2Js.includes("Lire dans le panneau"));
+  // V2.2.0 deliberately removes the side reader and opens the actual article.
+  assert(almV2Js.includes('class="news-browse-layout"'));
+  assert(almV2Js.includes("openNewsArticleModalV2(item,readerItems"));
+  assert(almV2Js.includes('data-news-read-index'));
+  assert(!almV2Js.includes('id="newsReaderSide"'));
+  assert(read('scripts/test-v220-news-navigation.cjs').includes('Grid must not fetch article text'));
 });
 
 check("Beta 10 : Dictionnaire retrouve Shounen et les genres bibliothèque", () => {
