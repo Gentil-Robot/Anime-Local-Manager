@@ -11681,9 +11681,14 @@ function parseRssItems(xml) {
   ];
   for (const [, block] of blocks) {
     const rawTitle = rssTag(block, "title");
-    const rawDescription = rssTag(block, "description") || rssTag(block, "content:encoded") || rssTag(block, "summary");
+    const rawDescription = rssTag(block, "description") || rssTag(block, "summary");
+    const rssContent = rssTag(block, "content:encoded") || rssTag(block, "content");
     const cleanTitle = htmlStrip(rawTitle).slice(0, 220);
-    const cleanSum = htmlStrip(rawDescription).slice(0, 420);
+    // Only the content explicitly supplied by the publisher's public feed.
+    // Keep the existing SQLite limit; the UI still distinguishes RSS from the page.
+    const descriptionText = htmlStrip(rawDescription).slice(0, 6000);
+    const contentText = htmlStrip(rssContent).slice(0, 6000);
+    const cleanSum = contentText.length > descriptionText.length ? contentText : descriptionText;
     if (!cleanTitle) continue;
 
     const articleUrl = rssTag(block, "link") || rssTag(block, "guid");
@@ -11821,45 +11826,7 @@ async function fetchPublicNewsUrl(rawUrl, options = {}, maxRedirects = 4) {
   return fetchNewsDocumentOnce(String(rawUrl||"").trim(), {...options, maxRedirects});
 }
 
-function extractReadableArticleText(html) {
-  let text = String(html || "");
-  text = text
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
-    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
-    .replace(/<form[\s\S]*?<\/form>/gi, " ");
-
-  const article = text.match(/<article\b[\s\S]*?<\/article>/i)
-    || text.match(/<main\b[\s\S]*?<\/main>/i)
-    || text.match(/<body\b[\s\S]*?<\/body>/i);
-  text = article ? article[0] : text;
-  text = text
-    .replace(/<(nav|footer|header|aside)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<h[1-6][^>]*>/gi, "\n")
-    .replace(/<\/h[1-6]>/gi, "\n")
-    .replace(/<p[^>]*>/gi, "\n")
-    .replace(/<\/p>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<li[^>]*>/gi, "\n• ")
-    .replace(/<\/li>/gi, "\n");
-
-  text = htmlStrip(text)
-    .replace(/\s*([.!?])\s+/g, "$1\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-
-  const lines = text.split(/\n+/).map(x => x.trim()).filter(line => {
-    if (line.length < 24) return false;
-    if (/^(cookies?|privacy|newsletter|publicit|advertisement|copyright|mentions legales|se connecter|login|partager|share|suivez-nous|follow us)/i.test(line)) return false;
-    if (/^(?:cr[ée]dit|source|photo|image|illustration)\s*[:：]/i.test(line) && line.length < 180) return false;
-    if (/^(?:facebook|x\s*\/\s*twitter|instagram|youtube|tiktok)\b/i.test(line)) return false;
-    return true;
-  });
-  const compact = lines.join("\n\n").trim();
-  return (compact || text).slice(0, 9000).trim();
-}
+const { extractReadableArticle, READER_VERSION: NEWS_ARTICLE_READER_VERSION } = require('./lib/news-article-text');
 
 let _newsLegacyHistoryImported = false;
 
@@ -12290,7 +12257,7 @@ app.get("/api/v2/news/article", async (req, res) => {
     const key = crypto.createHash("sha256").update(canonicalUrl).digest("hex");
     const cache = await readJsonSafe(NEWS_ARTICLE_CACHE_FILE, {});
     const cached = cache[key];
-    if (cached?.text && Date.now() - new Date(cached.at || 0).getTime() < NEWS_ARTICLE_TTL_MS) {
+    if (cached?.readerVersion === NEWS_ARTICLE_READER_VERSION && cached.text && Date.now() - new Date(cached.at || 0).getTime() < NEWS_ARTICLE_TTL_MS) {
       let cachedImageUrl = String(cached.imageUrl || "").trim();
       // Missing images are resolved by the separate visible-image workflow.
       return res.json({ ok: true, cached: true, url: canonicalUrl, text: cached.text, title: cached.title || "", imageUrl: cachedImageUrl });
@@ -12304,11 +12271,11 @@ app.get("/api/v2/news/article", async (req, res) => {
       }
     });
     const response = fetched.response;
-    if (!response.ok) return res.status(response.status).json({ error: `Article indisponible HTTP ${response.status}` });
+    if (!response.ok) return res.status(response.status).json({ code: [401,403,429].includes(response.status) ? "NEWS_ARTICLE_RESTRICTED" : "NEWS_ARTICLE_HTTP", error: `Article indisponible HTTP ${response.status}` });
 
     const contentType = String(response.headers.get("content-type") || "").toLowerCase();
     if (contentType && !contentType.includes("text/html") && !contentType.includes("application/xhtml")) {
-      return res.status(415).json({ error: "La source ne renvoie pas une page HTML lisible." });
+      return res.status(415).json({ code: "NEWS_ARTICLE_UNREADABLE", error: "La source ne renvoie pas une page HTML lisible." });
     }
     const contentLength = Number(response.headers.get("content-length") || 0);
     if (contentLength > 8 * 1024 * 1024) return res.status(413).json({ error: "La page source est trop volumineuse pour le lecteur intégré." });
@@ -12316,11 +12283,15 @@ app.get("/api/v2/news/article", async (req, res) => {
     const html = fetched.text;
     const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch ? htmlStrip(titleMatch[1]).slice(0, 220) : "";
-    const text = extractReadableArticleText(html);
+    const extracted = extractReadableArticle(html);
+    if (!extracted.text) {
+      const restricted = extracted.reason === "restricted";
+      return res.status(422).json({ code: restricted ? "NEWS_ARTICLE_RESTRICTED" : "NEWS_ARTICLE_UNREADABLE", error: restricted ? "Lecture limitée par la source." : "Aucun texte éditorial lisible dans la page." });
+    }
+    const text = extracted.text;
     const imageUrl = extractArticleImage(html, fetched.finalUrl || canonicalUrl);
-    if (!text || text.length < 120) return res.status(422).json({ error: "Texte article trop court ou illisible." });
 
-    cache[key] = { at: new Date().toISOString(), imageCheckedAt: new Date().toISOString(), url: canonicalUrl, finalUrl: fetched.finalUrl || canonicalUrl, title, text, imageUrl };
+    cache[key] = { readerVersion: NEWS_ARTICLE_READER_VERSION, at: new Date().toISOString(), imageCheckedAt: new Date().toISOString(), url: canonicalUrl, finalUrl: fetched.finalUrl || canonicalUrl, title, text, imageUrl };
     const keys = Object.keys(cache).sort((a, b) => new Date(cache[b].at || 0) - new Date(cache[a].at || 0));
     for (const oldKey of keys.slice(120)) delete cache[oldKey];
     await writeJsonSafe(NEWS_ARTICLE_CACHE_FILE, cache);

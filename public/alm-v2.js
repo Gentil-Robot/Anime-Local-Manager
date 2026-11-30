@@ -1460,31 +1460,12 @@ function ensureNewsArticleModalV2() {
   return modal;
 }
 function cleanNewsArticleBodyV2(text, item = null, limit = 5200) {
-  let clean = String(text || "")
-    .replace(/\r/g, "\n")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n[ \t]+/g, "\n")
-    .trim();
-
-  // Plusieurs flux préfixent le texte par toute la navigation du site.
-  // Si le titre réapparaît dans les 1200 premiers caractères, on coupe le
-  // chrome du site et on démarre juste après le titre de l'article.
-  const title = String(item?.title || "").replace(/\s+/g, " ").trim();
-  if (title) {
-    const haystack = clean.slice(0, 1200).toLocaleLowerCase("fr");
-    const needle = title.toLocaleLowerCase("fr");
-    const titleAt = haystack.indexOf(needle);
-    if (titleAt >= 0) clean = clean.slice(titleAt + title.length).trim();
-  }
-
-  clean = clean
-    .replace(/^(?:World\s*[•·]\s*){1,2}(?:USA\s*&\s*Canada|Australia\s*&\s*New-Zealand|India|Southeast Asia|Français|Views|New Anime Encyclopedia|Forum|My ANN|About|Login or Register|News)(?:\s*[•·]?\s*)*/i, "")
-    .replace(/^(?:My ANN\s+About\s+Login or Register\s+News\s*)+/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return newsTruncateV2(clean, limit);
+  let clean = String(text || "").replace(/\r\n?/g,"\n").replace(/&nbsp;/gi," ")
+    .replace(/[ \t]+/g," ").replace(/[ \t]*\n[ \t]*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+  // Only a duplicated heading, not a title mentioned later in the article.
+  const title = String(item?.title || "").replace(/\s+/g," ").trim();
+  if(title&&clean.toLocaleLowerCase().startsWith(title.toLocaleLowerCase())&&/^[ \t]*(?:\n|$)/.test(clean.slice(title.length)))clean=clean.slice(title.length).trim();
+  return clean.length>limit?clean.slice(0,Math.max(0,limit-1)).trimEnd()+"…":clean;
 }
 function newsArticleTextMarkupV2(text, limit = 3200, item = null) {
   const clean = cleanNewsArticleBodyV2(text, item, limit);
@@ -1494,7 +1475,7 @@ function newsArticleTextMarkupV2(text, limit = 3200, item = null) {
   // reconstruit des paragraphes courts à partir des phrases sans modifier ni
   // résumer leur contenu. Une ou deux phrases, ~340 caractères maximum par bloc.
   const sentences = clean
-    .split(/(?<=[.!?…])\s+/u)
+    .split(/(?<=[.!?…])\s+|(?<=[。！？])|\n+/u)
     .map(value => value.trim())
     .filter(Boolean)
     .flatMap(value => {
@@ -1557,6 +1538,28 @@ function renderNewsSideV2(item, index) {
       <p class="news-preview-note">L'affichage intégré utilise les informations RSS disponibles. Le bouton source ouvre l'article complet chez l'éditeur.</p>
     </article>`;
 }
+const newsArticleFailuresV2=new WeakMap();
+function newsArticleFallbackV2(code){
+ const copy={
+  fr:"Contenu RSS affiché. Pour lire l’article complet, ouvre la source originale.",
+  en:"RSS content shown. Open the original source to read the full article.",
+  es:"Contenido RSS mostrado. Abre la fuente original para leer el artículo completo.",
+  de:"RSS-Inhalt wird angezeigt. Öffne die Originalquelle für den vollständigen Artikel.",
+  ja:"RSSの内容を表示しています。記事全文は配信元のサイトでご覧ください。",
+  "pt-BR":"Conteúdo RSS exibido. Abra a fonte original para ler o artigo completo.",
+  "zh-CN":"正在显示 RSS 内容。请打开原始来源阅读完整文章。"
+ };
+ const restricted={
+  fr:"La source limite la lecture intégrée. Contenu RSS affiché ; ouvre la source originale.",
+  en:"The source limits integrated reading. RSS content shown; open the original source.",
+  es:"La fuente limita la lectura integrada. Se muestra el RSS; abre la fuente original.",
+  de:"Die Quelle schränkt die integrierte Anzeige ein. RSS-Inhalt wird angezeigt.",
+  ja:"配信元がアプリ内での閲覧を制限しています。RSSの内容を表示しています。",
+  "pt-BR":"A fonte limita a leitura integrada. Conteúdo RSS exibido; abra a fonte original.",
+  "zh-CN":"来源限制应用内阅读。正在显示 RSS 内容，请打开原始来源。"
+ };
+ const labels=code==="NEWS_ARTICLE_RESTRICTED"?restricted:copy;return labels[interfaceNewsLanguageV2()]||labels.en;
+}
 async function loadNewsArticleTextV2(item, index) {
   const url = newsArticleUrlV2(item);
   const key = newsKeyV2(item, index);
@@ -1566,10 +1569,13 @@ async function loadNewsArticleTextV2(item, index) {
     target.innerHTML = newsArticleTextMarkupV2(item.fullText, 2600, item);
     return;
   }
+  const failure=newsArticleFailuresV2.get(item);
+  if(failure&&failure.until>Date.now()){target.textContent=newsArticleFallbackV2(failure.code);return;}
   try {
     const response = await fetch(`/api/v2/news/article?url=${encodeURIComponent(url)}`);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.text) throw new Error(data.error || "Article indisponible");
+    if (!response.ok || !data.text) throw Object.assign(new Error("NEWS_ARTICLE_UNAVAILABLE"),{code:data.code});
+    newsArticleFailuresV2.delete(item);
     item.fullText = data.text;
     let imageDiscovered = false;
     if (data.imageUrl && !item.imageUrl) {
@@ -1586,8 +1592,9 @@ async function loadNewsArticleTextV2(item, index) {
       requestAnimationFrame(() => renderNewsV2());
     }
   } catch (error) {
+    newsArticleFailuresV2.set(item,{code:error.code,until:Date.now()+60000});
     if (_newsSelectedKey === key && document.getElementById("newsReaderFullText") === target) {
-      target.innerHTML = `<span>Résumé RSS affiché. Texte complet non récupéré : ${escapeHtmlV2(error.message || "source protégée")}</span>`;
+      target.textContent = newsArticleFallbackV2(error.code);
     }
   }
 }

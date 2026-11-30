@@ -36,66 +36,6 @@
       "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
     },
     {
-      "path": "CONTRIBUTING.md",
-      "bytes": 2227,
-      "sha256": "6a21c0324f8442f5438fe1be9c0764cf65a94517b198af61cdd560eeff46fa25"
-    },
-    {
-      "path": "Claude outputs/PLAN-CHATGPT-ALM.md",
-      "bytes": 12101,
-      "sha256": "cdd59569a8015b57a5ee081e6007f76f47142c41cd1cb0a9c6bbb1c43e65251f"
-    },
-    {
-      "path": "Creer App Linux.sh",
-      "bytes": 2348,
-      "sha256": "8b5e102639a82e84ab6fcd9efecd88a95f12b9d313c2bef809fed63110f5a3af"
-    },
-    {
-      "path": "LANCER_ALM_WINDOWS.bat",
-      "bytes": 891,
-      "sha256": "0ea42a7f64c70101a7f665958a54502454c0f445d0fd774612b12a85b78e6381"
-    },
-    {
-      "path": "LICENSE",
-      "bytes": 1069,
-      "sha256": "ecc0503a54ce6bb9079d4fa482ea08652fd161abb6624755542f97e2954d0406"
-    },
-    {
-      "path": "Preparer-GitHub-V2.ps1",
-      "bytes": 9032,
-      "sha256": "8c9c6a78e20f149a7318120cc6d7920e6bd2ad2e677ec74243dc3a080234870c"
-    },
-    {
-      "path": "Publier Installateur Windows.bat",
-      "bytes": 785,
-      "sha256": "d0de7b96f98adfd311fc7031d2b22bd600309bbc846ffa1f6cf85a4dba40f244"
-    },
-    {
-      "path": "Publier-GitHub-V2.ps1",
-      "bytes": 7721,
-      "sha256": "42ad615d7dbac8c7aab9ed0345b9604f7942a25da6baa06cdc9d04a00209918f"
-    },
-    {
-      "path": "README.md",
-      "bytes": 6884,
-      "sha256": "f4ed20025dcd8b3f4dee0b48b7b38ec93332a52ff356b3d50411d3528481af0d"
-    },
-    {
-      "path": "REPRENDRE_BUILD_WINDOWS.bat",
-      "bytes": 785,
-      "sha256": "d0de7b96f98adfd311fc7031d2b22bd600309bbc846ffa1f6cf85a4dba40f244"
-    },
-    {
-      "path": "SECURITY.md",
-      "bytes": 1491,
-      "sha256": "1bdfc1c494c699b4e30e7f084f93f7b30b3084e1aa8e1af0907238e766d38264"
-    },
-    {
-      "path": "Verifier V2.0.0 Beta Stable Windows.bat",
-      "bytes": 1034,
-      "sha256": "bc3b2042c89b4326c0d3a56b0e43a386769fbc6b1724ee877aa0c81ddf59d3d4"
-    },
-    {
       "path": "build/icons/1024x1024.png",
       "bytes": 772865,
       "sha256": "01396875dc3895ddb8c165d07d7af8b26e793ea4a79493f0e576fbf9115023a2"
@@ -146,9 +86,9 @@
       "sha256": "ef7636e1bd1985008155ba400667211e3f15db0b9a493257f78f00033ff396c5"
     },
     {
-      "path": "community-config.json",
-      "bytes": 262,
-      "sha256": "94ddfa6a7f11f77c47e5b10aeb85247ac4b11080407d84fb64d59e6c6ac6f63a"
+      "path": "Claude outputs/PLAN-CHATGPT-ALM.md",
+      "bytes": 12101,
+      "sha256": "cdd59569a8015b57a5ee081e6007f76f47142c41cd1cb0a9c6bbb1c43e65251f"
     },
     {
       "path": "community/auth-security.js",
@@ -174,11 +114,6 @@
       "path": "community/qr-entry.js",
       "bytes": 66,
       "sha256": "aaffbafe188b29bc107626c9e8e453582f680a999137c9d4002df2b56c144342"
-    },
-    {
-      "path": "community/site/THIRD-PARTY-NOTICES.txt",
-      "bytes": 11983,
-      "sha256": "0af776ed96b2b261632e231dbe3dc0e2c124defd2a3f1826dcbb7d35cc4458e3"
     },
     {
       "path": "community/site/assets/anime-local-manager-logo.png",
@@ -426,6 +361,11 @@
       "sha256": "294e5c8afb235770ed8a69899f32988c405b6b4e7aa81a99d89a89f664c76d17"
     },
     {
+      "path": "community/site/THIRD-PARTY-NOTICES.txt",
+      "bytes": 11983,
+      "sha256": "0af776ed96b2b261632e231dbe3dc0e2c124defd2a3f1826dcbb7d35cc4458e3"
+    },
+    {
       "path": "community/site/vercel.json",
       "bytes": 1121,
       "sha256": "4558ebe1f59c0004af4767717a2598841512aa1898f5c1466ba7ecb8c5229d2f"
@@ -451,9 +391,24 @@
       "sha256": "0d70fc9f8591ec2ebbc9118747731a5d39c872597c44d77684c20bde5d5b2064"
     },
     {
+      "path": "community-config.json",
+      "bytes": 262,
+      "sha256": "94ddfa6a7f11f77c47e5b10aeb85247ac4b11080407d84fb64d59e6c6ac6f63a"
+    },
+    {
       "path": "compliance/release-gates.json",
       "bytes": 5023,
       "sha256": "cb0c7ee482a98a3f743475248b240eb6e8fd0100e3d135d4a06a2b8def2f342c"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 2227,
+      "sha256": "6a21c0324f8442f5438fe1be9c0764cf65a94517b198af61cdd560eeff46fa25"
+    },
+    {
+      "path": "Creer App Linux.sh",
+      "bytes": 2348,
+      "sha256": "8b5e102639a82e84ab6fcd9efecd88a95f12b9d313c2bef809fed63110f5a3af"
     },
     {
       "path": "csv-worker.js",
@@ -526,11 +481,6 @@
       "sha256": "d0bd296839bd45c2ee049b9bbe0999df2000c94efc28ca760793c770a22a232e"
     },
     {
-      "path": "data/disposable-email-LICENSE.txt",
-      "bytes": 504,
-      "sha256": "71e4e05374bd16288e638ede168482f8642204fdb90aede848c9fcdf44730026"
-    },
-    {
       "path": "data/disposable-email-domains.meta.json",
       "bytes": 413,
       "sha256": "fe6308bcf70efa59b14f300451394c1fe8bdfbba69fd9fa758b60e6dc0d6e751"
@@ -539,6 +489,11 @@
       "path": "data/disposable-email-domains.txt",
       "bytes": 144111,
       "sha256": "8e3634d2bf0960eeba38fb3de5256fe4d6d89fb0f5c7489c0d4954373aad2c3f"
+    },
+    {
+      "path": "data/disposable-email-LICENSE.txt",
+      "bytes": 504,
+      "sha256": "71e4e05374bd16288e638ede168482f8642204fdb90aede848c9fcdf44730026"
     },
     {
       "path": "data/disposable-email-overrides.txt",
@@ -586,16 +541,6 @@
       "sha256": "472542d818dbfcd2a2d9368b3c8f2b3699a17617fc424db2ea76177d87d042af"
     },
     {
-      "path": "docs/BETA82-PROFILAGE-SECURITE-2026-10-24.md",
-      "bytes": 4571,
-      "sha256": "1841d0dd1562efc44ee4b890b17d3a6b1b596340f2536ac1a63ee735590a6163"
-    },
-    {
-      "path": "docs/BETA82-RECETTE-PREPUBLICATION.md",
-      "bytes": 9614,
-      "sha256": "a7eaf2d4de3e50a305ab62a9851db2d5757fde277cf5ab808d5bd8b1a1ad020a"
-    },
-    {
       "path": "docs/Beta81-Apropos-AnimeDNA.txt",
       "bytes": 5221,
       "sha256": "607efeaead7a54c8cb5ba47db53e85f09c2cb8e5caf21a2011a8035ebf31df9c"
@@ -609,6 +554,16 @@
       "path": "docs/Beta81-Retouches-20261023.txt",
       "bytes": 4359,
       "sha256": "3de962218bd654c6632f3a85a0feb1de0d3e1f21768a2f0726317129c0a93488"
+    },
+    {
+      "path": "docs/BETA82-PROFILAGE-SECURITE-2026-10-24.md",
+      "bytes": 4571,
+      "sha256": "1841d0dd1562efc44ee4b890b17d3a6b1b596340f2536ac1a63ee735590a6163"
+    },
+    {
+      "path": "docs/BETA82-RECETTE-PREPUBLICATION.md",
+      "bytes": 9614,
+      "sha256": "a7eaf2d4de3e50a305ab62a9851db2d5757fde277cf5ab808d5bd8b1a1ad020a"
     },
     {
       "path": "docs/CORRECTIF-PARTAGE-AGE-2026-10-25.txt",
@@ -706,16 +661,6 @@
       "sha256": "6bf80be1ea3e49d142dbb161cd4e7051e52edde960d8042c39c7ab03e5ff03de"
     },
     {
-      "path": "docs/SIGNPATH-OPEN-SOURCE.md",
-      "bytes": 2159,
-      "sha256": "66b05a40f4f7f342928757702bad902cd299dc4f7dc711a6f5e2b1b0c9dd5159"
-    },
-    {
-      "path": "docs/SUPABASE-SECURITE-2026-11-16.md",
-      "bytes": 4545,
-      "sha256": "6f8d3a1f2e0455ffc3fd8a9b52dfd6e4351eea3c6b9e2740fb118f70de31909e"
-    },
-    {
       "path": "docs/security/ALM_PRIVACY_ACL_VERIFICATION_2026-11-11.md",
       "bytes": 4537,
       "sha256": "13419255ea604ccc0f9b7ed01695ea822ad52d435cf3a5f5433e117524f38388"
@@ -734,6 +679,16 @@
       "path": "docs/security/rollback_blocked_profile_privacy_20261111.sql",
       "bytes": 1030,
       "sha256": "d58530bfce40ae71ff2f6eb98341278ca00bdf84232a498aa7e73d536cdc7030"
+    },
+    {
+      "path": "docs/SIGNPATH-OPEN-SOURCE.md",
+      "bytes": 2159,
+      "sha256": "66b05a40f4f7f342928757702bad902cd299dc4f7dc711a6f5e2b1b0c9dd5159"
+    },
+    {
+      "path": "docs/SUPABASE-SECURITE-2026-11-16.md",
+      "bytes": 4545,
+      "sha256": "6f8d3a1f2e0455ffc3fd8a9b52dfd6e4351eea3c6b9e2740fb118f70de31909e"
     },
     {
       "path": "docs/validation-ux-2026-10-24.json",
@@ -1256,6 +1211,11 @@
       "sha256": "eb015a02dc638ca493f815dcf4b336d579c74a7fde4d8e76478dee8517904b87"
     },
     {
+      "path": "LANCER_ALM_WINDOWS.bat",
+      "bytes": 891,
+      "sha256": "0ea42a7f64c70101a7f665958a54502454c0f445d0fd774612b12a85b78e6381"
+    },
+    {
       "path": "lib/anilist-fetch.js",
       "bytes": 3625,
       "sha256": "6c05627d223c5e743c1e9d2478c1d9534cd8c0ff0ed1b9a5ee786b91def5c2c8"
@@ -1501,6 +1461,11 @@
       "sha256": "e7c5a9ca4a6967c280d44a4e27b6a9ed3c3d8b60e64c93dda33279c41f000ea1"
     },
     {
+      "path": "lib/news-article-text.js",
+      "bytes": 9163,
+      "sha256": "da7db1e18fc556cdf0b4d2ef8438d686780759a5be44df3f929e8715485eee35"
+    },
+    {
       "path": "lib/news-image-utils.js",
       "bytes": 12668,
       "sha256": "dd5836640a0461634159f4bd95d61f793699eb4b68efbbab9f240a36aa564021"
@@ -1681,6 +1646,11 @@
       "sha256": "00b600338cf429f0d747beb0588feb313d63cb6e3f95091246d5c016bd173287"
     },
     {
+      "path": "LICENSE",
+      "bytes": 1069,
+      "sha256": "ecc0503a54ce6bb9079d4fa482ea08652fd161abb6624755542f97e2954d0406"
+    },
+    {
       "path": "main.js",
       "bytes": 40058,
       "sha256": "efb783e8513099aeff368d327fec003d87d3866ba57169c2c86284f25f79bf46"
@@ -1706,14 +1676,14 @@
       "sha256": "bda71d87e19fc63f653c0b6b190e927d435edb43bda5cd5a1ebfcabd383c2d0e"
     },
     {
-      "path": "public/THIRD-PARTY-NOTICES.txt",
-      "bytes": 11983,
-      "sha256": "0af776ed96b2b261632e231dbe3dc0e2c124defd2a3f1826dcbb7d35cc4458e3"
+      "path": "Preparer-GitHub-V2.ps1",
+      "bytes": 9032,
+      "sha256": "8c9c6a78e20f149a7318120cc6d7920e6bd2ad2e677ec74243dc3a080234870c"
     },
     {
       "path": "public/alm-v2.js",
-      "bytes": 243422,
-      "sha256": "5df1c45ce6901e95568a83e13b83307caeabb35cb3c468208adf7fc89db7f2a7"
+      "bytes": 244650,
+      "sha256": "78be130e66790317721cf110997d89cc9944a364ec424cfd5eefb64c63d5c5fe"
     },
     {
       "path": "public/anime-association.js",
@@ -1791,11 +1761,6 @@
       "sha256": "9511dd654703766ec4d4de04f04c4da517918d76533271d62bf3b1b799730f97"
     },
     {
-      "path": "public/assets/design/TERMS-ATLAS.json",
-      "bytes": 14831,
-      "sha256": "73946add48ed1b5a51b937c444b33c577a2edb812c7b75ea401071ffd397201e"
-    },
-    {
       "path": "public/assets/design/alm-retro-banner.gif",
       "bytes": 1956519,
       "sha256": "790b920c3326c61086060c3b7cb6bd2cad5d4a63dbe4facf9da0835b6da23845"
@@ -1859,6 +1824,11 @@
       "path": "public/assets/design/terms-atlas-3.png",
       "bytes": 2866701,
       "sha256": "7c1d8d8507eab8b23fccb68a9acf76c63d8092a8b91b5f4e78c7e8c078e59608"
+    },
+    {
+      "path": "public/assets/design/TERMS-ATLAS.json",
+      "bytes": 14831,
+      "sha256": "73946add48ed1b5a51b937c444b33c577a2edb812c7b75ea401071ffd397201e"
     },
     {
       "path": "public/assets/dna/yang-cat-black-right.png",
@@ -2451,6 +2421,11 @@
       "sha256": "1af6feccdffb64875d3bd7366dcdc43c04df0f06489eb0da511fded1f4d071eb"
     },
     {
+      "path": "public/karaoke/song.json",
+      "bytes": 899250,
+      "sha256": "b32eda272a2251b48d74e51173a4adbeec796f443afa5d7bcdbadb15d816750d"
+    },
+    {
       "path": "public/karaoke-clock.js",
       "bytes": 2109,
       "sha256": "7716382eed8a72012cb865657a470cfc700de4683c79928c64e35306d765a320"
@@ -2459,11 +2434,6 @@
       "path": "public/karaoke.js",
       "bytes": 28616,
       "sha256": "9a5231f16430ddbc5a331d94e739c197973a388b3b26e3ab1ac6fe426e9804e5"
-    },
-    {
-      "path": "public/karaoke/song.json",
-      "bytes": 899250,
-      "sha256": "b32eda272a2251b48d74e51173a4adbeec796f443afa5d7bcdbadb15d816750d"
     },
     {
       "path": "public/legal-content.js",
@@ -2686,6 +2656,11 @@
       "sha256": "294e5c8afb235770ed8a69899f32988c405b6b4e7aa81a99d89a89f664c76d17"
     },
     {
+      "path": "public/THIRD-PARTY-NOTICES.txt",
+      "bytes": 11983,
+      "sha256": "0af776ed96b2b261632e231dbe3dc0e2c124defd2a3f1826dcbb7d35cc4458e3"
+    },
+    {
       "path": "public/title-preference.js",
       "bytes": 1406,
       "sha256": "42b4dd0232c553347964f68b65871266f09c09df6720a287e4602cde87c455d4"
@@ -2751,9 +2726,29 @@
       "sha256": "4780e5d9fd0cbebf095e0c5d7a0c5f86d053d134e0bd4fed20217163899c092b"
     },
     {
+      "path": "Publier Installateur Windows.bat",
+      "bytes": 785,
+      "sha256": "d0de7b96f98adfd311fc7031d2b22bd600309bbc846ffa1f6cf85a4dba40f244"
+    },
+    {
+      "path": "Publier-GitHub-V2.ps1",
+      "bytes": 7721,
+      "sha256": "42ad615d7dbac8c7aab9ed0345b9604f7942a25da6baa06cdc9d04a00209918f"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6884,
+      "sha256": "f4ed20025dcd8b3f4dee0b48b7b38ec93332a52ff356b3d50411d3528481af0d"
+    },
+    {
       "path": "release-version.json",
       "bytes": 507,
       "sha256": "41399efd5dcbab0f9ea11e0804a4476a2f0eb7394307c0c6936f5b24831c66d2"
+    },
+    {
+      "path": "REPRENDRE_BUILD_WINDOWS.bat",
+      "bytes": 785,
+      "sha256": "d0de7b96f98adfd311fc7031d2b22bd600309bbc846ffa1f6cf85a4dba40f244"
     },
     {
       "path": "scripts/audit-locales.js",
@@ -2816,11 +2811,6 @@
       "sha256": "4fa83b2d8a3095454f2459c17198b554c43a7cb0bac5dab712aa605c0709a6cd"
     },
     {
-      "path": "scripts/fixtures/karaoke-audio-review-beta38.json",
-      "bytes": 11325,
-      "sha256": "91ce0991458a844db6fdffb0006df0f15af8762590375de3c5e8728e56504352"
-    },
-    {
       "path": "scripts/fixtures/karaoke/song.before-eleven-captions.json",
       "bytes": 63932,
       "sha256": "dbf3647a04e513dac0bd8d0680e4bac00667bee8d742d6eb75e0a398a692b36e"
@@ -2866,6 +2856,11 @@
       "sha256": "e617881c05195ea97dbbae036d55efcdfac7d4dfcbd406208be9c1f0d946440b"
     },
     {
+      "path": "scripts/fixtures/karaoke-audio-review-beta38.json",
+      "bytes": 11325,
+      "sha256": "91ce0991458a844db6fdffb0006df0f15af8762590375de3c5e8728e56504352"
+    },
+    {
       "path": "scripts/fixtures/tvmaze-captured-20261009.json",
       "bytes": 29521,
       "sha256": "5f142af3dfa9f708987a16a35df32920924601a9d0f1330539aefc5964889a62"
@@ -2906,16 +2901,6 @@
       "sha256": "120decb3918e12bc596fc803145b4f8d42837ee3996c813f5a502634a12c0a6f"
     },
     {
-      "path": "scripts/performance/BETA82-PERFORMANCE-REPORT.txt",
-      "bytes": 2711,
-      "sha256": "5bb995eccbf66c0136b4c8e87a01ea027d82458d827fd02a91256ac1061e371f"
-    },
-    {
-      "path": "scripts/performance/README.txt",
-      "bytes": 6776,
-      "sha256": "f29aec0beb65f954a99d1f44ba19786562419e79f6c01ac3964fb1d6bd158554"
-    },
-    {
       "path": "scripts/performance/bench-beta82-paths.cjs",
       "bytes": 5816,
       "sha256": "d68b867b21339c34a1c30b27d237faeedc07804b899fed1429237a7cb2dfd3c5"
@@ -2924,6 +2909,11 @@
       "path": "scripts/performance/bench-gap82-upload.cjs",
       "bytes": 2599,
       "sha256": "d12d1a6989b313d70469a3bca691ca4fddada2030bfd88bcfdd3b14b762f5d6d"
+    },
+    {
+      "path": "scripts/performance/BETA82-PERFORMANCE-REPORT.txt",
+      "bytes": 2711,
+      "sha256": "5bb995eccbf66c0136b4c8e87a01ea027d82458d827fd02a91256ac1061e371f"
     },
     {
       "path": "scripts/performance/measure-fallback.cjs",
@@ -2971,6 +2961,11 @@
       "sha256": "f49fc0fdeddc553a75c6373d756f0f0d2e0c7de3453df5c03817439486b316ff"
     },
     {
+      "path": "scripts/performance/README.txt",
+      "bytes": 6776,
+      "sha256": "f29aec0beb65f954a99d1f44ba19786562419e79f6c01ac3964fb1d6bd158554"
+    },
+    {
       "path": "scripts/performance/validate-renderer.cjs",
       "bytes": 5835,
       "sha256": "b403de7ff6c79ce3f7bc2ef6ecb7f7f74c965f82c116e385fdde21ff008c4a56"
@@ -3002,8 +2997,8 @@
     },
     {
       "path": "scripts/refresh-release-manifests.cjs",
-      "bytes": 3064,
-      "sha256": "426d1e8900d09e3cead9c83be081fe05ae10b2f4abdd73369735deb9802721e1"
+      "bytes": 3072,
+      "sha256": "d03eba3ea96375ac6a2eb14612d07a1f40683065f89ae4545da8f27b9cca12f6"
     },
     {
       "path": "scripts/release-utils.js",
@@ -4206,6 +4201,11 @@
       "sha256": "5681c94a7222b3e5a72a9d74943c3c2d9c83b38ed4f6a8e506862254a9f7a3e1"
     },
     {
+      "path": "scripts/test-v220-news-reader.cjs",
+      "bytes": 4721,
+      "sha256": "681b5039303f8f4d34cc3d5e71c5d68348c972f168ffc42e867ba45f924fc86f"
+    },
+    {
       "path": "scripts/test-v220-offline-media.cjs",
       "bytes": 5609,
       "sha256": "038da785b10f0053eb25de80213a8e7bd431567ecb0cd11b5b6950c2f5052af4"
@@ -4312,8 +4312,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 7646,
-      "sha256": "88c94513a2a1bed840df8aaaf6c17a0060a59ea15961de83d85077b8a697760f"
+      "bytes": 7687,
+      "sha256": "9e3afafe5c613d4c85e99bfeebe49ed99fbc6ea50796b276afa1756373b916c8"
     },
     {
       "path": "scripts/verify-native.cjs",
@@ -4322,13 +4322,18 @@
     },
     {
       "path": "scripts/verify-project.js",
-      "bytes": 11427,
-      "sha256": "d559c7808f644bec37d13dc0368173f67b05a9e49d3db2565440ae653c55b7b5"
+      "bytes": 11521,
+      "sha256": "690df2876a13c007640e5f4913a8133c572b5ef60c7e6174192da1204eb707de"
+    },
+    {
+      "path": "SECURITY.md",
+      "bytes": 1491,
+      "sha256": "1bdfc1c494c699b4e30e7f084f93f7b30b3084e1aa8e1af0907238e766d38264"
     },
     {
       "path": "server.js",
-      "bytes": 628362,
-      "sha256": "814608002827527446cbec944480220f6a26e56fe8849c94c5c1efea5f2efb98"
+      "bytes": 627710,
+      "sha256": "81fc35a5a3319967ca17fa3eff6d332f7159e443a537d5097f6c31c2a9af6298"
     },
     {
       "path": "start_mac_linux.sh",
@@ -4484,6 +4489,11 @@
       "path": "supabase/tests/security_privacy_acl_20261111.sql",
       "bytes": 2024,
       "sha256": "a86ac3ed2a5dbc915f0d17ae6c12b431fc25ce4ec28a992b5ed09c34c7155e58"
+    },
+    {
+      "path": "Verifier V2.0.0 Beta Stable Windows.bat",
+      "bytes": 1034,
+      "sha256": "bc3b2042c89b4326c0d3a56b0e43a386769fbc6b1724ee877aa0c81ddf59d3d4"
     }
   ],
   "parentArchiveSha256": "e97af43af2058352b3486831856637ad3bbbfa82cb4bf68429db2c66648e337b",

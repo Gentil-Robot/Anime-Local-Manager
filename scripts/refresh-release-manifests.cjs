@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),release=require('../release-version.json
 const excluded=new Set(['node_modules','.release-work','dist','logs','.git','__pycache__','.cache']);
 const sha256=b=>crypto.createHash('sha256').update(b).digest('hex');
 function walk(start,relative=''){
- const names=fs.readdirSync(path.join(start,relative),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name));
+ const names=fs.readdirSync(path.join(start,relative),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name,'en-US'));
  const files=[];
  for(const entry of names){if(entry.isDirectory()){
   if(!excluded.has(entry.name)&&!entry.name.startsWith('.release-work')) files.push(...walk(start,path.join(relative,entry.name)));
