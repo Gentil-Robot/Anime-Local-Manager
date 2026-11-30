@@ -4057,13 +4057,13 @@
     },
     {
       "path": "scripts/test-release-console.cjs",
-      "bytes": 5853,
-      "sha256": "5c22d4616f8ae1d4d92ba09ceb936b8708d37b920f227ee1ae09ec45737b8c2d"
+      "bytes": 7136,
+      "sha256": "23ad7d665953fbd0dc59e30356ea62dcb0c4d7617b5496e81205ffd424a36acc"
     },
     {
       "path": "scripts/test-release-v200.cjs",
-      "bytes": 5682,
-      "sha256": "92c06a1938da89af1f421894a41c7e1131b2f92172a3779e50a1250cc50b8569"
+      "bytes": 5730,
+      "sha256": "d780f79b928a4b4c497ba903de468d1704b57a296d825b6eb52bf9e5f80403e7"
     },
     {
       "path": "scripts/test-release-watch.js",
@@ -4337,8 +4337,8 @@
     },
     {
       "path": "scripts/verify-project.js",
-      "bytes": 11719,
-      "sha256": "f7ef0ea2d4cfb7226ecf05b8989aa3353945a002a6ce6758a9ce30e4e3da8e15"
+      "bytes": 12053,
+      "sha256": "6d8bdd6f844bd77fa7b360480b80dbeed779ff934de08d1bff9578fa31c79ebb"
     },
     {
       "path": "SECURITY.md",

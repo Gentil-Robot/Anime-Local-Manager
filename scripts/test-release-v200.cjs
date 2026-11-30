@@ -57,10 +57,10 @@ const comp=JSON.parse(read('compliance/release-gates.json'));assert.equal(comp.v
 for(const file of fs.readdirSync(path.join(root,'community/site')).filter(f=>f.endsWith('.html'))){
  assert.match(read('community/site/'+file),/release-version.js/);
 }
-require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/sync-release-version.cjs'),'--check'],{cwd:root,stdio:'pipe'});
-require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/refresh-release-manifests.cjs'),'--check'],{cwd:root,stdio:'pipe'});
+require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/sync-release-version.cjs'),'--check'],{cwd:root,stdio:'pipe',encoding:'utf8'});
+require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/refresh-release-manifests.cjs'),'--check'],{cwd:root,stdio:'pipe',encoding:'utf8'});
 assert.equal(read('public/community-ui-extra.js'),read('community/site/community-ui-extra.js'));
 assert(!read('public/community-ui-extra.js').includes('ALM Beta75'));
 assert(read('public/community-ui-extra.js').includes('ALM_RELEASE?.publicName'));
-require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/test-release-console.cjs')],{cwd:root,stdio:'pipe'});
+require('node:child_process').execFileSync(process.execPath,[path.join(root,'scripts/test-release-console.cjs')],{cwd:root,stdio:'pipe',encoding:'utf8'});
 console.log('OK 2.2.0 Bêta stable: version, installateur, canal GitHub, ancien format sauvegarde, client et site.');

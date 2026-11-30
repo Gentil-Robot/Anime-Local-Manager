@@ -60,8 +60,8 @@ async function main(){
   assert(raw.includes('[trace technique] script=scripts/test-beta76-imports.cjs'));
   assert(JSON.parse(fs.readFileSync(path.join(dir,'success.json'),'utf8')).checks.some(c=>c.test==='scripts/test-beta76-imports.cjs'&&c.label==='Imports : contrôle des données'));
 
-  const failures=[];
-  await assert.rejects(verifyProject({root,reportFile:path.join(dir,'failure.json'),logFile:path.join(dir,'failure.log'),heartbeatMs:5,consoleOutput:line=>failures.push(line),run:async(_command,args,{log})=>{
+  const failures=[],technical=[];
+  await assert.rejects(verifyProject({root,reportFile:path.join(dir,'failure.json'),logFile:path.join(dir,'failure.log'),heartbeatMs:5,consoleOutput:line=>failures.push(line),technicalDiagnostics:true,technicalOutput:line=>technical.push(line),run:async(_command,args,{log})=>{
    const file=path.basename(args[0]);
    if(file==='test-beta76-imports.cjs'){
     const output='AssertionError [ERR_ASSERTION]: simulated error in test-beta76-imports.cjs';
@@ -72,7 +72,21 @@ async function main(){
   }}),/Contrôle « Imports : contrôle des données » en échec/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'failure.json'),'utf8')).status,'failed');
   assert(failures.every(line=>!banned.test(line)),failures.filter(line=>banned.test(line)).join('\n'));
+  assert(technical.some(line=>line.includes('scripts/test-beta76-imports.cjs')),'CI must identify the failing script');
+  assert(technical.some(line=>line.includes('simulated error')),'CI must show the actual technical cause');
   assert(fs.readFileSync(path.join(dir,'failure.log'),'utf8').includes('test-beta76-imports.cjs'));
+  // Explicitly exercise non-verbose local mode even under GITHUB_ACTIONS=true.
+  const local=[],localTechnical=[];
+  await assert.rejects(verifyProject({root,reportFile:path.join(dir,'local.json'),logFile:path.join(dir,'local.log'),technicalDiagnostics:false,consoleOutput:line=>local.push(line),technicalOutput:line=>localTechnical.push(line),run:async(_command,args,{log})=>{
+   if(path.basename(args[0])==='test-beta76-imports.cjs'){
+    const output='AssertionError: simulated local error in test-beta76-imports.cjs';
+    log.write(output+'\n');return {code:1,output};
+   }
+   return {code:0,output:''};
+  }}),/Contrôle « Imports : contrôle des données » en échec/);
+  assert.equal(localTechnical.length,0,'Local public console must not print technical diagnostics');
+  assert(local.every(line=>!banned.test(line)),local.filter(line=>banned.test(line)).join('\n'));
+  assert(fs.readFileSync(path.join(dir,'local.log'),'utf8').includes('simulated local error'));
   console.log('OK '+release.publicVersion+': '+files.length+' intitulés fonctionnels, progressions et erreurs lisibles, traces techniques et identité de version conservées.');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }

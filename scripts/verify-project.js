@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {logger,runCommand,atomicJson}=require('./release-utils');
+const {logger,runCommand,atomicJson,redact}=require('./release-utils');
 const release=require('../release-version.json');
 
 // Historical test filenames are deliberately stable. Only their human-facing
@@ -106,7 +106,7 @@ function diagnosticHeadline(output){
  const item=lines.find(s=>/^(?:AssertionError|SyntaxError|TypeError|ReferenceError|RangeError|Error:|\[ERR_|FAIL|KO\b|ÉCHEC\b)/.test(s))||lines.slice(-1)[0]||'Consulter le journal technique.';
  return item.replace(/test-beta\d+[\w-]*\.(?:cjs|js)/gi,'test historique').slice(0,240);
 }
-async function verifyProject({root=path.resolve(__dirname,'..'),reportFile,logFile,verbose=false,signal,run=runCommand,consoleOutput=console.log,heartbeatMs=15000}={}){
+async function verifyProject({root=path.resolve(__dirname,'..'),reportFile,logFile,verbose=false,signal,run=runCommand,consoleOutput=console.log,heartbeatMs=15000,technicalDiagnostics=verbose||process.env.GITHUB_ACTIONS==='true',technicalOutput=console.error}={}){
  const directory=path.join(root,'.release-work','verification');reportFile=reportFile||path.join(directory,'latest.json');logFile=logFile||path.join(directory,'verification-'+Date.now()+'.log');
  const log=logger(logFile,{consoleOutput,heartbeatMs});
  const original=JSON.parse(fs.readFileSync(path.join(root,'scripts/verification-plan.json'),'utf8')).steps;
@@ -132,9 +132,14 @@ async function verifyProject({root=path.resolve(__dirname,'..'),reportFile,logFi
    report.groups[group]=order;
    log.end(name,result.code===0?'OK':'ÉCHEC');
    if(result.code!==0){
-    consoleOutput('[vérification] '+release.publicVersion+' · '+label+' : '+diagnosticHeadline(result.output));
-    consoleOutput('[vérification] Script en échec : '+file);
-    if(verbose||process.env.GITHUB_ACTIONS==='true')consoleOutput(String(result.output||'').split(/\r?\n/).slice(-35).join('\n'));
+    consoleOutput('[vérification] '+release.publicVersion+' · '+label+' : '+diagnosticHeadline(redact(result.output||'')));
+    // Technical diagnostics are deliberately separate from the public console.
+    // Keep the complete trace in the log, and surface a redacted excerpt in CI.
+    if(technicalDiagnostics){
+     technicalOutput('[vérification technique] Script en échec : '+file);
+     const excerpt=redact(String(result.output||'')).split(/\r?\n/).slice(-35).join('\n');
+     if(excerpt.trim())technicalOutput(excerpt);
+    }
     throw Error('Contrôle « '+label+' » en échec. Journal technique : '+logFile);
    }
   }
