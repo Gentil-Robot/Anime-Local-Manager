@@ -11,6 +11,9 @@ const store=require('../lib/streaming-sources'),media=require('../lib/media-asso
   assert.equal(store.list(file,42).length,1);assert.equal(store.put(file,{malId:42,episode:0,label:'Service',url:'https://example.com/anime'}).key,first.key);
   assert.throws(()=>store.put(file,{malId:42,episode:0,label:'bad',url:'https://example.com/',key:other.key}));
   assert.equal(store.remove(file,42,other.key),false);
+  const duplicate=store.put(file,{malId:42,episode:4,label:'Other episode',url:'https://example.com/episode/4'});
+  assert.throws(()=>store.put(file,{malId:42,episode:4,label:'Duplicate',url:duplicate.url,key:first.key}),/ALM_SOURCE_DUPLICATE/);
+  assert.equal(store.list(file,42).length,2);assert(store.remove(file,42,duplicate.key));
   const edit=store.put(file,{malId:42,episode:4,label:'Episode',url:'https://example.com/episode/4',key:first.key});
   assert.equal(store.get(file,42,first.key).episode,4);assert.equal(store.get(file,42,first.key).url,edit.url);assert.equal(store.remove(file,42,first.key),true);
   const local=path.join(dir,'media.json'),filename='ep4.mkv';fs.writeFileSync(path.join(dir,filename),'fixture');

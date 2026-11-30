@@ -56,6 +56,18 @@ if(process.platform==='win32'){
 (async()=>{
  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'alm-update-ui-test-'));
  try{
+  // A stale ready.json must never re-enable updates in an isolated preview.
+  const {createIntegratedUpdater}=require('../lib/integrated-updater');
+  const cache=path.join(directory,'disabled');fs.mkdirSync(cache);
+  const version='99.0.0',assetName='Anime-Local-Manager-'+version+'-Setup-x64.exe',filename='a'.repeat(36)+'-'+assetName;
+  const binary=Buffer.alloc(1024,1),digest=require('node:crypto').createHash('sha256').update(binary).digest('hex');
+  fs.writeFileSync(path.join(cache,filename),binary);
+  fs.writeFileSync(path.join(cache,'ready.json'),JSON.stringify({latest:'v'+version,basename:filename,prerelease:false,asset:{name:assetName,size:binary.length,state:'uploaded',digest:'sha256:'+digest,browser_download_url:'https://github.com/Gentil-Robot/Anime-Local-Manager/releases/download/v'+version+'/'+assetName}}));
+  let calls=0;const disallowed=()=>{calls++;throw Error('Unexpected upgrade side effect');};
+  const opts={current:'2.2.0',platform:'win32',arch:'x64',portable:false,directory:cache,getRelease:disallowed,quit:disallowed,launch:disallowed,verifyWindows:disallowed};
+  const enabled=createIntegratedUpdater({...opts,packaged:true});assert.equal(enabled.state().phase,'ready','Fixture must be a valid saved update');
+  const disabled=createIntegratedUpdater({...opts,packaged:false});assert.equal(disabled.state().supported,false);assert.equal(disabled.state().phase,'idle');
+  await assert.rejects(()=>disabled.download(),/ALM_UPDATE_PACKAGE_MANAGER/);await assert.rejects(()=>disabled.install(),/ALM_UPDATE_PACKAGE_MANAGER/);assert.equal(calls,0);assert(fs.existsSync(path.join(cache,filename)));
   let captured;
   const job={pid:1234,file:path.join(directory,'setup.exe'),target:path.join(directory,'ALM.exe'),digest:'a'.repeat(64),version:'2.2.0',log:path.join(directory,'error.log'),language:'fr'};
   const mockSpawn=(exe,args,options)=>{

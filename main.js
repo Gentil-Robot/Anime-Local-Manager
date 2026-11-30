@@ -346,14 +346,16 @@ async function startApplication() {
   const mediaStoreFile=path.join(app.getPath('userData'),'media-associations-v220.json');
   let mediaIndex=null,mediaScanning=false;
   const mediaLinks=()=>mediaStore.load(mediaStoreFile);
-  function scanLinkRows(index){
+  function scanLinkRows(index,only=null){
     const rows=mediaLinks(),keys=new Map(rows.map(row=>[row.key,row])),paths=mediaStore.indexPaths(rows);
-    return index.files.map((file,i)=>{
+    const link=(file,i)=>{
       const linked=keys.get(mediaStore.key(index.root,file.relativePath))||paths.get(mediaStore.pathIdentity(index.root,file.relativePath));
       return {index:i,linkedMalId:linked?.malId||0,linkedKey:linked?.key||'',
         episodeGuess:linked?linked.episodeGuess:file.episodeGuess,seasonGuess:linked?linked.seasonGuess||0:file.seasonGuess,
+        episodeEndGuess:linked?linked.episodeEndGuess||0:file.episodeEndGuess||0,
         wholeWork:linked?linked.wholeWork===true:file.wholeWork===true};
-    });
+    };
+    return only===null?index.files.map(link):[link(index.files[only],only)];
   }
   ipcMain.handle('media-summary',event=>{trusted(event);return mediaStore.summary(mediaStoreFile);});
   ipcMain.handle('media-saved',event=>{trusted(event);return mediaStore.list(mediaStoreFile);});
@@ -472,7 +474,7 @@ async function startApplication() {
     trusted(event);
     if(mediaScanning)throw Error('ALM_MEDIA_SCAN_BUSY');
     if(!mediaIndex||scanId!==mediaIndex.scanId||!Number.isSafeInteger(index)||index<0||index>=mediaIndex.files.length)throw Error('ALM_MEDIA_INDEX_INVALID');
-    const linked=scanLinkRows(mediaIndex)[index];return linked?.linkedKey?mediaStore.remove(mediaStoreFile,linked.linkedKey):false;
+    const linked=scanLinkRows(mediaIndex,index)[0];return linked?.linkedKey?mediaStore.remove(mediaStoreFile,linked.linkedKey):false;
   });
   ipcMain.handle("pick-folder", async event => {
     trusted(event);

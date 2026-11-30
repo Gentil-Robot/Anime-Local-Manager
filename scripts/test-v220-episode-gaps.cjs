@@ -18,5 +18,6 @@ assert.equal(gaps[0].title,'Series A');
 assert.deepEqual(find(collection,[{malId:10,episodes:[10]}]),[],'One linked episode cannot prove gaps');
 assert.deepEqual(find(collection,[{malId:10,episodes:[1,3,5,7,9,11,13]}],{maxMissing:2})[0].missing,[2,4]);
 assert.equal(find(collection,[{malId:10,episodes:[1,3,5,7,9,11,13]}],{maxMissing:2})[0].truncated,true);
+assert.deepEqual(find(collection,[{malId:10,episodes:[400,402]}])[0].missing,[401],'Long-running series retain gaps above episode 300');
 assert.deepEqual(find([],[]),[]);
 console.log('OK V2.2 episode gap detector: gaps only between linked episodes, bounded and no network dependency.');

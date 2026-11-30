@@ -652,8 +652,8 @@
     },
     {
       "path": "docs/RELEASE-NOTES-V2.2.0.md",
-      "bytes": 1413,
-      "sha256": "a26ee6cf10c51a0fa66a6d866a72e2a17c607ba2544ce02ce55efe65a7cf152a"
+      "bytes": 1751,
+      "sha256": "3c719b703d941b0e1c2dd7e9e9bd98ede48899c568ef960506274ded91835286"
     },
     {
       "path": "docs/REVUE-V2.1.0-2026-11-13.md",
@@ -1387,8 +1387,8 @@
     },
     {
       "path": "lib/integrated-updater.js",
-      "bytes": 9569,
-      "sha256": "86d0dcb7c21e2bdec899daef26ec3527056e94d56611f78053bc3824d276d54e"
+      "bytes": 9652,
+      "sha256": "a12be53a72f577a5d4d34745c3df345e5a2d5135288b99f4e4bd84cc8ed7edb4"
     },
     {
       "path": "lib/library-automation.js",
@@ -1422,8 +1422,8 @@
     },
     {
       "path": "lib/media-associations.js",
-      "bytes": 10351,
-      "sha256": "19cbb190e890cd63a116a52df5518120ad10837331e36eab031ca213ec18505d"
+      "bytes": 10767,
+      "sha256": "c2d1ead2ec093f7b9ba0513b771552028a92d22edc87f3f20fee25e3e42946c6"
     },
     {
       "path": "lib/media-classifier.js",
@@ -1587,8 +1587,8 @@
     },
     {
       "path": "lib/streaming-sources.js",
-      "bytes": 3188,
-      "sha256": "7f4369def5a30c23752f7a2b7804d8e9d13381f535861a97b25a547b7dc22467"
+      "bytes": 3350,
+      "sha256": "108d7a008e6715d43f60b78d75807a850d420cf0c3ce6b214f4f3be28b158799"
     },
     {
       "path": "lib/studio-rankings.js",
@@ -1652,8 +1652,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 40058,
-      "sha256": "efb783e8513099aeff368d327fec003d87d3866ba57169c2c86284f25f79bf46"
+      "bytes": 40216,
+      "sha256": "87690931b0852e203f1b1c44efad4d17b6842ec6d5ea9a6a1fa6e2b768d0e345"
     },
     {
       "path": "ops/postgres-security-check.sql",
@@ -2678,12 +2678,12 @@
     {
       "path": "public/v220-episode-gaps.js",
       "bytes": 1603,
-      "sha256": "d586268abb07338cc5ed0a24ac81fd39ea2fd0b59c0beba7a81553dd7b83c69e"
+      "sha256": "39366db33aa065816bdf07146804b67f235d95801bb7f10edb974238cb8b8a2d"
     },
     {
       "path": "public/v220-features.js",
-      "bytes": 58626,
-      "sha256": "9164f5c64626233a7024dad4834223cf01131c11d7492bcb73672f64437f8a2c"
+      "bytes": 58779,
+      "sha256": "321df35a0dcd68ca102e1c23d9a392dc06f3525a7b866ee25ebcad31fa104424"
     },
     {
       "path": "public/v220-media-match.js",
@@ -3072,8 +3072,8 @@
     },
     {
       "path": "scripts/test-beta-stable.js",
-      "bytes": 81207,
-      "sha256": "137be0b880996cf72518163d7a0b0c0d136c7c07a2186322b6167b445e2c179f"
+      "bytes": 81392,
+      "sha256": "bb8b67ee1362ecd7f1d2f7612f927dd6158c14837b1ce2f3c5efa8f405a29a07"
     },
     {
       "path": "scripts/test-beta15-ui-logic.js",
@@ -4187,8 +4187,8 @@
     },
     {
       "path": "scripts/test-v220-episode-gaps.cjs",
-      "bytes": 1088,
-      "sha256": "d47ddb5e9ba0d39010d5098c5be24b94e0dd2563658d60274f190b37fe83ee4d"
+      "bytes": 1225,
+      "sha256": "5bb9e1b6691b7f4488ed83ea73b8210023a038ca44281261549fdac7bcfb7b41"
     },
     {
       "path": "scripts/test-v220-integration.cjs",
@@ -4202,8 +4202,8 @@
     },
     {
       "path": "scripts/test-v220-news-navigation.cjs",
-      "bytes": 5124,
-      "sha256": "c6f8ab1573f0c33a49d4487bc88ebc5b7c97de5f68b56ae7bad37c6abef708e9"
+      "bytes": 5370,
+      "sha256": "5a8063375945cb3c78cbc9f39f1d51189c081e07ed543553faf7903ecd1c3cfe"
     },
     {
       "path": "scripts/test-v220-news-reader.cjs",
@@ -4212,8 +4212,8 @@
     },
     {
       "path": "scripts/test-v220-offline-media.cjs",
-      "bytes": 5609,
-      "sha256": "038da785b10f0053eb25de80213a8e7bd431567ecb0cd11b5b6950c2f5052af4"
+      "bytes": 6041,
+      "sha256": "c98b22b12a5080a629c73d45d387aac4459bf0150d5d8d63a9e874efac1618af"
     },
     {
       "path": "scripts/test-v220-performance-security.cjs",
@@ -4262,18 +4262,18 @@
     },
     {
       "path": "scripts/test-v220-sources-ui.cjs",
-      "bytes": 6403,
-      "sha256": "f0185e4e73226b7b5f6782dc57d08c4bd662e405f1d2090fbabf7f88dd8e9297"
+      "bytes": 6768,
+      "sha256": "a6b91ad436c142301b76f487bae4b16a2b1c9eb53fd0298f0d0c2b1cf6ece3fd"
     },
     {
       "path": "scripts/test-v220-streaming-sources.cjs",
-      "bytes": 2106,
-      "sha256": "398aa679aa8a12256603ad9a779b6d1484123dc89fd4fb8d3dba48d7bac45285"
+      "bytes": 2442,
+      "sha256": "7182eedd01da5b35a9cd65e792c6c35c46d0ded66dbf77f4cc1c7918439eb483"
     },
     {
       "path": "scripts/test-v220-update-progress.cjs",
-      "bytes": 7593,
-      "sha256": "dedd2c13b954c9171bf9dada1224f58c6001d441de3a1ca84cd22a9ab926c6f6"
+      "bytes": 9221,
+      "sha256": "f8b872f8825ef3fe72d6239c72494189a2feed0e640c1e964d0830a599ef2d7b"
     },
     {
       "path": "scripts/test-v220-upgrade-ui.cjs",

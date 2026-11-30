@@ -43,6 +43,7 @@ const trigger=id=>d.querySelector('[data-anime-id="'+id+'"] .alm-source-trigger'
  for(const [language,expected] of Object.entries(labels)){lang=language;w.dispatchEvent(new w.Event('alm:language-changed'));assert.equal(trigger(7).textContent,expected);assert($('v220SourcesSearch').placeholder);}
  lang='fr';w.dispatchEvent(new w.Event('alm:language-changed'));
  $('importDialog').showModal();$('v220SourcesPanel').hidden=false;w.dispatchEvent(new w.CustomEvent('alm:import-tab-changed',{detail:{panel:'v220SourcesPanel'}}));await wait();assert.equal($('v220SourcesList').querySelectorAll('[data-mal-id]').length,1);
+ const central=$('v220SourcesList').querySelector('[data-mal-id] [data-source-action="manage-central"]');assert(central);central.click();await wait();assert(dialog.open);await w.ALM_SOURCES.refresh();assert(!central.isConnected);dialog.close();assert.equal(d.activeElement,$('v220SourcesList').querySelector('[data-mal-id] [data-source-action="manage-central"]'));
  $('v220SourcesSearch').value='not found';$('v220SourcesSearch').dispatchEvent(new w.Event('input'));assert.equal($('v220SourcesList').querySelectorAll('[data-mal-id]').length,0);
  assert.equal(network,0);assert.equal(anime.episodesSeen,3);console.log('OK sources UI: cards, grouped seasons, explicit open, favorite, display settings, central search, translations, no automatic network or progress writes.');
  }finally{w.close();}

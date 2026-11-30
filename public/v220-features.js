@@ -282,7 +282,7 @@ function renderMedia(){
    proposal?.candidates?.length?t('review')+': '+proposal.candidates.slice(0,3).map(a=>a.title).join(' / '):
    t('unknown'),'alm-v220-caption');
   const actions=el('div',null,'alm-v220-media-actions');
-  const draft=mediaDrafts.get(file.index)||{selected:match,term:'',season:String(file.seasonGuess||0),episode:file.episodeGuess?String(file.episodeGuess):'',wholeWork:false,status:'Plan to Watch'};
+  const draft=mediaDrafts.get(file.index)||{selected:match,term:'',season:String(file.seasonGuess||0),episode:file.episodeGuess?String(file.episodeGuess):'',wholeWork:file.wholeWork===true,status:'Plan to Watch'};
   mediaDrafts.set(file.index,draft);
   let selected=current||draft.selected,displayedCandidates=available.filter(a=>Number(a.malId)===selected);
   const statuses=window.ALM_WATCH_STATUS;
@@ -374,7 +374,7 @@ function renderMedia(){
       }
       const correction=chosenCorrection;
       if(scan!==sourceScan)throw Error('ALM_MEDIA_INDEX_INVALID');
-      const association=await window.animeManager.mediaAssociate(file.index,chosenId,correction);file.linkedKey=association?.key||'';file.linkedMalId=chosenId;file.seasonGuess=correction.season;file.episodeGuess=correction.episode;file.wholeWork=correction.wholeWork;mediaDrafts.delete(file.index);changed=true;
+      const association=await window.animeManager.mediaAssociate(file.index,chosenId,correction);file.linkedKey=association?.key||'';file.linkedMalId=chosenId;file.seasonGuess=correction.season;file.episodeGuess=correction.episode;file.episodeEndGuess=association?.episodeEndGuess||0;file.wholeWork=correction.wholeWork;mediaDrafts.delete(file.index);changed=true;
     }
     diskChecks.clear();await refreshSummaries();if(changed)window.dispatchEvent(new Event('alm:source-links-changed'));
    }catch(e){window.notifyApp?.(String(e.message||e),'error');}
@@ -510,8 +510,8 @@ function init(){
    if(scan!==active||mediaBusy||!Array.isArray(rows))return;
    for(const row of rows){
     const file=active.files[row.index];if(!file)continue;
-    const changed=String(file.linkedKey||'')!==String(row.linkedKey||'')||Number(file.linkedMalId)!==Number(row.linkedMalId)||file.episodeGuess!==row.episodeGuess||file.seasonGuess!==row.seasonGuess||file.wholeWork!==row.wholeWork;
-    if(changed){for(const key of ['linkedKey','linkedMalId','episodeGuess','seasonGuess','wholeWork'])file[key]=row[key];mediaDrafts.delete(file.index);}
+    const changed=String(file.linkedKey||'')!==String(row.linkedKey||'')||Number(file.linkedMalId)!==Number(row.linkedMalId)||file.episodeGuess!==row.episodeGuess||file.seasonGuess!==row.seasonGuess||Number(file.episodeEndGuess||0)!==Number(row.episodeEndGuess||0)||file.wholeWork!==row.wholeWork;
+    if(changed){for(const key of ['linkedKey','linkedMalId','episodeGuess','seasonGuess','episodeEndGuess','wholeWork'])file[key]=row[key];mediaDrafts.delete(file.index);}
    }
    renderMedia();
   }).catch(()=>{});

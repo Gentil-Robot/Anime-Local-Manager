@@ -253,7 +253,9 @@ check("Actualités : résolution et persistance des vignettes câblées", () => 
   assert(almV2Js.includes("hydrateVisibleNewsImagesV2"));
   assert(almV2Js.includes("const maxBatches = 9"));
   assert(almV2Js.includes("processedKeys"));
-  assert(almV2Js.includes("imageDiscovered"));
+  assert(almV2Js.includes("state.imagesChanged=true"));
+  assert(almV2Js.includes("setNewsReaderCoverV220(modal,item)"));
+  assert(read('scripts/test-v220-news-navigation.cjs').includes('New article cover propagated to the grid'));
 });
 
 check("Actualités : mise à jour réelle du stockage JSON sans doublon", () => {

@@ -6,7 +6,7 @@
  if(typeof module==='object'&&module.exports)module.exports=model;
  if(root)root.ALM_V220_EPISODE_GAPS=model;
 })(typeof window!=='undefined'?window:null,()=>{
- function find(animes,summaries,{maxRows=25,maxEpisode=300,maxMissing=12}={}){
+ function find(animes,summaries,{maxRows=25,maxEpisode=999,maxMissing=12}={}){
   if(!Array.isArray(animes)||!Array.isArray(summaries))return [];
   const byId=new Map(animes.map(row=>[Number(row?.malId),row]).filter(([id])=>Number.isSafeInteger(id)&&id>0));
   const rows=[];
