@@ -29,7 +29,7 @@ const parse=vm.runInNewContext(server.slice(parseStart,parseEnd)+';parseRssItems
 const provided=first+' '+second;
 assert.equal(parse('<item><title>Test</title><description>Brief</description><content:encoded>'+provided+'</content:encoded></item>')[0].summary,provided);
 assert.equal(parse('<item><title>Test</title><description>Brief</description></item>')[0].summary,'Brief');
-const cleanStart=ui.indexOf('function cleanNewsArticleBodyV2('),cleanEnd=ui.indexOf('function renderNewsSideV2(',cleanStart);
+const cleanStart=ui.indexOf('function cleanNewsArticleBodyV2('),cleanEnd=ui.indexOf('const newsArticleFailuresV2',cleanStart);
 const context={escapeHtmlV2:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
 const reader=vm.runInNewContext(ui.slice(cleanStart,cleanEnd)+';({cleanNewsArticleBodyV2,newsArticleTextMarkupV2})',context);
 assert.equal(reader.cleanNewsArticleBodyV2(first+'\n\n'+second),first+'\n\n'+second);

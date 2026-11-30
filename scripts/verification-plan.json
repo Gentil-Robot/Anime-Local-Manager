@@ -148,6 +148,7 @@
     "scripts/test-beta78-library-fields.cjs",
     "scripts/test-beta78-news.cjs",
     "scripts/test-v220-news-reader.cjs",
+    "scripts/test-v220-news-navigation.cjs",
     "scripts/test-beta78-season-races.cjs",
     "scripts/test-beta78-server.cjs",
     "scripts/test-beta78-storage.cjs",

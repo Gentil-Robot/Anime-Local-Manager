@@ -165,6 +165,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/test-v220-sources-ui.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-news-reader.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-news-navigation.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   vm-preview-installer:
     # Only this PR branch, never public release or a deployment.

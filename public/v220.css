@@ -238,3 +238,35 @@ button.lexicon-example{font:inherit;text-align:left;color:inherit;cursor:pointer
 .alm-source-more,#v220SourcesMore{margin-top:9px}
 .alm-source-trigger:focus-visible,.alm-source-favorite:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:580px){.alm-source-form label{flex-basis:120px}.alm-source-dialog{padding:14px}.alm-source-row>div{flex-basis:100%}}
+
+/* V2.2.0: single-click news, full-width grid, native reading dialog. */
+#newsV2Container .news-browse-layout{display:block;width:100%;min-width:0}
+#newsV2Container .news-grid-v3{grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr))!important;gap:16px}
+#newsV2Container .news-hero,#newsV2Container .news-tile{cursor:pointer}
+#newsV2Container .news-tile-img{height:auto!important;aspect-ratio:16/9;min-height:0}
+#newsV2Container .news-tile-title{font-size:15px!important;line-height:1.42!important;-webkit-line-clamp:3;overflow-wrap:anywhere}
+#newsV2Container .news-tile-sum{font-size:12px!important;line-height:1.6}
+#newsV2Container .news-tile-foot{gap:8px;flex-wrap:wrap}
+#newsV2Container .news-read-sm{white-space:normal}
+#newsV2Container article:focus-within{outline:2px solid var(--accent2);outline-offset:2px}
+#newsArticleModalV2:not([open]){display:none!important}
+#newsArticleModalV2[open]{display:block!important;position:fixed;inset:0;margin:auto!important;padding:0!important;border:0!important;border-radius:18px;width:min(1100px,calc(var(--alm-viewport-width,100vw) - 32px))!important;max-width:none!important;height:min(900px,calc(var(--alm-viewport-height,100vh) - 32px))!important;max-height:none!important;background:transparent!important;overflow:hidden!important}
+#newsArticleModalV2::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(5px)}
+#newsArticleModalV2 .news-reader-modal-box{width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box}
+#newsArticleModalV2 .news-reader-modal-head{flex:0 0 auto;padding:16px 20px}
+#newsArticleModalV2 .news-reader-modal-head>div{min-width:0;overflow-wrap:anywhere}
+#newsArticleModalV2 .news-reader-modal-head h2{font-size:clamp(16px,2vw,22px);line-height:1.35;outline:none}
+#newsArticleModalV2 .news-reader-modal-close{min-width:0;flex:0 0 auto}
+#newsArticleModalV2 .news-reader-modal-body{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+#newsArticleModalV2 .news-reader-modal-summary-wide{max-width:920px;overflow:visible;padding:20px clamp(18px,4vw,48px) 26px}
+#newsArticleModalV2 #newsReaderCover{max-height:320px;max-width:100%;width:auto;object-fit:contain}
+#newsArticleModalV2 [hidden]{display:none!important}
+#newsArticleModalV2 .news-reader-meta,#newsArticleModalV2 .news-reader-status{max-width:78ch;margin:10px auto;color:var(--muted);font-size:12px;line-height:1.5}
+#newsArticleModalV2 .news-reader-text{overflow-wrap:anywhere}
+#newsArticleModalV2 .news-reader-navigation{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel)}
+#newsArticleModalV2 .news-reader-navigation button{white-space:normal;line-height:1.3;min-width:0}
+#newsArticleModalV2 #newsReaderPrevious{justify-self:start}
+#newsArticleModalV2 #newsReaderNext{justify-self:end}
+#newsArticleModalV2 #newsReaderCounter{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#newsArticleModalV2 .reader-scroll-controls{bottom:82px!important}
+@media(max-width:720px){#newsV2Container .news-hero{grid-template-columns:minmax(0,1fr)!important}#newsV2Container .news-hero-img{min-height:0!important;max-height:230px;height:auto;aspect-ratio:16/9}#newsArticleModalV2[open]{width:calc(var(--alm-viewport-width,100vw) - 14px)!important;height:calc(var(--alm-viewport-height,100vh) - 14px)!important}#newsArticleModalV2 .news-reader-modal-head{padding:12px}#newsArticleModalV2 .news-reader-navigation{padding:10px;gap:6px}#newsArticleModalV2 .news-reader-navigation button{font-size:11px}#newsArticleModalV2 .news-reader-modal-summary-wide{padding:16px}}

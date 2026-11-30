@@ -114,7 +114,7 @@ function resetTopLevelScrollV2(pageId = "") {
     if (page) {
       page.scrollTop = 0;
       page.scrollLeft = 0;
-      page.querySelectorAll(".news-reader-side, .audit-grid, .lexicon-results, .reco-results").forEach(node => {
+      page.querySelectorAll(".audit-grid, .lexicon-results, .reco-results").forEach(node => {
         node.scrollTop = 0;
         node.scrollLeft = 0;
       });
@@ -128,6 +128,7 @@ function resetTopLevelScrollV2(pageId = "") {
 window.resetTopLevelScrollV2 = resetTopLevelScrollV2;
 
 function hideAllV2Pages(options = {}) {
+  closeNewsArticleModalV2(false);
   const keepSeasonNews = Boolean(options && options.keepSeasonNews);
   if (typeof setV2BodyView === "function") setV2BodyView("");
   ALL_V2_PAGES.forEach(id => document.getElementById(id)?.classList.add("hidden"));
@@ -143,6 +144,7 @@ function hideAllV2Pages(options = {}) {
 }
 
 function showV2Page(pageId, navId) {
+  if(pageId!=="newsV2Page")closeNewsArticleModalV2(false);
   if (typeof setV2BodyView === "function") setV2BodyView(pageId);
   document.getElementById("aboutPage")?.classList.add("hidden");
   document.getElementById("donationsPage")?.classList.add("hidden");
@@ -1166,7 +1168,6 @@ function newsDisplayImageV2(item){
   return item.newsKey && /^https?:\/\//i.test(url) ? "/api/v2/news/image?key=" + encodeURIComponent(item.newsKey) : url;
 }
 let _newsLang = readNewsLanguageV2();
-let _newsSelectedKey = "";
 let _newsLastRenderedItems = [];
 let _newsDateFrom = "";
 let _newsDateTo = "";
@@ -1425,39 +1426,64 @@ function filteredNewsV2() {
   }
   return items.filter(n => n && String(n.title || "").trim());
 }
-function selectedNewsIndexV2(items) {
-  if (!items.length) return -1;
-  const found = items.findIndex((n, i) => newsKeyV2(n, i) === _newsSelectedKey);
-  if (found >= 0) return found;
-  _newsSelectedKey = newsKeyV2(items[0], 0);
-  return 0;
+// The reader owns a stable snapshot of the filtered list, not the grid selection.
+let newsReaderStateV220=null;
+function newsReaderLabelsV220(){
+ const labels={
+  fr:["Lire l’article","Fermer","Article précédent","Article suivant","Chargement du texte…","Ouvrir la source originale","Contenu RSS","Texte récupéré","Aucun texte disponible.","Consulter la source originale pour lire l’article."],
+  en:["Read article","Close","Previous article","Next article","Loading article…","Open original source","RSS content","Retrieved text","No text available.","Open the original source to read the article."],
+  es:["Leer artículo","Cerrar","Artículo anterior","Artículo siguiente","Cargando texto…","Abrir fuente original","Contenido RSS","Texto recuperado","No hay texto disponible.","Consulta la fuente original para leer el artículo."],
+  de:["Artikel lesen","Schließen","Vorheriger Artikel","Nächster Artikel","Text wird geladen…","Originalquelle öffnen","RSS-Inhalt","Abgerufener Text","Kein Text verfügbar.","Lies den Artikel in der Originalquelle."],
+  ja:["記事を読む","閉じる","前の記事","次の記事","本文を読み込み中…","元の記事を開く","RSSの内容","取得した本文","本文がありません。","配信元のサイトで記事をご覧ください。"],
+  "pt-BR":["Ler artigo","Fechar","Artigo anterior","Próximo artigo","Carregando texto…","Abrir fonte original","Conteúdo RSS","Texto recuperado","Nenhum texto disponível.","Consulte a fonte original para ler o artigo."],
+  "zh-CN":["阅读文章","关闭","上一篇文章","下一篇文章","正在加载正文…","打开原始来源","RSS 内容","已获取正文","暂无正文。","请在原始来源阅读文章。"]
+ };return labels[interfaceNewsLanguageV2()]||labels.en;
 }
-function ensureNewsArticleModalV2() {
-  let modal = document.getElementById("newsArticleModalV2");
-  if (modal) return modal;
-  modal = document.createElement("div");
-  modal.id = "newsArticleModalV2";
-  modal.className = "news-reader-modal hidden";
-  modal.innerHTML = `
-    <div class="news-reader-backdrop" data-news-modal-close></div>
-    <section class="news-reader-modal-box" role="dialog" aria-modal="true" aria-labelledby="newsReaderModalTitle">
-      <header class="news-reader-modal-head">
-        <div>
-          <p id="newsReaderModalSource" class="news-reader-modal-source"></p>
-          <h2 id="newsReaderModalTitle"></h2>
-        </div>
-        <button type="button" class="news-reader-modal-close" data-news-modal-close>Fermer</button>
-      </header>
-      <div id="newsReaderModalBody" class="news-reader-modal-body"></div>
-    </section>`;
-  document.body.appendChild(modal);
-  modal.addEventListener("click", event => {
-    if (event.target?.hasAttribute("data-news-modal-close")) modal.classList.add("hidden");
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") document.getElementById("newsArticleModalV2")?.classList.add("hidden");
-  });
-  return modal;
+function closeNewsArticleModalV2(restore=true){
+ const modal=document.getElementById("newsArticleModalV2");
+ if(!modal?.open)return;
+ if(newsReaderStateV220){newsReaderStateV220.restore=restore;newsReaderStateV220.controller?.abort();}
+ modal.close();
+}
+function ensureNewsArticleModalV2(){
+ let modal=document.getElementById("newsArticleModalV2");
+ if(modal)return modal;
+ modal=document.createElement("dialog");
+ modal.id="newsArticleModalV2";modal.className="news-reader-modal";
+ modal.setAttribute("aria-labelledby","newsReaderModalTitle");
+ modal.innerHTML='<section class="news-reader-modal-box"><header class="news-reader-modal-head"><div><p id="newsReaderModalSource" class="news-reader-modal-source" data-no-i18n></p><h2 id="newsReaderModalTitle" tabindex="-1" data-no-i18n></h2></div><button type="button" class="news-reader-modal-close" data-no-i18n></button></header><div id="newsReaderModalBody" class="news-reader-modal-body"><div class="news-reader-modal-summary news-reader-modal-summary-wide"><img id="newsReaderCover" hidden alt="" referrerpolicy="no-referrer" decoding="async" data-image-fallback="true"><p id="newsReaderMeta" class="news-reader-meta" data-no-i18n></p><p id="newsReaderStatus" class="news-reader-status" role="status" data-no-i18n></p><div id="newsReaderFullText" class="news-reader-text" data-no-i18n></div><div class="news-preview-actions"><a id="newsReaderSourceLink" class="news-preview-btn secondary" target="_blank" rel="noopener noreferrer" data-no-i18n hidden></a></div></div></div><footer class="news-reader-navigation"><button type="button" id="newsReaderPrevious" data-no-i18n></button><span id="newsReaderCounter" data-no-i18n aria-live="polite"></span><button type="button" id="newsReaderNext" data-no-i18n></button></footer></section>';
+ document.body.appendChild(modal);
+ modal.querySelector(".news-reader-modal-close").onclick=()=>closeNewsArticleModalV2();
+ modal.querySelector("#newsReaderPrevious").onclick=()=>stepNewsReaderV220(-1);
+ modal.querySelector("#newsReaderNext").onclick=()=>stepNewsReaderV220(1);
+ modal.addEventListener("click",event=>{if(event.target===modal)closeNewsArticleModalV2();});
+ modal.addEventListener("cancel",event=>{event.preventDefault();closeNewsArticleModalV2();});
+ modal.addEventListener("keydown",event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+   event.preventDefault();event.stopPropagation();if(!event.repeat)stepNewsReaderV220(event.key==="ArrowLeft"?-1:1);
+  }
+ });
+ modal.addEventListener("close",()=>{
+  if(modal.open)return;
+  const state=newsReaderStateV220;newsReaderStateV220=null;state?.controller?.abort();
+  const page=document.getElementById("newsV2Page");
+  if(state?.restore!==false&&page&&!page.classList.contains("hidden")){
+   if(state.imagesChanged)renderNewsV2();
+   const replacement=[...document.querySelectorAll("#newsV2Container [data-news-key]")].find(card=>card.dataset.newsKey===state.originKey)?.querySelector("[data-news-read-index]");
+   const focus=state.origin?.isConnected?state.origin:replacement||document.getElementById("newsV2RefreshBtn");
+   focus?.focus({preventScroll:true});
+   for(const [node,top,left] of state.scroll||[])if(node.isConnected){node.scrollTop=top;node.scrollLeft=left;}
+  }
+  window.ALM_SCROLL_PROGRESS?.refresh();
+ });
+ return modal;
+}
+function stepNewsReaderV220(delta){
+ const state=newsReaderStateV220;
+ if(!state||!document.getElementById("newsArticleModalV2")?.open)return;
+ const next=state.index+delta;if(next<0||next>=state.items.length)return;
+ state.index=next;renderNewsArticleV220();
 }
 function cleanNewsArticleBodyV2(text, item = null, limit = 5200) {
   let clean = String(text || "").replace(/\r\n?/g,"\n").replace(/&nbsp;/gi," ")
@@ -1510,34 +1536,6 @@ function newsArticleTextMarkupV2(text, limit = 3200, item = null) {
   }).join("");
 }
 
-function renderNewsSideV2(item, index) {
-  if (!item) {
-    return `<div class="news-preview-empty">Sélectionne une actualité pour l'afficher ici.</div>`;
-  }
-  const cat = item.category || "divers";
-  const color = NEWS_V2_COLORS[cat] || NEWS_V2_COLORS.divers;
-  const date = newsDateLabelV2(item);
-  const url = newsArticleUrlV2(item);
-  const summary = newsTruncateV2(item.summary || "", 1400) || "Aucun résumé disponible pour cette source.";
-  return `
-    <article class="news-preview-card">
-      ${newsDisplayImageV2(item) ? `<div class="news-preview-img"><img src="${safeUrlV2(newsDisplayImageV2(item))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-image-fallback="true"></div>` : ""}
-      <div class="news-preview-meta">
-        <span class="news-card-v3-cat" style="background:${color}22;color:${color};border:1px solid ${color}44">${NEWS_V2_LABELS[cat] || "📰 Actu"}</span>
-        <span>${escapeHtmlV2(`${newsLanguageMetaV2(item.lang).flag} ${newsLanguageMetaV2(item.lang).label}`)}</span>
-        <span>${escapeHtmlV2(date)}</span>
-      </div>
-      <h3>${escapeHtmlV2(item.title || "Actualité")}</h3>
-      <p class="news-preview-source">${escapeHtmlV2(item.source || "Source inconnue")}</p>
-      <div class="news-preview-summary">${newsArticleTextMarkupV2(summary, 1400, item)}</div>
-      ${newsArticleUrlV2(item) ? `<div id="newsReaderFullText" class="news-preview-fulltext" data-news-key="${escapeHtmlV2(newsKeyV2(item, index))}"><span>Chargement du texte de l'article…</span></div>` : ""}
-      <div class="news-preview-actions">
-        <button type="button" class="news-preview-btn" data-news-modal-index="${index}">Agrandir l'article</button>
-        ${url ? `<a class="news-preview-btn secondary" href="${safeUrlV2(url)}" target="_blank" rel="noopener">Ouvrir la source ↗</a>` : ""}
-      </div>
-      <p class="news-preview-note">L'affichage intégré utilise les informations RSS disponibles. Le bouton source ouvre l'article complet chez l'éditeur.</p>
-    </article>`;
-}
 const newsArticleFailuresV2=new WeakMap();
 function newsArticleFallbackV2(code){
  const copy={
@@ -1560,73 +1558,76 @@ function newsArticleFallbackV2(code){
  };
  const labels=code==="NEWS_ARTICLE_RESTRICTED"?restricted:copy;return labels[interfaceNewsLanguageV2()]||labels.en;
 }
-async function loadNewsArticleTextV2(item, index) {
-  const url = newsArticleUrlV2(item);
-  const key = newsKeyV2(item, index);
-  const target = document.getElementById("newsReaderFullText");
-  if (!url || !target) return;
-  if (item.fullText) {
-    target.innerHTML = newsArticleTextMarkupV2(item.fullText, 2600, item);
-    return;
+async function loadNewsArticleTextV2(item,state,controller) {
+ const url=newsArticleUrlV2(item),modal=document.getElementById("newsArticleModalV2");
+ const target=modal.querySelector("#newsReaderFullText"),status=modal.querySelector("#newsReaderStatus"),labels=newsReaderLabelsV220();
+ const current=()=>newsReaderStateV220===state&&state.controller===controller&&modal.open&&!controller.signal.aborted;
+ if(!url||safeUrlV2(url)==="#"){status.textContent=item.summary?labels[6]:labels[8];return;}
+ if(item.fullText){target.innerHTML=newsArticleTextMarkupV2(item.fullText,9000,item);status.textContent=labels[7];return;}
+ const failure=newsArticleFailuresV2.get(item);
+ if(failure&&failure.until>Date.now()){status.textContent=item.summary?newsArticleFallbackV2(failure.code):labels[9];return;}
+ try{
+  const response=await fetch("/api/v2/news/article?url="+encodeURIComponent(url),{signal:controller.signal});
+  const data=await response.json().catch(()=>({}));
+  if(!current())return;
+  if(!response.ok||typeof data.text!=="string"||!data.text.trim())throw Object.assign(new Error("NEWS_ARTICLE_UNAVAILABLE"),{code:data.code});
+  newsArticleFailuresV2.delete(item);item.fullText=data.text;
+  target.innerHTML=newsArticleTextMarkupV2(data.text,9000,item);
+  status.textContent=newsReaderLabelsV220()[7];
+  if(data.imageUrl&&!item.imageUrl){
+   const image=String(data.imageUrl),key=newsKeyV2(item);
+   if(/^https?:\/\//i.test(image)&&safeUrlV2(image)!=="#"){
+    item.imageUrl=image;_newsImageAttempted.set(key,Date.now());
+    const cached=(_newsCache||[]).find(n=>newsKeyV2(n)===key&&newsArticleUrlV2(n)===url);
+    if(cached&&!cached.imageUrl)cached.imageUrl=image;
+    state.imagesChanged=true;setNewsReaderCoverV220(modal,item);
+   }
   }
-  const failure=newsArticleFailuresV2.get(item);
-  if(failure&&failure.until>Date.now()){target.textContent=newsArticleFallbackV2(failure.code);return;}
-  try {
-    const response = await fetch(`/api/v2/news/article?url=${encodeURIComponent(url)}`);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.text) throw Object.assign(new Error("NEWS_ARTICLE_UNAVAILABLE"),{code:data.code});
-    newsArticleFailuresV2.delete(item);
-    item.fullText = data.text;
-    let imageDiscovered = false;
-    if (data.imageUrl && !item.imageUrl) {
-      item.imageUrl = data.imageUrl;
-      _newsImageAttempted.set(key,Date.now());
-      const cacheIndex = Array.isArray(_newsCache) ? _newsCache.findIndex((n, i) => newsKeyV2(n, i) === key) : -1;
-      if (cacheIndex >= 0) _newsCache[cacheIndex].imageUrl = data.imageUrl;
-      imageDiscovered = true;
-    }
-    if (_newsSelectedKey === key && document.getElementById("newsReaderFullText") === target) {
-      target.innerHTML = newsArticleTextMarkupV2(data.text, 2600, item);
-    }
-    if (imageDiscovered && !document.getElementById("newsV2Page")?.classList.contains("hidden")) {
-      requestAnimationFrame(() => renderNewsV2());
-    }
-  } catch (error) {
-    newsArticleFailuresV2.set(item,{code:error.code,until:Date.now()+60000});
-    if (_newsSelectedKey === key && document.getElementById("newsReaderFullText") === target) {
-      target.textContent = newsArticleFallbackV2(error.code);
-    }
-  }
+ }catch(error){
+  if(!current())return;
+  newsArticleFailuresV2.set(item,{code:error.code,until:Date.now()+60000});
+  status.textContent=item.summary?newsArticleFallbackV2(error.code):newsReaderLabelsV220()[9];
+ }
 }
-function openNewsArticleModalV2(item) {
-  if (!item) return;
-  const modal = ensureNewsArticleModalV2();
-  const title = modal.querySelector("#newsReaderModalTitle");
-  const source = modal.querySelector("#newsReaderModalSource");
-  const body = modal.querySelector("#newsReaderModalBody");
-  const url = newsArticleUrlV2(item);
-  const cat = item.category || "divers";
-  const color = NEWS_V2_COLORS[cat] || NEWS_V2_COLORS.divers;
-  if (title) title.textContent = item.title || "Actualité";
-  if (source) source.textContent = `${item.source || "Source"} · ${newsDateLabelV2(item)}`;
-  if (body) {
-    body.innerHTML = `
-      <div class="news-reader-modal-summary news-reader-modal-summary-wide">
-        ${newsDisplayImageV2(item) ? `<img src="${safeUrlV2(newsDisplayImageV2(item))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-image-fallback="true">` : ""}
-        <span class="news-card-v3-cat" style="background:${color}22;color:${color};border:1px solid ${color}44">${NEWS_V2_LABELS[cat] || "📰 Actu"}</span>
-        <div class="news-reader-text">${newsArticleTextMarkupV2(item.fullText || item.summary || "Aucun résumé disponible.", 7000, item)}</div>
-        <div class="news-preview-actions">
-          ${url ? `<a class="news-preview-btn secondary" href="${safeUrlV2(url)}" target="_blank" rel="noopener">Ouvrir la source originale ↗</a>` : ""}
-        </div>
-        <small>Fenêtre de lecture interne : l'app affiche le texte récupéré/RSS. Le bouton source ouvre l'article complet chez l'éditeur.</small>
-      </div>`;
-  }
-  modal.classList.remove("hidden");
-  const box = modal.querySelector(".news-reader-modal-box");
-  const modalBody = modal.querySelector(".news-reader-modal-body");
-  if (box && typeof box.scrollTo === "function") box.scrollTo({ top: 0, behavior: "auto" });
-  if (modalBody && typeof modalBody.scrollTo === "function") modalBody.scrollTo({ top: 0, behavior: "auto" });
-  modal.scrollTop = 0;
+function setNewsReaderCoverV220(modal,item){
+ const cover=modal.querySelector("#newsReaderCover"),url=safeUrlV2(newsDisplayImageV2(item));
+ cover.hidden=url==="#";cover.style.removeProperty("display");delete cover.dataset.newsImageFailed;
+ if(url==="#"){cover.removeAttribute("src");return;}
+ cover.src=url;
+}
+function renderNewsArticleV220(){
+ const state=newsReaderStateV220,modal=document.getElementById("newsArticleModalV2");if(!state||!modal?.open)return;
+ const item=state.items[state.index],labels=newsReaderLabelsV220();
+ state.controller?.abort();const controller=state.controller=new AbortController();
+ const get=id=>modal.querySelector("#"+id),title=get("newsReaderModalTitle");
+ title.textContent=item.title||labels[8];
+ get("newsReaderModalSource").textContent=[item.source,newsDateLabelV2(item)].filter(Boolean).join(" · ");
+ get("newsReaderMeta").textContent=[window.ALM_I18N?.t?.(NEWS_V2_LABELS[item.category||"divers"]||NEWS_V2_LABELS.divers)||NEWS_V2_LABELS[item.category||"divers"]||NEWS_V2_LABELS.divers,newsLanguageMetaV2(item.lang).label].filter(Boolean).join(" · ");
+ modal.querySelector(".news-reader-modal-close").textContent=labels[1];
+ const previous=get("newsReaderPrevious"),next=get("newsReaderNext");
+ previous.textContent="← "+labels[2];next.textContent=labels[3]+" →";
+ previous.disabled=state.index===0;next.disabled=state.index===state.items.length-1;
+ get("newsReaderCounter").textContent=(state.index+1)+" / "+state.items.length;
+ setNewsReaderCoverV220(modal,item);
+ const target=get("newsReaderFullText"),status=get("newsReaderStatus"),url=safeUrlV2(newsArticleUrlV2(item)),link=get("newsReaderSourceLink");
+ if(item.fullText||item.summary)target.innerHTML=newsArticleTextMarkupV2(item.fullText||item.summary,9000,item);else target.textContent=labels[8];
+ link.hidden=url==="#";link.textContent=labels[5]+" ↗";if(link.hidden)link.removeAttribute("href");else link.href=url;
+ status.textContent=item.fullText?labels[7]:url!=="#"?labels[4]:item.summary?labels[6]:labels[8];
+ get("newsReaderModalBody").scrollTop=0;
+ title.focus({preventScroll:true});
+ void loadNewsArticleTextV2(item,state,controller);
+ window.ALM_SCROLL_PROGRESS?.refresh();
+}
+function openNewsArticleModalV2(item,items=[item],source=document.activeElement){
+ if(!item)return;
+ const modal=ensureNewsArticleModalV2(),ordered=Array.isArray(items)?items.filter(Boolean):[item];
+ const key=newsKeyV2(item);let index=ordered.findIndex(row=>row===item||newsKeyV2(row)===key);
+ if(index<0){ordered.unshift(item);index=0;}
+ if(modal.open){newsReaderStateV220?.controller?.abort();modal.close();}
+ const page=document.getElementById("newsV2Page");
+ const nodes=new Set([document.scrollingElement,page,...(page?[...page.parentElement?.querySelectorAll(".main-area,.page")||[]]:[])].filter(Boolean));
+ newsReaderStateV220={items:ordered,index,origin:source,originKey:key,restore:true,imagesChanged:false,scroll:[...nodes].map(node=>[node,node.scrollTop,node.scrollLeft])};
+ modal.showModal();renderNewsArticleV220();
 }
 
 async function loadNews(force=false) {
@@ -1664,7 +1665,7 @@ async function loadNews(force=false) {
   };
   try {
     _newsDisplayLimit = Math.max(31,_newsDisplayLimit || 31);
-    if (force) { _newsSelectedKey=""; _newsImageAttempted.clear(); }
+    if (force) { _newsImageAttempted.clear(); }
     let data = await request({quick:!force,refresh:force});
     if (!current()) return;
     accept(data);
@@ -1758,7 +1759,6 @@ async function updateNewsRetentionV2(value) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Réglage impossible");
     syncNewsHistoryMetaV2(data);
-    _newsSelectedKey = "";
     await loadNews(false);
   } catch (error) {
     if (status) status.textContent = `Erreur : ${error.message || "réglage impossible"}`;
@@ -1772,7 +1772,6 @@ window.loadNews = loadNews;
 window.resetNewsFiltersV2 = function() {
   _newsCatFilter="all";
   _newsLang=readNewsLanguageV2();
-  _newsSelectedKey="";
   _newsDateFrom="";
   _newsDateTo="";
   _newsDisplayLimit=31;
@@ -1791,24 +1790,6 @@ window.resetNewsFiltersV2 = function() {
     loadNews(false);
   }
 };
-
-function focusNewsReaderV2() {
-  requestAnimationFrame(() => {
-    const side = document.getElementById("newsReaderSide");
-    if (!side) return;
-    if (typeof side.scrollTo === "function") side.scrollTo({ top: 0, behavior: "smooth" });
-    // Sur une fenêtre étroite, le lecteur peut se retrouver sous la grille :
-    // le bouton « Lire » doit donc produire une action visible, pas seulement
-    // remplacer silencieusement son contenu.
-    side.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
-    const card = side.querySelector(".news-preview-card");
-    card?.classList.remove("reader-focus-pulse");
-    // Forcer un reflow pour rejouer l'animation même si on reclique sur le même article.
-    void card?.offsetWidth;
-    card?.classList.add("reader-focus-pulse");
-    setTimeout(() => card?.classList.remove("reader-focus-pulse"), 900);
-  });
-}
 
 function renderNewsV2() {
   const container=document.getElementById("newsV2Container");
@@ -1829,14 +1810,13 @@ function renderNewsV2() {
     return;
   }
 
-  const selectedIndex = selectedNewsIndexV2(items);
-  const selected = items[selectedIndex] || items[0];
   const heroIndex = Math.max(0, items.findIndex(n => newsDisplayImageV2(n)));
   const hero = items[heroIndex] || items[0];
   const heroCat = hero.category || "divers";
   const heroColor = NEWS_V2_COLORS[heroCat] || NEWS_V2_COLORS.divers;
   const heroDate = newsDateLabelV2(hero);
-  const heroIsSelected = newsKeyV2(hero, heroIndex) === newsKeyV2(selected, selectedIndex);
+  const readerItems=[hero,...items.filter((_,index)=>index!==heroIndex)];
+  const readLabel=newsReaderLabelsV220()[0];
   const visibleGridCount = Math.max(0, _newsDisplayLimit - 1);
   const hasMoreLocal = items.length > _newsDisplayLimit;
   const hasMoreServer = Boolean(_newsMeta.truncated);
@@ -1848,76 +1828,51 @@ function renderNewsV2() {
 
   container.innerHTML=`
     ${dateLabel}
-    <div class="news-reader-layout">
+    <div class="news-browse-layout">
       <div class="news-reader-main">
-        <article class="news-hero ${selectedIndex === heroIndex ? "active" : ""}">
-          ${newsDisplayImageV2(hero)?`<button type="button" class="news-hero-img" data-news-index="${heroIndex}" title="Afficher à droite"><img src="${safeUrlV2(newsDisplayImageV2(hero))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-image-fallback="true"></button>`:`<div class="news-hero-img news-image-resolving" aria-label="Recherche de la vignette"><span data-no-i18n>${escapeHtmlV2(window.ALM_DESIGN?.t("newsNoImage")||"Image unavailable")}</span></div>`}
+        <article class="news-hero" data-news-index="${heroIndex}" data-news-key="${escapeHtmlV2(newsKeyV2(hero,heroIndex))}">
+          ${newsDisplayImageV2(hero)?`<div class="news-hero-img"><img src="${safeUrlV2(newsDisplayImageV2(hero))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-image-fallback="true"></div>`:`<div class="news-hero-img news-image-resolving" aria-label="Recherche de la vignette"><span data-no-i18n>${escapeHtmlV2(window.ALM_DESIGN?.t("newsNoImage")||"Image unavailable")}</span></div>`}
           <div class="news-hero-body">
             <div class="news-hero-top">
               <span class="news-card-v3-cat" style="background:${heroColor}22;color:${heroColor};border:1px solid ${heroColor}44">${NEWS_V2_LABELS[heroCat]||"📰 Actu"}</span>
               <span class="news-flag" title="${escapeHtmlV2(newsLanguageMetaV2(hero.lang).label)}">${newsLanguageMetaV2(hero.lang).flag}</span>
               <span class="news-date-sm">${escapeHtmlV2(hero.source||"")}${heroDate ? " · " + escapeHtmlV2(heroDate) : ""}</span>
             </div>
-            <h2 class="news-hero-title"><button type="button" data-news-index="${heroIndex}">${escapeHtmlV2(hero.title||"")}</button></h2>
+            <h2 class="news-hero-title" data-no-i18n>${escapeHtmlV2(hero.title||"")}</h2>
             <p class="news-hero-summary">${escapeHtmlV2(newsTruncateV2(hero.summary||"", 320))}</p>
             <div class="news-hero-actions">
-              ${heroIsSelected
-                ? `<button type="button" class="news-hero-read is-current" disabled aria-disabled="true">✓ Article affiché à droite</button>`
-                : `<button type="button" class="news-hero-read" data-news-read-index="${heroIndex}">Lire dans le panneau</button>`}
-              <button type="button" class="news-hero-read secondary" data-news-modal-index="${heroIndex}">Agrandir</button>
+              <button type="button" class="news-hero-read" data-news-read-index="${heroIndex}" data-no-i18n aria-label="${escapeHtmlV2(readLabel+": "+(hero.title||""))}">${escapeHtmlV2(readLabel)}</button>
             </div>
           </div>
         </article>
         <div class="news-grid-v3">
           ${items.map((n,i)=>({n,i})).filter(x=>x.i!==heroIndex).slice(0,visibleGridCount).map(({n,i})=>{
             const c=n.category||"divers",col=NEWS_V2_COLORS[c]||NEWS_V2_COLORS.divers,d=newsDateLabelV2(n,{day:"2-digit",month:"short",year:"numeric"});
-            return`<article class="news-tile ${i===selectedIndex?"active":""}">
-              ${newsDisplayImageV2(n)?`<button type="button" class="news-tile-img" data-news-index="${i}" title="Afficher à droite"><img src="${safeUrlV2(newsDisplayImageV2(n))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-image-fallback="true"></button>`:`<div class="news-tile-img news-image-resolving" aria-label="Recherche de la vignette"><span data-no-i18n>${escapeHtmlV2(window.ALM_DESIGN?.t("newsNoImage")||"Image unavailable")}</span></div>`}
+            return`<article class="news-tile" data-news-index="${i}" data-news-key="${escapeHtmlV2(newsKeyV2(n,i))}">
+              ${newsDisplayImageV2(n)?`<div class="news-tile-img"><img src="${safeUrlV2(newsDisplayImageV2(n))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-image-fallback="true"></div>`:`<div class="news-tile-img news-image-resolving" aria-label="Recherche de la vignette"><span data-no-i18n>${escapeHtmlV2(window.ALM_DESIGN?.t("newsNoImage")||"Image unavailable")}</span></div>`}
               <div class="news-tile-body">
                 <div class="news-tile-top">
                   <span class="news-tile-cat" style="color:${col}">${NEWS_V2_LABELS[c]||"📰 Actu"}</span>
                   <span class="news-flag-sm">${newsLanguageMetaV2(n.lang).flag}</span>
                   <span class="news-date-sm">${escapeHtmlV2(d)}</span>
                 </div>
-                <h3 class="news-tile-title"><button type="button" data-news-index="${i}">${escapeHtmlV2(n.title||"")}</button></h3>
+                <h3 class="news-tile-title" data-no-i18n>${escapeHtmlV2(n.title||"")}</h3>
                 <p class="news-tile-sum">${escapeHtmlV2(newsTruncateV2(n.summary||"",120))}</p>
-                <div class="news-tile-foot"><span class="news-src-sm">${escapeHtmlV2(n.source||"")}</span><button type="button" class="news-read-sm" data-news-read-index="${i}">Lire</button></div>
+                <div class="news-tile-foot"><span class="news-src-sm">${escapeHtmlV2(n.source||"")}</span><button type="button" class="news-read-sm" data-news-read-index="${i}" data-no-i18n aria-label="${escapeHtmlV2(readLabel+": "+(n.title||""))}">${escapeHtmlV2(readLabel)}</button></div>
               </div>
             </article>`;
           }).join("")}
         </div>
         ${(hasMoreLocal || hasMoreServer) ? `<div class="news-load-more-wrap"><button type="button" id="newsLoadMoreBtn" class="news-load-more">${hasMoreLocal ? `Afficher 30 actualités de plus (${Math.min(items.length, _newsDisplayLimit)} sur ${Math.max(items.length, totalMatching)})` : `Charger la suite de l’historique (${items.length} sur ${totalMatching})`}</button></div>` : ""}
       </div>
-      <aside class="news-reader-side" id="newsReaderSide">${renderNewsSideV2(selected, selectedIndex)}</aside>
     </div>`;
 
-  container.querySelectorAll("[data-news-read-index]").forEach(btn => {
-    btn.addEventListener("click", event => {
-      event.preventDefault();
-      const index = Number(btn.dataset.newsReadIndex);
-      const item = items[index];
-      if (!item) return;
-      _newsSelectedKey = newsKeyV2(item, index);
-      renderNewsV2();
-      focusNewsReaderV2();
-    });
-  });
-  container.querySelectorAll("[data-news-index]").forEach(btn=>{
-    btn.addEventListener("click", event=>{
-      event.preventDefault();
-      const index=Number(btn.dataset.newsIndex);
-      const item=items[index];
-      if(!item)return;
-      _newsSelectedKey=newsKeyV2(item,index);
-      renderNewsV2();
-      document.getElementById("newsReaderSide")?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
-    });
-  });
-  container.querySelectorAll("[data-news-modal-index]").forEach(btn=>{
-    btn.addEventListener("click", event=>{
-      event.preventDefault();
-      const item=items[Number(btn.dataset.newsModalIndex)];
-      openNewsArticleModalV2(item);
+  // One accessible button per card; the entire card is a pointer target.
+  container.querySelectorAll("article[data-news-index]").forEach(card=>{
+    card.addEventListener("click",event=>{
+      if(event.defaultPrevented||event.button!==0)return;
+      const item=items[Number(card.dataset.newsIndex)];if(!item)return;
+      event.preventDefault();openNewsArticleModalV2(item,readerItems,card.querySelector("[data-news-read-index]"));
     });
   });
   document.getElementById("newsLoadMoreBtn")?.addEventListener("click",()=>{
@@ -1928,7 +1883,6 @@ function renderNewsV2() {
       loadMoreNewsFromServerV2();
     }
   });
-  loadNewsArticleTextV2(selected, selectedIndex);
   hydrateVisibleNewsImagesV2(items.slice(0, Math.max(_newsDisplayLimit, 24)));
 }
 
@@ -4472,7 +4426,6 @@ document.addEventListener("DOMContentLoaded",()=>{
       const preset=document.getElementById("newsRangePreset");
       if(preset) preset.value=(_newsDateFrom||_newsDateTo)?"custom":"all";
       if (!validateNewsDateRangeV2()) return;
-      _newsSelectedKey="";
       if (Array.isArray(_newsCache)) { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
       else loadNews(false);
     });
@@ -4483,14 +4436,12 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(from) from.value=""; if(to) to.value="";
     const preset=document.getElementById("newsRangePreset");
     if(preset) preset.value="all";
-    _newsSelectedKey="";
     if (Array.isArray(_newsCache)) { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
     else loadNews(false);
   });
   document.getElementById("newsRangePreset")?.addEventListener("change",event=>{
     setNewsQuickRangeV2(event.target.value);
     if (!validateNewsDateRangeV2()) return;
-    _newsSelectedKey="";
     if (Array.isArray(_newsCache)) { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
     else loadNews(false);
   });
@@ -4505,7 +4456,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     setTimeout(()=>resetTopLevelScrollV2("recoPage"),80);
   });
   document.getElementById("recoRefreshBtn")?.addEventListener("click", () => initRecommendations(true));
-  document.getElementById("newsV2RefreshBtn")?.addEventListener("click",()=>{ _newsCache=null; _newsSelectedKey=""; _newsImageAttempted.clear(); loadNews(true); });
+  document.getElementById("newsV2RefreshBtn")?.addEventListener("click",()=>{ _newsCache=null; _newsImageAttempted.clear(); loadNews(true); });
   document.getElementById("newsHistoryRetention")?.addEventListener("change",event=>updateNewsRetentionV2(event.target.value));
 
   // Filtres catégorie news
@@ -4514,7 +4465,6 @@ document.addEventListener("DOMContentLoaded",()=>{
       document.querySelectorAll(".news-v2-filter").forEach(b=>b.classList.remove("active"));
       btn.classList.add("active");
       _newsCatFilter=btn.dataset.filter||"all";
-      _newsSelectedKey="";
       if (Array.isArray(_newsCache)) { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
       else loadNews(false);
     });
@@ -4527,7 +4477,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       _newsLang=normalizeNewsLanguageV2(language); writeNewsLanguageV2(_newsLang);
       document.querySelectorAll(".news-lang-btn").forEach(btn=>btn.classList.toggle("active",normalizeNewsLanguageV2(btn.dataset.lang||"all")===_newsLang));
       window.dispatchEvent(new CustomEvent("alm:news-language-changed",{detail:{language:_newsLang}}));
-      _newsSelectedKey=""; if(reload){if(Array.isArray(_newsCache)){renderNewsV2();syncNewsHistoryMetaV2(_newsMeta);}else loadNews(false);}
+      if(reload){if(Array.isArray(_newsCache)){renderNewsV2();syncNewsHistoryMetaV2(_newsMeta);}else loadNews(false);}
       return _newsLang;
     },
     supported:()=>[{code:"all",flag:"🌍",label:"Toutes"},...Object.entries(NEWS_LANG_META_V2).map(([code,meta])=>({code,...meta}))]
@@ -4540,7 +4490,6 @@ document.addEventListener("DOMContentLoaded",()=>{
       _newsLang=normalizeNewsLanguageV2(btn.dataset.lang||"all");
       writeNewsLanguageV2(_newsLang);
       window.dispatchEvent(new CustomEvent("alm:news-language-changed",{detail:{language:_newsLang}}));
-      _newsSelectedKey="";
       if (Array.isArray(_newsCache)) { renderNewsV2(); syncNewsHistoryMetaV2(_newsMeta); }
       else loadNews(false);
     });

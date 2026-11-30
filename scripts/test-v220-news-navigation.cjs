@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
+const ui=fs.readFileSync(path.join(__dirname,'../public/alm-v2.js'),'utf8');
+const dom=new JSDOM('<section id="newsV2Page"><button id="newsV2RefreshBtn">Refresh</button><div id="newsV2Container"></div></section>',{url:'http://127.0.0.1:3123/',runScripts:'outside-only',pretendToBeVisual:true});
+const w=dom.window,d=w.document,requests=[];
+w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
+let lang='fr';
+const item=(id,image='')=>({newsKey:id,title:'Title '+id,summary:'RSS '+id,articleUrl:'https://example.invalid/'+id,source:'Fixture',lang:'fr',imageUrl:image});
+const rows=[item('first'),item('hero','/assets/example.png'),item('last')];
+const wait=()=>new Promise(r=>setTimeout(r,0)),by=id=>d.getElementById(id);
+w._newsCache=rows;w._newsMeta={sourceStats:[]};w._newsLang='fr';w._newsCatFilter='all';w._newsDateFrom='2026-11-01';w._newsDateTo='2026-11-30';w._newsDisplayLimit=31;w._newsLastRenderedItems=[];w._newsImageAttempted=new Map();
+w.NEWS_V2_COLORS={divers:'#aabbee'};w.NEWS_V2_LABELS={divers:'News'};
+w.ALM_RETOUCHES={t:k=>k};w.ALM_DESIGN={t:k=>k};w.ALM_I18N={t:k=>k};
+w.interfaceNewsLanguageV2=()=>lang;w.filteredNewsV2=()=>rows.slice();w.newsKeyV2=a=>a.newsKey;w.newsDisplayImageV2=a=>a.imageUrl||'';w.newsArticleUrlV2=a=>a.articleUrl||'';w.newsDateLabelV2=()=>'30 nov.';w.newsLanguageMetaV2=()=>({flag:'FR',label:'Français'});w.newsTruncateV2=(s,n)=>s.slice(0,n);w.safeUrlV2=s=>s||'#';
+w.escapeHtmlV2=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+w.hydrateVisibleNewsImagesV2=()=>{};w.fetch=(url,{signal})=>new Promise(resolve=>requests.push({url,signal,resolve}));
+const a=ui.indexOf('let newsReaderStateV220=null;'),b=ui.indexOf('async function loadNews(force=false)',a),c=ui.indexOf('function renderNewsV2() {'),e=ui.indexOf('const RECO_HIDDEN_STORAGE_KEY',c);
+assert(a>=0&&b>a&&c>=0&&e>c);
+w.eval(ui.slice(a,b)+'\n'+ui.slice(c,e));
+const resolve=(request,data,ok=true)=>request.resolve({ok,json:async()=>data});
+(async()=>{try{
+ w.renderNewsV2();assert.equal(requests.length,0,'Grid must not fetch article text');assert(!d.querySelector('#newsReaderSide'));assert.equal(d.querySelectorAll('article[data-news-index]').length,3);
+ d.querySelector('.news-hero-title').click();await wait();assert(by('newsArticleModalV2').open);assert.equal(by('newsReaderCounter').textContent,'1 / 3');assert(by('newsReaderPrevious').disabled);assert.equal(requests.length,1);assert(by('newsReaderFullText').textContent.includes('RSS hero'));
+ by('newsReaderNext').click();await wait();assert(requests[0].signal.aborted);assert.equal(by('newsReaderModalTitle').textContent,'Title first');assert.equal(requests.length,2);
+ resolve(requests[0],{text:'Wrong delayed article'});await wait();assert(!by('newsReaderFullText').textContent.includes('Wrong'));
+ resolve(requests[1],{text:'Retrieved text for first item'});await wait();assert.equal(by('newsReaderFullText').textContent,'Retrieved text for first item');
+ by('newsArticleModalV2').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));await wait();assert(by('newsReaderNext').disabled);assert.equal(by('newsReaderCounter').textContent,'3 / 3');
+ resolve(requests[2],{code:'NEWS_ARTICLE_RESTRICTED'},false);await wait();assert(by('newsReaderFullText').textContent.includes('RSS last'));assert(by('newsReaderStatus').textContent.includes('RSS'));assert(by('newsReaderSourceLink').href.endsWith('/last'));
+ const old=d.querySelector('.news-hero [data-news-read-index]');w.renderNewsV2();assert(!old.isConnected);
+ by('newsArticleModalV2').dispatchEvent(new w.Event('cancel',{cancelable:true}));assert(!by('newsArticleModalV2').open);assert.equal(d.activeElement,d.querySelector('.news-hero [data-news-read-index]'));assert.equal(w._newsDateFrom,'2026-11-01');assert.equal(w._newsDisplayLimit,31);
+ d.querySelector('[data-news-key="first"] .news-tile-img').click();await wait();assert.equal(by('newsReaderModalTitle').textContent,'Title first');assert.equal(requests.length,3,'Cached article opens without another fetch');
+ by('newsArticleModalV2').querySelector('.news-reader-modal-close').click();
+ for(const locale of ['en','es','de','ja','pt-BR','zh-CN','fr']){lang=locale;w.renderNewsV2();assert(d.querySelector('.news-hero-read').textContent.trim());}
+ assert.equal(requests.length,3);console.log('OK news navigation: full grid, one click, lazy text, filtered display order, abort and stale response guard, RSS fallback, focus restoration, cache, seven languages.');
+ }finally{w.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

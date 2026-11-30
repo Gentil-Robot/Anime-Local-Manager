@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 11249,
-      "sha256": "a4f05ec02f9fadd494d62b824e91e2bcf5aad832b0f0e648e9b2ad6494095f1a"
+      "bytes": 11467,
+      "sha256": "969fb4e6f958548010ad63b235a36571c8b8b43473e8b50b2db36e10cd7dff0a"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -1682,8 +1682,8 @@
     },
     {
       "path": "public/alm-v2.js",
-      "bytes": 244650,
-      "sha256": "78be130e66790317721cf110997d89cc9944a364ec424cfd5eefb64c63d5c5fe"
+      "bytes": 245591,
+      "sha256": "7847b747d8ba36a415cdd2223692510c1bfccfb1d4f3877121ce1b4448ef545e"
     },
     {
       "path": "public/anime-association.js",
@@ -2587,8 +2587,8 @@
     },
     {
       "path": "public/scroll-progress.js",
-      "bytes": 12333,
-      "sha256": "4fc2cc32d8ed4a7bc26b03efd541ff82386ca59ae25f5cb7ff06c57794673a39"
+      "bytes": 12344,
+      "sha256": "b0b23c98a2111e0be5c12d62e286f51d519615a49a719c0e0aba37cf45bde434"
     },
     {
       "path": "public/season-filters.js",
@@ -2717,8 +2717,8 @@
     },
     {
       "path": "public/v220.css",
-      "bytes": 22685,
-      "sha256": "c1ebdbd2e85cb3963de21f5ecb6bb5c37454d9e4802eaf616d96d888d0cff9e7"
+      "bytes": 26405,
+      "sha256": "8e3c4f09e0457f8d5fb4e86759f0f3e25fa9b53b99c737c54c3963843c24f332"
     },
     {
       "path": "public/watch-status.js",
@@ -4201,9 +4201,14 @@
       "sha256": "5681c94a7222b3e5a72a9d74943c3c2d9c83b38ed4f6a8e506862254a9f7a3e1"
     },
     {
+      "path": "scripts/test-v220-news-navigation.cjs",
+      "bytes": 4866,
+      "sha256": "46bd149e0353bf54c6a71411042903e14fabd9e9bcb20b2d3d4f84a3303a5333"
+    },
+    {
       "path": "scripts/test-v220-news-reader.cjs",
-      "bytes": 4721,
-      "sha256": "681b5039303f8f4d34cc3d5e71c5d68348c972f168ffc42e867ba45f924fc86f"
+      "bytes": 4722,
+      "sha256": "480550c3c96b69e4746fcf12f458a9bf556fd914acf5c9c447578f5651c995f9"
     },
     {
       "path": "scripts/test-v220-offline-media.cjs",
@@ -4312,8 +4317,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 7687,
-      "sha256": "9e3afafe5c613d4c85e99bfeebe49ed99fbc6ea50796b276afa1756373b916c8"
+      "bytes": 7732,
+      "sha256": "8eb1c5485d162344092ffe19b6eed36c213828ccc7c3ed9b26075aaff3dafc77"
     },
     {
       "path": "scripts/verify-native.cjs",
@@ -4322,8 +4327,8 @@
     },
     {
       "path": "scripts/verify-project.js",
-      "bytes": 11521,
-      "sha256": "690df2876a13c007640e5f4913a8133c572b5ef60c7e6174192da1204eb707de"
+      "bytes": 11627,
+      "sha256": "edbc6921ead34cf31ac679a98b1bd9a9ee652b396b32a272a81f0c2c7254a11d"
     },
     {
       "path": "SECURITY.md",
