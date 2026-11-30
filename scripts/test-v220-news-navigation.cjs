@@ -35,5 +35,9 @@ const resolve=(request,data,ok=true)=>request.resolve({ok,json:async()=>data});
  d.querySelector('[data-news-key="first"] [data-news-read-index]').click();assert(by('newsArticleModalV2').open);assert.equal(by('newsReaderModalTitle').textContent,'Title first');
  by('newsArticleModalV2').querySelector('.news-reader-modal-close').click();
  for(const locale of ['en','es','de','ja','pt-BR','zh-CN','fr']){lang=locale;w.renderNewsV2();assert(d.querySelector('.news-hero-read').textContent.trim());}
- assert.equal(requests.length,3);console.log('OK news navigation: full grid, one click, lazy text, filtered display order, abort and stale response guard, RSS fallback, focus restoration, cache, seven languages.');
+ assert.equal(requests.length,3);
+ w.filteredNewsV2=()=>[];w._newsMeta.truncated=true;let more=0;w.loadMoreNewsFromServerV2=()=>{more++;};w.renderNewsV2();
+ assert(by('newsLoadMoreBtn'),'Empty local filters must not hide unloaded history');by('newsLoadMoreBtn').click();assert.equal(more,1);
+ w._newsMeta.truncated=false;w.renderNewsV2();assert(!by('newsLoadMoreBtn'),'Complete empty history has no further page');assert(d.querySelector('[data-news-action="refresh"]'));
+ console.log('OK news navigation: full grid, one click, lazy text, filtered display order, abort and stale response guard, RSS fallback, focus restoration, cache, seven languages and empty partial history.');
  }finally{w.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

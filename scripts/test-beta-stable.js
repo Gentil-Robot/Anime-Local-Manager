@@ -1144,12 +1144,21 @@ check("Beta 9 : Contrôle anime filtre les TV certaines sans rechargement bloqua
   assert(!actionBody.includes("await window.reloadAnimeLibrary()"));
 });
 
-check("Beta 10 : périodes Actualités filtrées localement et CTA héros cohérent", () => {
+check("Actualités : langue côté SQLite, périodes et catégories locales, CTA héros cohérent", () => {
   const queryFn = almV2Js.match(/function buildNewsQueryParamsV2\([\s\S]*?\n}/)?.[0] || "";
-  assert(queryFn.includes('params.set("limit"'));
-  for (const serverFilter of ['params.set("lang"', 'params.set("category"', 'params.set("from"', 'params.set("to"']) {
-    assert(!queryFn.includes(serverFilter), `filtre serveur encore présent: ${serverFilter}`);
+  assert(queryFn, "Fonction de requête absente");
+  const context = vm.createContext({ URLSearchParams, _newsLang: "all" });
+  vm.runInContext(queryFn, context);
+  // A capped global sample can omit an entire language. Only language is scoped on the server.
+  for (const lang of ["all","fr","en","es","de","ja","pt-BR","zh-CN"]) {
+    context._newsLang = lang;
+    const params = context.buildNewsQueryParamsV2(false, 1000, 1000);
+    assert.strictEqual(params.get("lang"), lang === "all" ? null : lang);
+    assert.strictEqual(params.get("limit"), "1000");
+    assert.strictEqual(params.get("offset"), "1000");
+    for (const filter of ["category","from","to"]) assert(!params.has(filter), `filtre serveur inattendu: ${filter}`);
   }
+  assert(almV2Js.includes("scope === _newsLang && !controller.signal.aborted"));
   assert(almV2Js.includes("function setNewsQuickRangeV2"));
   assert(almV2Js.includes("filteredNewsV2().length"));
   // V2.2.0 deliberately removes the side reader and opens the actual article.

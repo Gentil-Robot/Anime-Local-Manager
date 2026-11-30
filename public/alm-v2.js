@@ -1176,6 +1176,7 @@ let _newsDisplayLimit = 31;
 let _newsLoadController = null;
 let _newsRequestSerial = 0;
 let _newsQueryScope = "";
+let _newsMoreFlight = null;
 const _newsImageAttempted = new Map();
 let _newsImageHydrationRunning = false;
 let _newsImageHydrationQueued=null;
@@ -1696,21 +1697,28 @@ async function loadNews(force=false) {
 async function loadMoreNewsFromServerV2() {
   if (!_newsMeta.truncated || !Array.isArray(_newsCache) || _newsQueryScope !== _newsLang) return;
   const serial = _newsRequestSerial, scope = _newsLang, cache = _newsCache;
+  if (_newsMoreFlight?.serial === serial && _newsMoreFlight.cache === cache) return;
+  const flight = _newsMoreFlight = { serial, cache };
   const button = document.getElementById("newsLoadMoreBtn");
   if (button) {
     button.disabled = true;
     button.textContent = "Chargement de la suite de l’historique…";
   }
   try {
-    const offset = _newsCache.length;
+    // Use the consumed server rows, not the deduplicated local length.
+    const lastOffset = Number(_newsMeta.offset), lastCount = Number(_newsMeta.count);
+    const offset = Number.isSafeInteger(lastOffset) && lastOffset >= 0 && Number.isSafeInteger(lastCount) && lastCount > 0
+      ? lastOffset + lastCount : _newsCache.length;
     const params = buildNewsQueryParamsV2(false, offset, 1000);
     params.set("quick", "1");
     const response = await fetch(`/api/v2/news?${params.toString()}`);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Suite de l’historique indisponible");
     if (serial !== _newsRequestSerial || scope !== _newsLang || cache !== _newsCache) return;
+    if (!response.ok) throw new Error(data.error || "Suite de l’historique indisponible");
+    const page = Array.isArray(data.items) ? data.items : [];
+    if (!page.length && data.truncated) throw new Error("Page d’historique incomplète");
     const existing = new Set(_newsCache.map((item, index) => newsKeyV2(item, index)));
-    const additions = (Array.isArray(data.items) ? data.items : []).filter((item, index) => {
+    const additions = page.filter((item, index) => {
       const key = newsKeyV2(item, offset + index);
       if (existing.has(key)) return false;
       existing.add(key);
@@ -1718,14 +1726,18 @@ async function loadMoreNewsFromServerV2() {
     });
     _newsCache.push(...additions);
     _newsDisplayLimit += 30;
-    syncNewsHistoryMetaV2(data);
+    syncNewsHistoryMetaV2({ ...data, offset, count: page.length });
     renderNewsV2();
   } catch (error) {
+    if (serial !== _newsRequestSerial || scope !== _newsLang || cache !== _newsCache) return;
     window.notifyApp?.(`Historique : ${error.message || "chargement impossible"}`, "error");
-    if (button) {
-      button.disabled = false;
-      button.textContent = "Réessayer de charger la suite";
+    const retry = document.getElementById("newsLoadMoreBtn");
+    if (retry) {
+      retry.disabled = false;
+      retry.textContent = "Réessayer de charger la suite";
     }
+  } finally {
+    if (_newsMoreFlight === flight) _newsMoreFlight = null;
   }
 }
 
@@ -1805,7 +1817,9 @@ function renderNewsV2() {
   if(!items.length){
     const period = (_newsDateFrom || _newsDateTo) ? " pour cette période" : " avec ces filtres";
     const filtersActive = _newsCatFilter !== "all" || _newsLang !== "all" || Boolean(_newsDateFrom || _newsDateTo);
-    container.innerHTML=`<div class="news-empty"><p style="padding:40px;text-align:center;color:var(--muted)">Aucune actualité enregistrée${period}.<br><small>${filtersActive ? "Aucun article ne correspond aux filtres actuels." : "Les sources n’ont renvoyé aucune actualité pour le moment."}</small><br>${filtersActive ? `<button data-news-action="reset" style="margin-top:12px">Effacer les filtres</button>` : ""} <button data-news-action="refresh" class="primary" style="margin-top:12px">Actualiser les sources</button></p></div>`;
+    const partialHistory = Boolean(_newsMeta.truncated);
+    container.innerHTML=`<div class="news-empty"><p style="padding:40px;text-align:center;color:var(--muted)">${partialHistory ? "Aucune actualité correspondante dans les articles chargés." : "Aucune actualité enregistrée"+period+"."}<br><small>${partialHistory ? "L’historique n’est pas encore entièrement chargé." : filtersActive ? "Aucun article ne correspond aux filtres actuels." : "Les sources n’ont renvoyé aucune actualité pour le moment."}</small><br>${partialHistory ? `<button type="button" id="newsLoadMoreBtn" class="news-load-more" style="margin-top:12px">Charger la suite de l’historique</button>` : ""} ${filtersActive ? `<button data-news-action="reset" style="margin-top:12px">Effacer les filtres</button>` : ""} <button data-news-action="refresh" class="primary" style="margin-top:12px">Actualiser les sources</button></p></div>`;
+    document.getElementById("newsLoadMoreBtn")?.addEventListener("click",()=>void loadMoreNewsFromServerV2());
     return;
   }
 

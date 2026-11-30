@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 22488,
-      "sha256": "d35b70f28b9ee33ec43b2d15b61b0494309c6c9b7de1a9550f85db44d823128a"
+      "bytes": 22966,
+      "sha256": "be120825171917212d17ef3d96c85532d59fc1ba96dec29a623614228a4ad108"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1687,8 +1687,8 @@
     },
     {
       "path": "public/alm-v2.js",
-      "bytes": 245896,
-      "sha256": "4bc3e882f8f2ea81f57ae17bc18118c4669cb60cda4923679cb60244fe708a7c"
+      "bytes": 247227,
+      "sha256": "b441ffbc8225445960c2238ab59e481edd44bb3f5cb4dd27fee4da3d9148d90b"
     },
     {
       "path": "public/anime-association.js",
@@ -3082,8 +3082,8 @@
     },
     {
       "path": "scripts/test-beta-stable.js",
-      "bytes": 81453,
-      "sha256": "185708f5f1cb7baed57b6d98c24f7a2c840bfb453cbcd81b190be7681080bc3c"
+      "bytes": 82015,
+      "sha256": "ceb72cb2130a15feac50ad8ff5ece2d9c2dc069de56567ba50253f3eeeb1edeb"
     },
     {
       "path": "scripts/test-beta15-ui-logic.js",
@@ -4222,8 +4222,8 @@
     },
     {
       "path": "scripts/test-v220-news-navigation.cjs",
-      "bytes": 5370,
-      "sha256": "5a8063375945cb3c78cbc9f39f1d51189c081e07ed543553faf7903ecd1c3cfe"
+      "bytes": 5835,
+      "sha256": "dff9108e31739101034c06ddee6141e3401c9c16a12359c0b6a94e6c5542039a"
     },
     {
       "path": "scripts/test-v220-news-reader.cjs",
@@ -4232,8 +4232,8 @@
     },
     {
       "path": "scripts/test-v220-news-scope.cjs",
-      "bytes": 1224,
-      "sha256": "81ae76f10b65b938ae8371ac70f6366cb85aa6a74109465160d1967325b99d0f"
+      "bytes": 4105,
+      "sha256": "e2afa321659635f86c721cd9f279e826643a904723211aebee6412c763313788"
     },
     {
       "path": "scripts/test-v220-offline-media.cjs",
