@@ -281,3 +281,11 @@ button.lexicon-example{font:inherit;text-align:left;color:inherit;cursor:pointer
 .alm-source-toolbar,.alm-source-pager,.alm-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .alm-source-toolbar input{flex:1 1 220px;min-width:120px}.alm-source-toolbar select{max-width:100%}.alm-source-pager{justify-content:center}.alm-source-counts{font-size:.9rem;color:var(--muted)}
 .alm-bulk-toolbar label{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* Bulk media selection retains the individual row controls. */
+#v220MediaBulk[hidden]{display:none!important}
+#mediaImportPanel .alm-media-bulk-select{flex:none;width:19px;height:19px;margin:2px 6px 0 0;accent-color:var(--accent,#8b79c9)}
+#mediaImportPanel .alm-v220-media-head{align-items:flex-start}
+#mediaImportPanel .alm-media-unnumbered{white-space:normal;flex:0 1 auto}
+#mediaImportPanel .alm-media-unnumbered[aria-pressed="true"]{border-color:var(--accent,#8b79c9);background:rgba(133,102,199,.2)}
+#v220MediaBulkReport details{margin-top:8px;max-height:200px;overflow:auto;overflow-wrap:anywhere}

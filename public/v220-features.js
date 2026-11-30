@@ -25,6 +25,8 @@ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undef
 const normalize=s=>String(s||'').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const animeList=()=>Array.isArray(window._almAnimes)?window._almAnimes:[];
 let scan=null,visible=40,sequelBusy=false,mediaBusy=false;
+const bulkLabel=(key,fallback)=>window.ALM_DESIGN?.t?.(key)||fallback;
+const mediaSelected=new Set();
 const catalogMatches=new Map(),catalogFlights=new Map(),mediaDrafts=new Map(),sequelDrafts=new Map(),lookupTimers=new Set(),coverRetries=new WeakMap();
 let catalogEpoch=0,initialized=false;
 let maintenanceStamp=null,maintenanceBusy=false,sequelSaving=0;
@@ -264,23 +266,119 @@ async function choose(){
  try{
   const result=await window.animeManager.mediaSelectAndScan();
   if(result?.canceled){showStatus(scan?scan.files.length+' '+t('filesFound'):t('noScan'));return;}
-  scan=result;visible=40;resetCatalog();mediaDrafts.clear();const catalogOK=await catalogFor((scan.files||[]).slice(0,visible).map(f=>f.titleGuess));mediaBusy=false;renderMedia();if(catalogOK===false)window.notifyApp?.(mc(4),'error');await refreshSummaries();
+  scan=result;visible=40;resetCatalog();mediaDrafts.clear();mediaSelected.clear();if($('v220MediaBulkReport'))$('v220MediaBulkReport').textContent='';const catalogOK=await catalogFor((scan.files||[]).slice(0,visible).map(f=>f.titleGuess));mediaBusy=false;renderMedia();if(catalogOK===false)window.notifyApp?.(mc(4),'error');await refreshSummaries();
  }catch(error){showStatus(t('failed')+': '+(error?.message||'unknown'));}finally{mediaBusy=false;button.disabled=false;if(more)more.disabled=false;}
 }
+function makeMediaDraft(file,match,candidate){return {selected:match,term:'',season:String(file.seasonGuess||0),episode:file.episodeGuess?String(file.episodeGuess):'',end:file.episodeEndGuess>file.episodeGuess?String(file.episodeEndGuess):'',wholeWork:file.wholeWork===true,status:'Plan to Watch',candidate:candidate||null,safeMatch:false};}
+function mediaCorrection(draft,sourceScan){
+ if(!draft||!sourceScan||draft.season==='')return null;
+ const season=Number(draft.season),episode=draft.wholeWork?0:Number(draft.episode),episodeEnd=draft.wholeWork?0:(draft.end?Number(draft.end):0);
+ if(!Number.isSafeInteger(season)||season<0||season>99||!Number.isSafeInteger(episode)||episode<(draft.wholeWork?0:1)||episode>999||!Number.isSafeInteger(episodeEnd)||episodeEnd<0||episodeEnd>999||episodeEnd&&(episodeEnd<episode||episodeEnd-episode>6))return null;
+ return {season,episode,wholeWork:!!draft.wholeWork,scanId:sourceScan.scanId,...(episodeEnd?{episodeEnd}:draft.end!==undefined&&!draft.wholeWork?{episodeEnd:0}:{})};
+}
+function readyDraft(file,draft,sourceScan){return !file.linkedMalId&&Number.isSafeInteger(draft?.selected)&&draft.selected>0&&Number(draft.candidate?.malId)===draft.selected&&!!mediaCorrection(draft,sourceScan);}
+function lockMediaControls(){const states=[...$('mediaImportPanel').querySelectorAll('button,input,select')].map(n=>[n,n.disabled]);states.forEach(([n])=>n.disabled=true);return ()=>states.forEach(([n,disabled])=>{if(n.isConnected)n.disabled=disabled;});}
+function syncBulk(){
+ const bar=$('v220MediaBulk');if(!bar)return;bar.hidden=!scan?.files?.length;
+ const count=mediaSelected.size;
+ $('v220MediaSelection').textContent=count+' / '+(scan?.files?.length||0);
+ $('v220MediaSelectAll').disabled=mediaBusy||bar.hidden;$('v220MediaDeselectAll').disabled=mediaBusy||!count;
+ $('v220MediaApplyStatus').disabled=mediaBusy||!count;$('v220MediaAssociateAll').disabled=mediaBusy||!count;$('v220MediaBulkStatus').disabled=mediaBusy;
+}
+function bulkLabels(){
+ const ids={v220MediaSelectAll:['bulkSelectAll','Select all'],v220MediaDeselectAll:['bulkDeselectAll','Deselect all'],v220MediaBulkStatusLabel:['bulkStatus','New entry status'],v220MediaApplyStatus:['bulkApply','Apply to selected'],v220MediaAssociateAll:['bulkAssociate','Link selected']};
+ for(const [id,[key,fallback]] of Object.entries(ids))if($(id))$(id).textContent=bulkLabel(key,fallback);
+ const field=$('v220MediaBulkStatus'),statuses=window.ALM_WATCH_STATUS;if(field&&statuses){const old=statuses.normalize(field.value)||'Plan to Watch';field.innerHTML=statuses.options(old);field.value=old;}
+}
+async function selectAllMedia(){
+ if(mediaBusy||!scan)return;const sourceScan=scan,files=sourceScan.files||[];
+ mediaBusy=true;const restore=lockMediaControls();let processed=0;
+ try{
+  // Analyse every scanned file in bounded local batches. Never select ambiguous titles or missing numbers.
+  for(let offset=0;offset<files.length;offset+=40){
+   if(scan!==sourceScan)throw Error('ALM_MEDIA_INDEX_INVALID');
+   const batch=files.slice(offset,offset+40),pending=batch.filter(file=>!file.linkedMalId&&!mediaDrafts.has(file.index));
+   if(pending.length)await catalogFor(pending.map(file=>file.titleGuess));
+   const candidates=new Map(),index=mapTitles();
+   for(const file of batch){
+    let draft=mediaDrafts.get(file.index);
+    if(!draft&&!file.linkedMalId){
+     const rows=candidatesFor(file,candidates),proposal=window.ALM_V220_MEDIA_MATCH?.rank(file,rows),match=proposal?proposal.malId:bestMatch(file,index);
+     const candidate=rows.find(a=>Number(a.malId)===match);
+     draft=makeMediaDraft(file,match,candidate);draft.safeMatch=!!match;
+     if(candidate)mediaDrafts.set(file.index,draft);
+    }
+    if(readyDraft(file,draft,sourceScan)&&(draft.safeMatch||mediaSelected.has(file.index)))mediaSelected.add(file.index);
+    processed++;
+   }
+   $('v220MediaBulkReport').textContent=processed+' / '+files.length;syncBulk();
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }catch(error){window.notifyApp?.(String(error.message||error),'error');}
+ finally{mediaBusy=false;restore();renderMedia();$('v220MediaBulkReport').textContent=bulkLabel('bulkReviewNotice','Only safe matches selected; review other matches.')+' '+mediaSelected.size+' / '+files.length;}
+}
+async function associateDraft(file,draft,sourceScan,known,created){
+ if(scan!==sourceScan||!readyDraft(file,draft,sourceScan))throw Error('ALM_MEDIA_INDEX_INVALID');
+ const chosenId=draft.selected,correction=mediaCorrection(draft,sourceScan),chosenStatus=window.ALM_WATCH_STATUS?.normalize(draft.status)||'Plan to Watch';
+ if(!known.has(chosenId)){
+  const candidate=draft.candidate,total=Number(candidate.episodesTotal||candidate.episodes)||0;
+  const raw={title:candidate.title,malId:chosenId,status:chosenStatus,episodesSeen:chosenStatus==='Completed'?(total?String(total):''):'0',type:candidate.type||'TV',episodesTotal:total?String(total):'',poster:candidate.imageUrl||candidate.poster||'',autoInfo:false,catalogAdd:true};
+  const payload=await window.ALM_BETA38.preparePayload(raw,null);if(!payload)throw Error('ALM_MEDIA_ADD_CANCELLED');
+  if(scan!==sourceScan)throw Error('ALM_MEDIA_INDEX_INVALID');
+  const response=await fetch('/api/animes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const body=await response.json().catch(()=>({}));if(!response.ok||body.error)throw Error(body.error||'ALM_MEDIA_CATALOG_ADD_FAILED');
+  known.add(chosenId);created.add(chosenId);
+ }
+ if(scan!==sourceScan)throw Error('ALM_MEDIA_INDEX_INVALID');
+ const association=await window.animeManager.mediaAssociate(file.index,chosenId,correction);if(!association?.key)throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
+ file.linkedKey=association.key;file.linkedMalId=chosenId;file.seasonGuess=correction.season;file.episodeGuess=correction.episode;file.episodeEndGuess=association.episodeEndGuess||0;file.wholeWork=correction.wholeWork;
+ mediaDrafts.delete(file.index);mediaSelected.delete(file.index);
+}
+async function finishMediaChange(changed,created){
+ if(created.size)try{await window.reloadAnimeLibrary?.();}catch(error){window.notifyApp?.(String(error.message||error),'error');}
+ if(changed){diskChecks.clear();await refreshSummaries();window.dispatchEvent(new Event('alm:source-links-changed'));}
+}
+async function associateAllMedia(){
+ if(mediaBusy||!scan||!mediaSelected.size)return;
+ const sourceScan=scan,selected=sourceScan.files.filter(file=>mediaSelected.has(file.index)).map(file=>({file,draft:mediaDrafts.get(file.index)})).filter(({file,draft})=>readyDraft(file,draft,sourceScan));
+ if(!selected.length)return;
+ mediaBusy=true;const restore=lockMediaControls(),created=new Set(),known=new Set(animeList().map(a=>Number(a.malId))),failed=[];let linked=0;
+ const status=window.ALM_WATCH_STATUS;
+ try{
+  // A single confirmation is explicit. Existing entries are never overwritten.
+  const unique=new Map();for(const {draft} of selected)if(!known.has(draft.selected)&&!unique.has(draft.selected))unique.set(draft.selected,draft);
+  // If two files of the same new anime have conflicting statuses, require a common status first.
+  if(selected.some(({draft})=>unique.has(draft.selected)&&unique.get(draft.selected).status!==draft.status)){window.notifyApp?.(bulkLabel('bulkStatus','New entry status')+' · '+bulkLabel('bulkApply','Apply to selected'),'error');return;}
+  const summary=selected.slice(0,12).map(({file,draft})=>file.filename+' → '+draft.candidate.title+' · '+(known.has(draft.selected)?mi(1):status?.label(draft.status)||draft.status)).join('\n');
+  if(!await confirmApp(selected.length+' '+t('filesFound')+' · '+unique.size+' '+bulkLabel('bulkAdded','Library additions')+'\n'+summary+(selected.length>12?'\n… +'+(selected.length-12):''),bulkLabel('bulkAssociate','Link selected'),bulkLabel('bulkConfirm','Confirm associations')))return;
+  for(const {file,draft} of selected){
+   if(scan!==sourceScan)break;
+   try{await associateDraft(file,draft,sourceScan,known,created);linked++;}catch(error){failed.push({file:file.filename,error:String(error.message||error)});}
+   $('v220MediaBulkReport').textContent=(linked+failed.length)+' / '+selected.length;
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }finally{
+  await finishMediaChange(linked>0,created);mediaBusy=false;restore();renderMedia();
+  const report=$('v220MediaBulkReport');if(linked||failed.length){report.replaceChildren(document.createTextNode(bulkLabel('bulkLinked','Files linked')+': '+linked+' · '+bulkLabel('bulkAdded','Library additions')+': '+created.size+' · '+bulkLabel('bulkFailed','Failures')+': '+failed.length));
+   if(failed.length){const details=el('details'),summary=el('summary',bulkLabel('bulkFailureDetails','Failure details'));details.append(summary);for(const row of failed)details.append(el('p',row.file+' — '+row.error));report.append(details);}
+  }
+ }
+}
 function renderMedia(){
- const host=$('v220MediaRows');if(!host)return;for(const timer of lookupTimers)clearTimeout(timer);lookupTimers.clear();host.replaceChildren();
+ const host=$('v220MediaRows');if(!host||mediaBusy)return;for(const timer of lookupTimers)clearTimeout(timer);lookupTimers.clear();host.replaceChildren();
  $('v220MediaChoose').textContent=t('choose');
  const loadAll=$('v220MediaLoadCovers');if(loadAll){loadAll.hidden=!scan?.files?.length;loadAll.textContent=coverAllCopy[lang()]||coverAllCopy.en;}
- if(!scan){showStatus(t('noScan'));return;}
+ if(!scan){syncBulk();showStatus(t('noScan'));return;}
  const root=$('v220MediaRoot');root.textContent=scan.root||'';
  const files=scan.files||[];showStatus(files.length+' '+t('filesFound')+(scan.summary?.truncated?' · '+t('truncated'):''));
- if(!files.length){host.append(el('p',t('empty')));return;}
+ if(!files.length){syncBulk();host.append(el('p',t('empty')));return;}
  const idx=mapTitles(),candidateCache=new Map(),fragment=document.createDocumentFragment();
  for(const file of files.slice(0,visible)){
   const card=el('article',null,'alm-v220-media-card'),head=el('div',null,'alm-v220-media-head'),body=el('div',null,'alm-v220-media-body'),art=el('div',null,'alm-v220-media-art');
   const title=el('strong',file.filename),meta=el('small',String(file.relativePath||'')+' · '+Math.max(0,Math.round((Number(file.sizeBytes)||0)/1048576))+' MB');
   const left=el('div');left.append(title,meta);head.append(left);
-  const available=candidatesFor(file,candidateCache);
+  const stored=mediaDrafts.get(file.index),baseAvailable=candidatesFor(file,candidateCache);
+  const available=stored?.candidate&&!baseAvailable.some(a=>Number(a.malId)===Number(stored.candidate.malId))?[...baseAvailable,stored.candidate]:baseAvailable;
   const proposal=window.ALM_V220_MEDIA_MATCH?.rank(file,available)||null;
   const match=proposal?proposal.malId:bestMatch(file,idx);
   const current=Number(file.linkedMalId)||0;
@@ -292,7 +390,8 @@ function renderMedia(){
    proposal?.candidates?.length?t('review')+': '+proposal.candidates.slice(0,3).map(a=>a.title).join(' / '):
    t('unknown'),'alm-v220-caption');
   const actions=el('div',null,'alm-v220-media-actions');
-  const draft=mediaDrafts.get(file.index)||{selected:match,term:'',season:String(file.seasonGuess||0),episode:file.episodeGuess?String(file.episodeGuess):'',wholeWork:file.wholeWork===true,status:'Plan to Watch'};
+  const draft=mediaDrafts.get(file.index)||makeMediaDraft(file,match,row);
+  draft.safeMatch=!!(proposal?.malId&&Number(proposal.malId)===Number(draft.selected)||!proposal&&match&&match===draft.selected);
   mediaDrafts.set(file.index,draft);
   let selected=current||draft.selected,displayedCandidates=available.filter(a=>Number(a.malId)===selected);
   const statuses=window.ALM_WATCH_STATUS;
@@ -307,7 +406,7 @@ function renderMedia(){
   function paintArt(candidates){
    displayedCandidates=candidates;
    const a=candidates.find(a=>Number(a.malId)===selected)||available.find(a=>Number(a.malId)===selected);
-   syncStatus();const key=a?JSON.stringify([selected,a.title,a.type,a.startDate,a.episodes,a.episodesTotal,mediaCoverSrc(a,true)]):'';
+   draft.candidate=a||null;syncStatus();const key=a?JSON.stringify([selected,a.title,a.type,a.startDate,a.episodes,a.episodesTotal,mediaCoverSrc(a,true)]):'';
    if(artKey===key)return;artKey=key;art.replaceChildren();preview.replaceChildren();
    const cover=el('button',null,'alm-v220-media-cover');cover.type='button';cover.disabled=!a;cover.setAttribute('aria-label',a?mi(2)+': '+a.title:mi(6));
    const placeholder=el('span',null,'alm-v220-brand-placeholder');cover.append(placeholder);
@@ -355,40 +454,32 @@ function renderMedia(){
   }else{paintArt(displayedCandidates);actions.append(preview);}
   const season=el('input');season.type='number';season.min='0';season.max='99';season.step='1';season.value=draft.season;season.setAttribute('aria-label',labels(1));
   const episode=el('input');episode.type='number';episode.min='1';episode.max='999';episode.step='1';episode.value=draft.episode;episode.setAttribute('aria-label',labels(2));
-  const whole=el('input');whole.type='checkbox';whole.checked=draft.wholeWork;episode.disabled=whole.checked;
-  if(!current){const sl=el('label',labels(1)),ep=el('label',labels(2)),wl=el('label',null,'alm-v220-whole-work');wl.append(whole,el('span',mc(0)));sl.append(season);ep.append(episode);actions.append(sl,ep,wl,statusLabel,statusInfo);}
-  whole.addEventListener('change',()=>{episode.disabled=whole.checked;draft.wholeWork=whole.checked;});
-  season.addEventListener('input',()=>draft.season=season.value);episode.addEventListener('input',()=>draft.episode=episode.value);
-  const validEpisode=()=> (whole.checked||Number.isSafeInteger(Number(episode.value))&&Number(episode.value)>0&&Number(episode.value)<=999)&&season.value!==''&&Number.isSafeInteger(Number(season.value))&&Number(season.value)>=0&&Number(season.value)<=99;
+  const end=el('input');end.type='number';end.min='1';end.max='999';end.step='1';end.value=draft.end||'';end.setAttribute('aria-label',bulkLabel('bulkLastEpisode','Last episode (optional)'));
+  const whole=el('input');whole.type='checkbox';whole.checked=draft.wholeWork;episode.disabled=end.disabled=whole.checked;
+  const selectRow=el('input');selectRow.type='checkbox';selectRow.className='alm-media-bulk-select';selectRow.dataset.index=String(file.index);selectRow.setAttribute('aria-label',bulkLabel('bulkSelectVideo','Select this video')+': '+file.filename);
+  if(!current){const sl=el('label',labels(1)),ep=el('label',labels(2)),last=el('label',bulkLabel('bulkLastEpisode','Last episode (optional)')),wl=el('label',null,'alm-v220-whole-work');wl.append(whole,el('span',mc(0)));sl.append(season);ep.append(episode);last.append(end);
+   const unnumbered=el('button',bulkLabel('bulkNoNumber','Unnumbered file'),'alm-media-unnumbered');unnumbered.type='button';unnumbered.setAttribute('aria-pressed',String(whole.checked));unnumbered.onclick=()=>{whole.checked=!whole.checked;whole.dispatchEvent(new Event('change',{bubbles:true}));};whole.addEventListener('change',()=>unnumbered.setAttribute('aria-pressed',String(whole.checked)));
+   head.prepend(selectRow);actions.append(sl,ep,last,wl,unnumbered,statusLabel,statusInfo);}
+  whole.addEventListener('change',()=>{episode.disabled=end.disabled=whole.checked;draft.wholeWork=whole.checked;});
+  season.addEventListener('input',()=>draft.season=season.value);episode.addEventListener('input',()=>{draft.episode=episode.value;if(end.value&&Number(end.value)<Number(episode.value)){end.value='';draft.end='';}});end.addEventListener('input',()=>draft.end=end.value);
+  const validEpisode=()=>!!mediaCorrection(draft,scan);
   const button=el('button',current?t('dissociate'):t('associate'),'alm-v220-action');
-  button.type='button';const syncButton=()=>{button.disabled=mediaBusy||!current&&(!selected||!validEpisode());button.title=button.disabled?mc(2):'';};syncButton();
+  button.type='button';const syncButton=()=>{button.disabled=mediaBusy||!current&&(!selected||!draft.candidate||!validEpisode());button.title=button.disabled?mc(2):'';selectRow.disabled=!!current||button.disabled;if(selectRow.disabled)mediaSelected.delete(file.index);selectRow.checked=mediaSelected.has(file.index);syncBulk();};syncButton();
+  selectRow.addEventListener('change',()=>{if(selectRow.checked&&!selectRow.disabled)mediaSelected.add(file.index);else mediaSelected.delete(file.index);syncBulk();});
   actions.addEventListener('change',syncButton);actions.addEventListener('input',syncButton);
   button.addEventListener('click',async()=>{
    if(mediaBusy||button.disabled)return;
-   const sourceScan=scan,chosenId=selected,chosenStatus=statuses?.normalize(statusSelect.value)||'Plan to Watch',chosenCorrection={season:Number(season.value),episode:whole.checked?0:Number(episode.value),wholeWork:whole.checked,scanId:sourceScan.scanId};
-   mediaBusy=true;button.disabled=true;const chooser=$('v220MediaChoose'),moreButton=$('v220MediaMore');chooser.disabled=true;moreButton.disabled=true;
-   let changed=false;
+   const sourceScan=scan,chosenId=selected,chosenStatus=statuses?.normalize(statusSelect.value)||'Plan to Watch';
+   mediaBusy=true;const restore=lockMediaControls();let changed=false,created=new Set();
    try{
-    if(current){const removed=await window.animeManager.mediaDissociate(file.index,sourceScan.scanId);if(removed===false)throw Error('ALM_MEDIA_INDEX_INVALID');file.linkedMalId=0;file.linkedKey='';mediaDrafts.delete(file.index);changed=true;}
+    if(current){if(!await confirmApp(file.filename,t('dissociate'),t('dissociate')))return;const removed=await window.animeManager.mediaDissociate(file.index,sourceScan.scanId);if(removed===false)throw Error('ALM_MEDIA_INDEX_INVALID');file.linkedMalId=0;file.linkedKey='';mediaDrafts.delete(file.index);mediaSelected.delete(file.index);changed=true;}
     else{
-      if(!Number.isSafeInteger(chosenId)||chosenId<1||!validEpisode())return;
-      if(!animeList().some(a=>Number(a.malId)===chosenId)){
-        const candidate=[...available,...[...catalogMatches.values()].flat()] .find(a=>Number(a.malId)===chosenId);
-        if(!candidate||!await confirmApp(candidate.title+' · '+(statuses?.label(chosenStatus)||chosenStatus),t('associate'),mi(5)))return;
-        const total=Number(candidate.episodesTotal||candidate.episodes)||0;
-        const raw={title:candidate.title,malId:chosenId,status:chosenStatus,episodesSeen:chosenStatus==='Completed'?(total?String(total):''):'0',type:candidate.type||'TV',episodesTotal:total?String(total):'',poster:candidate.imageUrl||candidate.poster||'',autoInfo:false,catalogAdd:true};
-        const payload=await window.ALM_BETA38.preparePayload(raw,null);if(!payload)return;
-        const created=await fetch('/api/animes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-        const body=await created.json().catch(()=>({}));if(!created.ok||body.error)throw Error(body.error||'ALM_MEDIA_CATALOG_ADD_FAILED');
-        await window.reloadAnimeLibrary?.();
-      }
-      const correction=chosenCorrection;
-      if(scan!==sourceScan)throw Error('ALM_MEDIA_INDEX_INVALID');
-      const association=await window.animeManager.mediaAssociate(file.index,chosenId,correction);file.linkedKey=association?.key||'';file.linkedMalId=chosenId;file.seasonGuess=correction.season;file.episodeGuess=correction.episode;file.episodeEndGuess=association?.episodeEndGuess||0;file.wholeWork=correction.wholeWork;mediaDrafts.delete(file.index);changed=true;
+     const known=new Set(animeList().map(a=>Number(a.malId)));
+     if(!known.has(chosenId)&&!await confirmApp(draft.candidate.title+' · '+(statuses?.label(chosenStatus)||chosenStatus),t('associate'),mi(5)))return;
+     await associateDraft(file,{...draft,status:chosenStatus},sourceScan,known,created);changed=true;
     }
-    diskChecks.clear();await refreshSummaries();if(changed)window.dispatchEvent(new Event('alm:source-links-changed'));
    }catch(e){window.notifyApp?.(String(e.message||e),'error');}
-   finally{mediaBusy=false;chooser.disabled=false;moreButton.disabled=false;if(changed||!button.isConnected)renderMedia();else syncButton();}
+   finally{await finishMediaChange(changed,created);mediaBusy=false;restore();if(changed||created.size||!button.isConnected)renderMedia();else syncButton();}
   });
   actions.append(button);
   if(current&&(file.wholeWork||Number(file.episodeGuess)>0)&&window.animeManager?.mediaOpenEpisode){
@@ -401,7 +492,7 @@ function renderMedia(){
   }
   body.append(head,caption,actions);card.append(art,body);fragment.append(card);
  }
- host.append(fragment);window.ALM_SELECTS?.refresh?.();
+ host.append(fragment);syncBulk();window.ALM_SELECTS?.refresh?.();
  const more=$('v220MediaMore');more.hidden=files.length<=visible;
  more.textContent=t('next')+' ('+(files.length-visible)+' '+t('more')+')';
  $('v220MediaPrivacy').textContent=t('readOnly');
@@ -491,16 +582,20 @@ function translate(){
  for(const card of document.querySelectorAll('.alm-v220-sequel')){const select=card.querySelector('.alm-v220-sequel-status'),button=card.querySelector('.alm-v220-sequel-add');if(select&&button&&!button.disabled){window.ALM_WATCH_STATUS?.apply?.(select);button.textContent=window.ALM_ADD_LABEL?.(select.value)||window.ALM_WATCH_STATUS?.label(select.value)||t('sequelAdd');}}
  if($('v220GoWatching'))$('v220GoWatching').textContent=t('goWatching');
  if($('v220GoSeasons'))$('v220GoSeasons').textContent=t('goSeasons');
- connectivity();renderMedia();renderAssociationState();
+ bulkLabels();connectivity();renderMedia();renderAssociationState();
 }
 function init(){
  if(initialized)return;initialized=true;
  const observers=[];
  $('v220MediaTab')?.addEventListener('click',()=>{translate();void refreshSummaries();});
- $('v220MediaClose')?.addEventListener('click',()=>$('importDialog')?.close());
+ $('v220MediaClose')?.addEventListener('click',()=>{if(!mediaBusy)$('importDialog')?.close();});
  $('navCockpit')?.addEventListener('click',()=>{void loadSequels().then(refreshScheduledCaches);});
  const cockpit=$('cockpitPage');if(cockpit&&typeof MutationObserver==='function'){const observer=new MutationObserver(()=>{if(!cockpit.classList.contains('hidden'))void loadSequels();});observer.observe(cockpit,{attributes:true,attributeFilter:['class']});observers.push(observer);}
  $('v220MediaChoose')?.addEventListener('click',choose);
+ $('v220MediaSelectAll')?.addEventListener('click',()=>void selectAllMedia());
+ $('v220MediaDeselectAll')?.addEventListener('click',()=>{if(mediaBusy)return;mediaSelected.clear();for(const c of $('v220MediaRows').querySelectorAll('.alm-media-bulk-select'))c.checked=false;syncBulk();});
+ $('v220MediaApplyStatus')?.addEventListener('click',()=>{if(mediaBusy)return;const status=window.ALM_WATCH_STATUS?.normalize($('v220MediaBulkStatus').value),known=new Set(animeList().map(a=>Number(a.malId)));if(!status)return;for(const index of mediaSelected){const draft=mediaDrafts.get(index);if(draft&&!known.has(draft.selected))draft.status=status;}for(const row of $('v220MediaRows').querySelectorAll('.alm-v220-media-card')){const index=Number(row.querySelector('.alm-media-bulk-select')?.dataset.index),field=row.querySelector('.alm-v220-media-status');if(mediaSelected.has(index)&&field&&!field.disabled)field.value=status;}window.ALM_SELECTS?.refresh?.();});
+ $('v220MediaAssociateAll')?.addEventListener('click',()=>void associateAllMedia());
  $('v220MediaLoadCovers')?.addEventListener('click',()=>void retryMissingCovers());
  $('v220MediaMore')?.addEventListener('click',async()=>{if(mediaBusy||!scan)return;const sourceScan=scan,start=visible,chooser=$('v220MediaChoose'),more=$('v220MediaMore');mediaBusy=true;chooser.disabled=true;more.disabled=true;
   try{const ok=await catalogFor((scan.files||[]).slice(start,start+40).map(f=>f.titleGuess));if(scan===sourceScan){visible+=40;if(!ok)window.notifyApp?.(mc(4),'error');}}
@@ -521,7 +616,7 @@ function init(){
    for(const row of rows){
     const file=active.files[row.index];if(!file)continue;
     const changed=String(file.linkedKey||'')!==String(row.linkedKey||'')||Number(file.linkedMalId)!==Number(row.linkedMalId)||file.episodeGuess!==row.episodeGuess||file.seasonGuess!==row.seasonGuess||Number(file.episodeEndGuess||0)!==Number(row.episodeEndGuess||0)||file.wholeWork!==row.wholeWork;
-    if(changed){for(const key of ['linkedKey','linkedMalId','episodeGuess','seasonGuess','episodeEndGuess','wholeWork'])file[key]=row[key];mediaDrafts.delete(file.index);}
+    if(changed){for(const key of ['linkedKey','linkedMalId','episodeGuess','seasonGuess','episodeEndGuess','wholeWork'])file[key]=row[key];mediaDrafts.delete(file.index);mediaSelected.delete(file.index);}
    }
    renderMedia();
   }).catch(()=>{});

@@ -10,7 +10,7 @@ const d=w.document,$=id=>d.getElementById(id),flush=(ms=60)=>new Promise(resolve
 const adds=[],links=[];let requestCount=0,lookupResolve=null;
 w._almAnimes=records.slice(0,3).map((a,i)=>({...a,id:i+1,status:'Watching'}));
 let opened=null;w.ALM_CATALOG={openRecords(rows,index,source,context){opened={rows,index,context};}};
-w.ALM_DESIGN={language:()=> 'fr'};w.confirm=()=>true;w.notifyApp=()=>{};
+w.ALM_DESIGN={language:()=> 'fr'};w.confirm=()=>{throw Error('Native confirm forbidden');};w.showAppConfirm=async()=>true;w.notifyApp=()=>{};
 w.ALM_BETA38={preparePayload:async payload=>payload};
 w.ALM_ADD_LABEL=status=>'Ajouter · '+w.ALM_WATCH_STATUS.label(status);
 const statuses=['Watching','Completed','On-Hold','Dropped','Plan to Watch'];

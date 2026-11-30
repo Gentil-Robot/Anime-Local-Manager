@@ -469,8 +469,10 @@ async function startApplication() {
     const episode=corrected?Number(correction.episode):file.episodeGuess;
     const season=corrected?Number(correction.season):file.seasonGuess;
     if(corrected&&(!Number.isSafeInteger(episode)||episode<(wholeWork?0:1)||episode>999||wholeWork&&episode!==0||!Number.isSafeInteger(season)||season<0||season>99))throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
+    const episodeEnd=corrected&&correction.episodeEnd!==undefined?correction.episodeEnd:(!wholeWork&&episode===file.episodeGuess?file.episodeEndGuess||0:0);
+    if(!Number.isSafeInteger(episodeEnd)||episodeEnd<0||episodeEnd>999||wholeWork&&episodeEnd!==0||episodeEnd!==0&&(episodeEnd<episode||episodeEnd-episode>6))throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
     return mediaStore.record(mediaStoreFile,{root:currentIndex.root,relativePath:file.relativePath,
-      filename:file.filename,episodeGuess:episode,seasonGuess:season,episodeEndGuess:!wholeWork&&episode===file.episodeGuess?file.episodeEndGuess:0,wholeWork,malId});
+      filename:file.filename,episodeGuess:episode,seasonGuess:season,episodeEndGuess:episodeEnd,wholeWork,malId});
     }finally{mediaScanning=false;}
   });
   ipcMain.handle('media-dissociate',async(event,index,scanId)=>{
