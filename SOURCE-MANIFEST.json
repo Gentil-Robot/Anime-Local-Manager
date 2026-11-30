@@ -3082,8 +3082,8 @@
     },
     {
       "path": "scripts/test-beta15-ui-logic.js",
-      "bytes": 4034,
-      "sha256": "00bf84b3ebe7c522933ee5761070ba03fb282c2e102a1d59fbeb633735329fc5"
+      "bytes": 5334,
+      "sha256": "c69be1e63a189782894426b3d69690a98cd770e6f2256cf7095efa1980c328bd"
     },
     {
       "path": "scripts/test-beta16-ui-logic.js",
