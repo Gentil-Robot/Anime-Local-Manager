@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 28119,
-      "sha256": "c0414eb23abf1256519457b0e2707fcdcd4c215bbf2742371e93ee99ed786bcb"
+      "bytes": 29038,
+      "sha256": "f1b84d23dfe7a4487d809019c7ff75a05c624bd6857ae24f6e8623f60e6c9fad"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3052,8 +3052,8 @@
     },
     {
       "path": "scripts/smoke-windows.js",
-      "bytes": 8095,
-      "sha256": "33b7ea920b9a0b8ffce06385cb5487476a9f9db7d72091f910d24b9421461b04"
+      "bytes": 8210,
+      "sha256": "0ac3734148691a4e258949539880ec75503f7c1bd31fa4544bc6cd94f2e5bd77"
     },
     {
       "path": "scripts/sql-mfa-fixture.cjs",
@@ -4342,8 +4342,8 @@
     },
     {
       "path": "scripts/v220-smoke-preview.cjs",
-      "bytes": 1836,
-      "sha256": "c17ace99866ef1c49d5c828f89dcf7ac9492d58fb1589fc6f9145b0d61511e23"
+      "bytes": 7710,
+      "sha256": "0bec2cf7ad44dc5abb83aa4cc03c63d20f17667fda5f14aeba50a9b07f10c9b0"
     },
     {
       "path": "scripts/verification-plan.json",
