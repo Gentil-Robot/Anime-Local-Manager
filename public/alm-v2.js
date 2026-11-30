@@ -1497,32 +1497,28 @@ function newsArticleTextMarkupV2(text, limit = 3200, item = null) {
   const clean = cleanNewsArticleBodyV2(text, item, limit);
   if (!clean) return `<p>Aucun texte disponible.</p>`;
 
-  // Le fetch texte brut efface souvent la mise en page de l'éditeur. On
-  // reconstruit des paragraphes courts à partir des phrases sans modifier ni
-  // résumer leur contenu. Une ou deux phrases, ~340 caractères maximum par bloc.
-  const sentences = clean
-    .split(/(?<=[.!?…])\s+|(?<=[。！？])|\n+/u)
-    .map(value => value.trim())
-    .filter(Boolean)
-    .flatMap(value => {
-      if (value.length <= 460) return [value];
-      const chunks = value.match(/.{1,330}(?:\s+|$)/g);
-      return Array.isArray(chunks) && chunks.length ? chunks.map(chunk => chunk.trim()).filter(Boolean) : [value];
-    });
+  // Conserver les paragraphes de l'éditeur. Pour les blocs très longs, couper
+  // aux limites des phrases ou des mots sans abandonner un seul caractère.
+  const maxParagraph = 340;
   const paragraphs = [];
-  let current = [];
-  let currentLength = 0;
-  for (const sentence of sentences.length ? sentences : [clean]) {
-    const nextLength = currentLength + (current.length ? 1 : 0) + sentence.length;
-    if (current.length && (current.length >= 2 || nextLength > 340)) {
-      paragraphs.push(current.join(" "));
-      current = [];
-      currentLength = 0;
+  for (const block of clean.split(/\n+/u)) {
+    let rest = block.trim();
+    while (rest.length > maxParagraph) {
+      const prefix = rest.slice(0,maxParagraph+1);
+      const sentence = [...prefix.matchAll(/[.!?…](?=\s)|[。！？]/gu)].at(-1);
+      let cut = sentence ? sentence.index+sentence[0].length : prefix.lastIndexOf(" ");
+      if (cut <= 0) {
+        // A long unbroken token or URL is left intact, not discarded.
+        const space = rest.slice(maxParagraph).search(/\s/u);
+        if (space < 0) break;
+        cut = maxParagraph+space;
+      }
+      if (cut >= rest.length) break;
+      paragraphs.push(rest.slice(0,cut).trimEnd());
+      rest=rest.slice(cut).trimStart();
     }
-    current.push(sentence);
-    currentLength += sentence.length + 1;
+    if (rest) paragraphs.push(rest);
   }
-  if (current.length) paragraphs.push(current.join(" "));
 
   return paragraphs.map((part, index) => {
     const bullets = part.split(/\s+[•·]\s+/).map(value => value.trim()).filter(Boolean);

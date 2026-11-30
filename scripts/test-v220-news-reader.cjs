@@ -35,7 +35,12 @@ const reader=vm.runInNewContext(ui.slice(cleanStart,cleanEnd)+';({cleanNewsArtic
 assert.equal(reader.cleanNewsArticleBodyV2(first+'\n\n'+second),first+'\n\n'+second);
 assert.equal(reader.cleanNewsArticleBodyV2('Actualité\n\n'+first,{title:'Actualité'}),first);
 assert.equal(reader.cleanNewsArticleBodyV2('Une Actualité importante est annoncée.',{title:'Actualité'}),'Une Actualité importante est annoncée.');
-assert(reader.newsArticleTextMarkupV2(first+'\n\n'+second).includes(first));
+const twoParagraphs=reader.newsArticleTextMarkupV2(first+'\n\n'+second);
+assert.equal((twoParagraphs.match(/<p(?:\s|>)/g)||[]).length,2,'Explicit editorial paragraphs remain separate');
+const longToken='x'.repeat(600),longText=longToken+' fin de la phrase. '+second;
+const rendered=reader.newsArticleTextMarkupV2(longText,9000);
+assert(rendered.includes(longToken),'A long unbroken token is preserved');
+assert(rendered.includes('fin de la phrase.')&&rendered.includes(second));
 assert(reader.newsArticleTextMarkupV2('Un article <script> fictif.').includes('&lt;script&gt;'));
 assert(!ui.includes('Résumé RSS affiché. Texte complet non récupéré :'));
 console.log('OK news reader: editorial region, short and CJK articles, paragraph preservation, restricted/JS-only pages, bounded malformed input, RSS content, safe output and cache version.');

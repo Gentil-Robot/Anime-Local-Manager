@@ -9,7 +9,7 @@
 - Saisons : vérification explicite des associations ; Anime DNA : pipeline de jaquettes partagé. Mes souvenirs conserve son écran d'origine.
 - Mise à jour : progression native, résultat explicite et reprise du moteur ; MFA facultatif et contrôle des sessions.
 - Electron 45.5.0, Node.js 24.22.3 et Chromium 156.0.8078.109. Lockfile exact, audit production distinct, contrôles natifs séparés.
-- 190 suites prévues, Windows NSIS et Linux AppImage/DEB en aperçu isolé. Les builds doivent encore passer les contrôles sur le dernier commit et être validés en VM.
+- 191 suites prévues, Windows NSIS et Linux AppImage/DEB en aperçu isolé. Les builds doivent encore passer les contrôles sur le dernier commit et être validés en VM.
 
 [Recette complète VM](RECETTE-V220-VM-TEST.md).
 

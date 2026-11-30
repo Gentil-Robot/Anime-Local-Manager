@@ -2,6 +2,15 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{performance}=require('node:perf_hooks');
 const M=require('../public/v220-watch-model'),store=require('../lib/media-associations'),{createPreviewCoverGate}=require('../lib/media-cover-preview'),{createCoverCache,safeSource}=require('../lib/cover-cache');
 const {validIpcSender,localAuthority}=require('../lib/local-security');
+const main=fs.readFileSync(path.join(__dirname,'../main.js'),'utf8'),start=main.indexOf('  function scanLinkRows('),end=main.indexOf("  ipcMain.handle('media-summary'",start);
+assert(start>=0&&end>start);
+const scanned=Array.from({length:1000},(_,i)=>({relativePath:'episode-'+i+'.mkv',episodeGuess:i+1}));
+const linked={key:'episode-42.mkv',malId:5,episodeGuess:4,episodeEndGuess:6,seasonGuess:2};
+let hashes=0;
+const scanRows=new Function('mediaLinks','mediaStore',main.slice(start,end)+';return scanLinkRows;')(()=>[linked],{key:(_root,file)=>{hashes++;return file;},pathIdentity:(_root,file)=>file,indexPaths:()=>new Map()});
+const single=scanRows({root:'/fixture',files:scanned},42);
+assert.equal(hashes,1,'Dissociating a single file must not calculate hashes for the entire scan');
+assert.equal(single[0].index,42);assert.equal(single[0].episodeEndGuess,6);
 const records=Array.from({length:1000},(_,i)=>({id:i+1,status:'Watching',episodesSeen:1+i%20,episodesTotal:50,title:'Anime '+i,watchEvents:Array.from({length:100},(_,j)=>({date:new Date(1700000000000+j*86400000+i*60000).toISOString()}))}));
 let calls=0;const parse=Date.parse;Date.parse=(...args)=>{calls++;return parse(...args);};let rows,ms;
 try{const start=performance.now();rows=M.resumeRows(records);ms=performance.now()-start;}finally{Date.parse=parse;}

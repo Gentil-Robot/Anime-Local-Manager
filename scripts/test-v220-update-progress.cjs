@@ -28,6 +28,7 @@ assert(WINDOWS_SCRIPT.includes('ALM_UPDATE_INSTALLED_VERSION_MISMATCH'), 'Succes
 assert(WINDOWS_SCRIPT.includes('$j.showProgress -ne $false'), 'Native smoke must be able to opt out without showing GUI');
 assert(integrated.includes("showProgress:platform==='win32'"), 'Windows updater must opt into progress');
 assert(main.includes('language:readAppLanguage()'), 'Window language should match ALM');
+assert(main.includes("if(!updater.state().supported)throw Error('ALM_UPDATE_PACKAGE_MANAGER');return serverModule.prepareUpdateBackup()"),'Disabled updater cannot trigger a backup or install');
 assert(smoke.includes('showProgress:false')&&probe.includes('showProgress:false'), 'Non-interactive CI must not open a window');
 
 if(process.platform==='win32'){

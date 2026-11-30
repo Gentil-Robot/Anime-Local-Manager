@@ -328,7 +328,7 @@ async function startApplication() {
   ipcMain.handle('test-notification',async event=>{trusted(event);return serverModule.testNotification?serverModule.testNotification(showEpisodeNotification):showEpisodeNotification({title:'Anime Local Manager',episode:1,source:'ALM · Test'});});
   ipcMain.handle('update-state',event=>{trusted(event);return updater.state();});
   ipcMain.handle('update-download',event=>{trusted(event);return updater.download();});
-  ipcMain.handle('update-install',event=>{trusted(event);return serverModule.prepareUpdateBackup().then(()=>updater.install());});
+  ipcMain.handle('update-install',event=>{trusted(event);if(!updater.state().supported)throw Error('ALM_UPDATE_PACKAGE_MANAGER');return serverModule.prepareUpdateBackup().then(()=>updater.install());});
   ipcMain.handle('update-cancel',event=>{trusted(event);updater.cancel();return updater.state();});
   ipcMain.handle('clipboard-write', (event, value) => {
     trusted(event);
@@ -453,6 +453,8 @@ async function startApplication() {
     if(mediaScanning)throw Error('ALM_MEDIA_SCAN_BUSY');
     if(!currentIndex||correction?.scanId!==currentIndex.scanId||!Number.isSafeInteger(index)||index<0||index>=currentIndex.files.length)throw Error('ALM_MEDIA_INDEX_INVALID');
     const file=currentIndex.files[index];
+    mediaScanning=true;
+    try{
     const full=path.resolve(currentIndex.root,file.relativePath);
     const fstat=await require('node:fs/promises').lstat(full);
     if(!fstat.isFile()||fstat.isSymbolicLink())throw Error('ALM_MEDIA_FILE_CHANGED');
@@ -460,7 +462,7 @@ async function startApplication() {
     const rootStat=await fsp.lstat(currentIndex.root);
     if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('ALM_MEDIA_ROOT_INVALID');
     const actualRoot=await fsp.realpath(currentIndex.root),actual=await fsp.realpath(full);
-    if(mediaScanning||mediaIndex!==currentIndex)throw Error('ALM_MEDIA_INDEX_INVALID');
+    if(mediaIndex!==currentIndex)throw Error('ALM_MEDIA_INDEX_INVALID');
     if(!mediaStore.contained(actualRoot,actual))throw Error('ALM_MEDIA_OUTSIDE_ROOT');
     const corrected=correction&&typeof correction==='object';
     const wholeWork=corrected&&correction.wholeWork===true;
@@ -469,6 +471,7 @@ async function startApplication() {
     if(corrected&&(!Number.isSafeInteger(episode)||episode<(wholeWork?0:1)||episode>999||wholeWork&&episode!==0||!Number.isSafeInteger(season)||season<0||season>99))throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
     return mediaStore.record(mediaStoreFile,{root:currentIndex.root,relativePath:file.relativePath,
       filename:file.filename,episodeGuess:episode,seasonGuess:season,episodeEndGuess:!wholeWork&&episode===file.episodeGuess?file.episodeEndGuess:0,wholeWork,malId});
+    }finally{mediaScanning=false;}
   });
   ipcMain.handle('media-dissociate',async(event,index,scanId)=>{
     trusted(event);

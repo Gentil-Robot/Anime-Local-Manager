@@ -19,9 +19,9 @@ window.fetch=async(url,opts)=>{if(url==='/api/v220/sequels')return {ok:true,json
  if(url==='/api/v220/media-candidates'){assert.equal(opts.method,'POST');return {ok:true,json:async()=>({items:{Frieren:[],Naruto:[]}})};}
  if(url==='/api/airing')return {ok:true,json:async()=>({items:[{animeId:1,episode:11,airingAt:Math.floor(Date.now()/1000)-30},{animeId:1,episode:13,airingAt:Math.floor(Date.now()/1000)-10},{animeId:1,episode:14,airingAt:Math.floor(Date.now()/1000)+1000}]})};
  throw Error('unexpected network '+url);};
-let openCount=0,associationCount=0;
+let openCount=0,associationCount=0,summaryReads=0;
 window.animeManager={
- mediaSummary:async()=>[{malId:11,count:2,latestEpisode:13,episodes:[11,13]}],
+ mediaSummary:async()=>{summaryReads++;return [{malId:11,count:2,latestEpisode:13,episodes:[11,13]}];},
  mediaSaved:async()=>[{key:'a'.repeat(64),malId:11,episodeGuess:11,filename:'Frieren S01E11.mkv',folder:'Series',legacy:false}],
  mediaOpenEpisode:async(id,ep)=>{assert.equal(id,11);assert.equal(ep,11);openCount++;return {ok:true,filename:'Frieren S01E11.mkv'};},
  mediaSelectAndScan:async()=>({root:'D:\\MyAnime',files:[
@@ -42,6 +42,8 @@ const flush=()=>new Promise(resolve=>setTimeout(resolve,35));
  await flush();
  assert(window.document.querySelector('#v220SavedRows').textContent.includes('Frieren S01E11.mkv'),'Saved links should be visible without rescanning or Internet');
  assert(window.document.querySelector('#v220MissingRows').textContent.includes('12'),'Only gaps between linked 11 and 13 are reported');
+ const before=summaryReads;for(let i=0;i<5;i++){window.dispatchEvent(new window.Event('alm:library-rendered'));window.dispatchEvent(new window.Event('alm:collection-changed'));}await flush();
+ assert.equal(summaryReads,before,'Ordinary library renders reuse the association snapshot without disk I/O');
  const opener=window.document.querySelector('#v220SavedRows button');
  assert(opener&&!opener.disabled);opener.click();await flush();assert.equal(openCount,1,'File open requires explicit action');
  window.document.getElementById('v220MediaTab').click();

@@ -232,8 +232,19 @@ function refreshSummaries(){
 async function readSummaries(){
  try{
   const data=await window.animeManager.mediaSummary()||[];
+  const saved=!window.ALM_SOURCES?.available()&&typeof window.animeManager.mediaSaved==='function'?await window.animeManager.mediaSaved()||[]:[];
   summaries.clear();for(const item of data)summaries.set(Number(item.malId),item);
-  savedRows=!window.ALM_SOURCES?.available()&&typeof window.animeManager.mediaSaved==='function'?await window.animeManager.mediaSaved()||[]:[];
+  savedRows=saved;
+  renderAssociationState();
+  window.dispatchEvent(new CustomEvent('alm:media-associations-changed',{detail:{summaries:data}}));
+ }catch(error){console.warn('[v220 media] local summary unavailable',error?.code||error?.message);}
+}
+let associationFrame=0;
+function queueAssociationPaint(){
+ if(associationFrame)return;
+ associationFrame=requestAnimationFrame(()=>{associationFrame=0;renderAssociationState();});
+}
+function renderAssociationState(){
   const byId=new Map(animeList().map(a=>[Number(a.id),a]));
   document.querySelectorAll('.card[data-anime-id]').forEach(card=>{
    const id=Number(card.dataset.animeId),anime=byId.get(id);
@@ -244,8 +255,6 @@ async function readSummaries(){
    card.querySelector('.card-body .meta')?.appendChild(badge);
   });
   renderMissing();renderSaved();renderPossession();renderWatchingCards(byId);
-  window.dispatchEvent(new CustomEvent('alm:media-associations-changed',{detail:{summaries:data}}));
- }catch(error){console.warn('[v220 media] local summary unavailable',error?.code||error?.message);}
 }
 async function choose(){
  if(mediaBusy)return;
@@ -481,12 +490,12 @@ function translate(){
  for(const card of document.querySelectorAll('.alm-v220-sequel')){const select=card.querySelector('.alm-v220-sequel-status'),button=card.querySelector('.alm-v220-sequel-add');if(select&&button&&!button.disabled){window.ALM_WATCH_STATUS?.apply?.(select);button.textContent=window.ALM_ADD_LABEL?.(select.value)||window.ALM_WATCH_STATUS?.label(select.value)||t('sequelAdd');}}
  if($('v220GoWatching'))$('v220GoWatching').textContent=t('goWatching');
  if($('v220GoSeasons'))$('v220GoSeasons').textContent=t('goSeasons');
- connectivity();renderMedia();renderSaved();renderMissing();renderPossession();refreshSummaries();
+ connectivity();renderMedia();renderAssociationState();
 }
 function init(){
  if(initialized)return;initialized=true;
  const observers=[];
- $('v220MediaTab')?.addEventListener('click',()=>{translate();});
+ $('v220MediaTab')?.addEventListener('click',()=>{translate();void refreshSummaries();});
  $('v220MediaClose')?.addEventListener('click',()=>$('importDialog')?.close());
  $('navCockpit')?.addEventListener('click',()=>{void loadSequels().then(refreshScheduledCaches);});
  const cockpit=$('cockpitPage');if(cockpit&&typeof MutationObserver==='function'){const observer=new MutationObserver(()=>{if(!cockpit.classList.contains('hidden'))void loadSequels();});observer.observe(cockpit,{attributes:true,attributeFilter:['class']});observers.push(observer);}
@@ -501,8 +510,8 @@ function init(){
  $('v220GoWatching')?.addEventListener('click',()=>document.querySelector('.nav-item[data-filter="Watching"]')?.click());
  $('v220GoSeasons')?.addEventListener('click',()=>$('navSeasonNews')?.click());
  window.addEventListener('alm:airing-cache-changed',event=>{airingItems=Array.isArray(event.detail?.items)?event.detail.items:[];airingCheckedAt=event.detail?.checkedAt||'';renderPossession();});
- window.addEventListener('alm:library-rendered',()=>{void refreshSummaries();});
- window.addEventListener('alm:collection-changed',()=>{void refreshSummaries();});
+ window.addEventListener('alm:library-rendered',queueAssociationPaint);
+ window.addEventListener('alm:collection-changed',queueAssociationPaint);
  window.addEventListener('alm:sources-changed',event=>{
   if(event.detail?.local===false)return;diskChecks.clear();void refreshSummaries();
   const active=scan;if(!active||mediaBusy||!window.animeManager?.mediaRefreshScanLinks)return;
@@ -519,8 +528,8 @@ function init(){
  window.addEventListener('alm:language-changed',translate);
  window.addEventListener('online',connectivity);window.addEventListener('offline',connectivity);
  const cachePoll=setInterval(()=>{if(!document.hidden&&seasons&&!seasons.classList.contains('hidden'))void refreshAiring();void refreshScheduledCaches();},120000);
- window.addEventListener('pagehide',event=>{if(event.persisted)return;clearInterval(cachePoll);for(const observer of observers)observer.disconnect();resetCatalog();},{once:true});
- translate();
+ window.addEventListener('pagehide',event=>{if(event.persisted)return;clearInterval(cachePoll);if(associationFrame)cancelAnimationFrame(associationFrame);associationFrame=0;for(const observer of observers)observer.disconnect();resetCatalog();},{once:true});
+ translate();void refreshSummaries();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

@@ -16,6 +16,7 @@ const exactNames=Object.freeze({
  'test-v220-detail-navigation.cjs':'Navigation des fiches et jaquettes',
  'test-v220-news-reader.cjs':'Actualités : extraction éditoriale, RSS et lecture limitée',
  'test-v220-news-navigation.cjs':'Actualités : lecture directe, navigation et chargement à la demande',
+ 'test-v220-full-code-audit.cjs':'Inventaire syntaxique complet et contrôles du pont IPC',
  'test-v220-vm-feedback.cjs':'Cockpit et fichiers locaux : recette des retours VM',
  'test-update-cache-cleanup.cjs':'Stockage : anciens installateurs, protection et résultats',
  'test-windows-update-handoff.cjs':'Mises à jour Windows : confirmation avant fermeture et reprise',

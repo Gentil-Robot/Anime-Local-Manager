@@ -1369,7 +1369,8 @@ check("Beta 15 : articles agrandis remis en paragraphes lisibles", () => {
   assert(almV2Js.includes("cleanNewsArticleBodyV2"));
   assert(almV2Js.includes("news-reader-lead"));
   assert(almV2Js.includes("news-reader-bullets"));
-  assert(almV2Js.includes("Une ou deux phrases, ~340 caractères maximum par bloc"));
+  assert(almV2Js.includes("const maxParagraph = 340"));
+  assert(read("scripts/test-v220-news-reader.cjs").includes("A long unbroken token is preserved"));
   assert(style.includes("max-width: 78ch"));
   assert(style.includes(".news-reader-bullets"));
 });
@@ -1434,7 +1435,7 @@ check("Beta 17 : import BetaSeries en deux colonnes et résultats filtrables", (
 
 check("Beta 17 : articles longs encore plus aérés", () => {
   const style = read("public/style.css");
-  assert(almV2Js.includes("~340 caractères maximum par bloc"));
+  assert(almV2Js.includes("const maxParagraph = 340"));
   assert(almV2Js.includes("news-reader-credit"));
   assert(style.includes("max-width: 74ch"));
   assert(style.includes(".news-reader-text .news-reader-credit"));
