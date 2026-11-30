@@ -155,8 +155,24 @@ require('./lib/community').mountCommunity(app,community);
 const completionBaselines=new WeakMap();
 const COMPLETION_PERSONAL_FIELDS=["id","title","customTitle","score","episodesSeen","status","notes","personalJournal","watchEvents","completedOn","completionPending","seriesGroupTitle","seriesSeparate","manualSeasonNumber","seriesSeasonStatuses","seasonStatusExplicit","episodesSeenExplicit","manualMetadata","associationResolution","progressResolution","betaseriesEpisode","betaseriesSourceRow","unallocatedEpisodes","needsSequelCheck","progressWarning","automationDecision","followReleases"];
 let onLibraryIdentityChange=()=>{};
+let libraryReadMemo=null;
+const LIBRARY_READ_MEMO_LIMIT=2*1024*1024;
+function checkedLibraryItems(animes){
+  // Old import repairs are deterministic for the complete library snapshot.
+  // Cache only a clean result, never a pending repair or a very large collection.
+  if(!db.isReady())return ensureLibraryIntegrity(animes).items;
+  const serialized=JSON.stringify(animes);
+  if(serialized.length>LIBRARY_READ_MEMO_LIMIT){libraryReadMemo=null;return ensureLibraryIntegrity(animes).items;}
+  const key=crypto.createHash('sha256').update(serialized).digest('hex');
+  if(libraryReadMemo?.key===key)return structuredClone(libraryReadMemo.items);
+  libraryReadMemo=null;
+  const repaired=ensureLibraryIntegrity(animes);
+  if(!repaired.changed&&JSON.stringify(repaired.items).length<=LIBRARY_READ_MEMO_LIMIT)
+    libraryReadMemo={key,items:structuredClone(repaired.items)};
+  return repaired.items;
+}
 function readAnimes(captureBaseline=true) {
-  const arr=db.getAllAnimes(),items=ensureLibraryIntegrity(arr).items;
+  const arr=db.getAllAnimes(),items=checkedLibraryItems(arr);
   if(captureBaseline)completionBaselines.set(items,new Map(items.map(a=>[Number(a.id),{...JSON.parse(JSON.stringify(a)),poster:a.poster||'',imageUrl:a.imageUrl||'',malId:a.malId||''}])));
   return items;
 }
@@ -10923,15 +10939,17 @@ function normalizeRestoredAnimeImages(animes) {
 async function restoreBackupPayload(...args){return mediaReviewQueue.run(()=>restoreBackupPayloadUnlocked(...args));}
 async function restoreBackupPayloadUnlocked(payload,options={}) {
     await db.whenReady();
-    await importLegacyNewsCacheOnce();
     if(automation.jobs().some(j=>['queued','running'].includes(j.status))||activeCompletionJobEntry())throw Error('ALM_LIBRARY_TASK_ACTIVE');
     const data = payload.data || payload;
     if(!Array.isArray(data?.animes)||data.animes.length>100000||data.animes.some(a=>!a||typeof a.title!=='string'||!Number.isSafeInteger(Number(a.id))||Number(a.id)<1))throw Error('ALM_BACKUP_FORMAT');
     require('./lib/restoration').validatePayload(payload);
+    await importLegacyNewsCacheOnce();
+    if(Array.isArray(data.newsHistory)&&newsRefresh.snapshot().pending)throw Error('ALM_NEWS_REFRESH_ACTIVE');
     const originalHash=crypto.createHash('sha256').update(JSON.stringify(readAnimes())).digest('hex');
     if(options.expectedFingerprint&&options.expectedFingerprint!==originalHash)throw Error('ALM_BACKUP_COLLECTION_CHANGED');
     const recovery=await backupManager.recovery(createBackupPayload(),path.join(DATA_DIR,'restore-recovery'));
     if(crypto.createHash('sha256').update(JSON.stringify(readAnimes())).digest('hex')!==originalHash)throw Error('ALM_BACKUP_COLLECTION_CHANGED');
+    if(Array.isArray(data.newsHistory)&&newsRefresh.snapshot().pending)throw Error('ALM_NEWS_REFRESH_ACTIVE');
     const images=encryptedBackup.validateImages(payload);
     const posterMap=new Map();
     // Restore images under content-derived names, without overwriting unrelated files.
@@ -11606,9 +11624,11 @@ async function fetchNewsArticleImageOnce(articleUrl, options = {}) {
 function persistResolvedNewsImages(resolvedItems) {
   const items = (Array.isArray(resolvedItems) ? resolvedItems : [])
     .map(raw => {
-      const normalized = normalizeNewsHistoryItem(raw);
-      if (!normalized) return null;
-      normalized.originalArticleUrl = String(raw?.originalArticleUrl || raw?.articleUrl || "").trim();
+      const stored=db.getNewsItemByKey(String(raw?.newsKey||''));
+      if(!stored||canonicalNewsUrl(stored.articleUrl)!==canonicalNewsUrl(raw.articleUrl))return null;
+      const normalized=normalizeNewsHistoryItem({...stored,imageUrl:raw.imageUrl});
+      if(!normalized)return null;
+      normalized.originalArticleUrl=stored.articleUrl;
       return normalized;
     })
     .filter(item => item?.imageUrl && item?.articleUrl);
@@ -11871,26 +11891,6 @@ async function importLegacyNewsCacheOnce() {
     _newsLegacyHistoryImported=true;
   })();
   try{return await _newsLegacyHistoryFlight;}finally{_newsLegacyHistoryFlight=null;}
-}
-
-function filterNewsItemsInMemory(items, options = {}) {
-  const lang = normalizeNewsLanguageCode(options.lang) || "all";
-  const category = String(options.category || "all").toLowerCase();
-  const from = validNewsDateInput(options.from);
-  const to = validNewsDateInput(options.to);
-  return dedupeNewsHistoryItems(items).filter(item => {
-    if (lang !== "all" && item.lang !== lang) return false;
-    if (category === "france") {
-      if (item.lang !== "fr" && item.category !== "licences-fr") return false;
-    } else if (category !== "all" && item.category !== category) return false;
-    if (from || to) {
-      if (!item.date) return false;
-      const day = item.date.slice(0, 10);
-      if (from && day < from) return false;
-      if (to && day > to) return false;
-    }
-    return true;
-  });
 }
 
 async function collectLatestNewsBatch(options = {}) {
@@ -12170,15 +12170,15 @@ app.post("/api/v2/news/images/resolve", async (req, res) => {
       seen.add(articleUrl);
       unique.push({
         newsKey: key,
-        id: String(raw?.id || "").trim(),
-        title: htmlStrip(raw?.title || "Actualité").slice(0, 500),
+        id: stored.id,
+        title: stored.title,
         originalArticleUrl,
         articleUrl,
-        source: String(raw?.source || "").trim(),
-        lang: String(raw?.lang || "").trim(),
-        category: String(raw?.category || "divers").trim(),
-        date: raw?.date || raw?.publishedAt || "",
-        discoveredAt: raw?.discoveredAt || new Date().toISOString(),
+        source: stored.source,
+        lang: stored.lang,
+        category: stored.category,
+        date: stored.date,
+        discoveredAt: stored.discoveredAt,
         failedImageUrl:String(raw?.failedImageUrl||"").slice(0,2000)
       });
     }
@@ -13491,7 +13491,6 @@ module.exports = {
     canonicalNewsUrl,
     parseNewsPublishedDate,
     normalizeNewsHistoryItem,
-    filterNewsItemsInMemory,
     normalizeNewsRetentionDays,
     resolveAnimePeople,
     resolvePeopleRecommendations,

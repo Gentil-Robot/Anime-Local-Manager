@@ -527,8 +527,8 @@
     },
     {
       "path": "db.js",
-      "bytes": 78797,
-      "sha256": "72618a86c4e8f17abd6eec2dd88701a702f01f80c4b5e82ed42feb3461c7f410"
+      "bytes": 79034,
+      "sha256": "d7ad353b2633d9d850fa441c36f4c0ad5e4498d49b93ff83a307078b18994c92"
     },
     {
       "path": "docs/AUDIT-V220-DOUBLE-REVUE-20261130.md",
@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 27196,
-      "sha256": "8dd25be1c3797a913bf988bceff95ff3827ac54dc0d560cfef55d88241e1de3a"
+      "bytes": 28119,
+      "sha256": "c0414eb23abf1256519457b0e2707fcdcd4c215bbf2742371e93ee99ed786bcb"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1582,8 +1582,8 @@
     },
     {
       "path": "lib/sqlite-disk.js",
-      "bytes": 5006,
-      "sha256": "da9207463f1f8625e0067c3d862e57b486d85bb12e9ebd5955f81179a6bab5b4"
+      "bytes": 5013,
+      "sha256": "b2094e04aca1c36ad15fd7c725b7d390be7236a9de2b16f5e880f22bd35653f8"
     },
     {
       "path": "lib/storage-maintenance.js",
@@ -4242,8 +4242,8 @@
     },
     {
       "path": "scripts/test-v220-performance-security.cjs",
-      "bytes": 4651,
-      "sha256": "6a8481f12bb3b7a71f99736ac6697ad4c72bbcceaf1ac668f009e365056d90f4"
+      "bytes": 6897,
+      "sha256": "7f5438dc310b2cfb536c5d66d56e17b8ca8b0e8456dc0d454dde4e4bec735128"
     },
     {
       "path": "scripts/test-v220-personal-insights-ui.cjs",
@@ -4367,8 +4367,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 626422,
-      "sha256": "dd8b55e33345177b05922277b925a94d7555edba138c315a9d18c2508785e0be"
+      "bytes": 626670,
+      "sha256": "7164c4ac0b0d8ec17427a23044913e048b570f51dcb210597a80eb8956188b44"
     },
     {
       "path": "start_mac_linux.sh",

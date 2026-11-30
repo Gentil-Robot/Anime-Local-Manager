@@ -1340,7 +1340,7 @@ function upsertNewsItems(items, options = {}) {
     `);
 
     for (const row of rows) {
-      stmt.run([
+      const outcome=stmt.run([
         row.newsKey,
         row.externalId,
         row.title,
@@ -1355,7 +1355,7 @@ function upsertNewsItems(items, options = {}) {
         row.category,
         row.dateStatus
       ]);
-      changedRows+=Number(_db.getRowsModified?.()||0);
+      changedRows+=Number(outcome?.changes??_db.getRowsModified?.()??0);
       processed++;
     }
     _db.run("COMMIT");
@@ -1508,8 +1508,8 @@ function updateNewsImageByArticleUrl(articleUrl, imageUrl, options = {}) {
       }
       return row;
     });
-    if (changed && options.save !== false) _writeNewsJson(rows);
-    else _newsJsonCache = rows;
+    if (options.save !== false && (changed || _newsJsonDirty)) _writeNewsJson(rows);
+    else { _newsJsonCache=rows; _newsJsonDirty ||= changed>0; }
     return { ok: true, updated: changed, storage: "json" };
   }
   try {
@@ -1526,8 +1526,7 @@ function updateNewsImageByArticleUrl(articleUrl, imageUrl, options = {}) {
  * Met à jour plusieurs vignettes d'actualités avec une seule écriture disque.
  * Chaque entrée peut fournir plusieurs variantes d'URL (URL RSS originale et
  * URL canonique après suppression des paramètres de suivi). Le résultat expose
- * les clés non trouvées afin que l'appelant puisse, si nécessaire, effectuer un
- * upsert complet sans créer de doublon silencieux.
+ * les clés non trouvées pour le diagnostic. Une vignette ne crée jamais une actualité.
  */
 function updateNewsImagesByArticleUrl(entries, options = {}) {
   const normalized = (Array.isArray(entries) ? entries : []).map((entry, index) => {
@@ -1565,8 +1564,8 @@ function updateNewsImagesByArticleUrl(entries, options = {}) {
       updated++;
       return { ...row, imageUrl: match.imageUrl, updatedAt: now };
     });
-    if (updated && options.save !== false) _writeNewsJson(rows);
-    else _newsJsonCache = rows;
+    if (options.save !== false && (updated || _newsJsonDirty)) _writeNewsJson(rows);
+    else { _newsJsonCache=rows; _newsJsonDirty ||= updated>0; }
     return {
       ok: true,
       processed: normalized.length,
@@ -1581,7 +1580,7 @@ function updateNewsImagesByArticleUrl(entries, options = {}) {
   try {
     _db.run("BEGIN TRANSACTION");
     statement = _db.prepare(options.overwrite === true
-      ? "UPDATE news_history SET imageUrl = ?, updatedAt = ? WHERE articleUrl = ?"
+      ? "UPDATE news_history SET imageUrl = ?, updatedAt = ? WHERE articleUrl = ? AND imageUrl IS NOT ?"
       : "UPDATE news_history SET imageUrl = ?, updatedAt = ? WHERE articleUrl = ? AND (imageUrl IS NULL OR imageUrl = '')");
 
     for (const entry of normalized) {
@@ -1590,8 +1589,10 @@ function updateNewsImagesByArticleUrl(entries, options = {}) {
         if (!existing || !Object.prototype.hasOwnProperty.call(existing, "imageUrl")) continue;
         matchedKeys.add(entry.key);
         if (options.overwrite === true || !String(existing.imageUrl || "").trim()) {
-          statement.run([entry.imageUrl, now, url]);
-          updated += Number(_db.getRowsModified?.() || 0);
+          const params=[entry.imageUrl,now,url];
+          if(options.overwrite===true)params.push(entry.imageUrl);
+          const outcome=statement.run(params);
+          updated+=Number(outcome?.changes??_db.getRowsModified?.()??0);
         }
         break;
       }

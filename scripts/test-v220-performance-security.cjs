@@ -4,6 +4,26 @@ const M=require('../public/v220-watch-model'),store=require('../lib/media-associ
 const {validIpcSender,localAuthority}=require('../lib/local-security');
 const main=fs.readFileSync(path.join(__dirname,'../main.js'),'utf8'),start=main.indexOf('  function scanLinkRows('),end=main.indexOf("  ipcMain.handle('media-summary'",start);
 assert(start>=0&&end>start);
+// Exact bounded integrity-read memo. This counts repair passes rather than
+// assuming a fixed machine speed; each read must return an independent snapshot.
+const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),memoStart=server.indexOf('let libraryReadMemo=null;'),memoEnd=server.indexOf('function readAnimes(',memoStart);
+assert(memoStart>=0&&memoEnd>memoStart);
+let repairs=0,dirty=false,ready=true;
+const checked=new Function('db','crypto','ensureLibraryIntegrity',server.slice(memoStart,memoEnd)+';return checkedLibraryItems;')({isReady:()=>ready},require('node:crypto'),items=>{repairs++;return {items:items.map(item=>({...item,notes:item.notes||''})),changed:dirty};});
+const memoStats=[];
+for(const count of [100,1000,5000,10000]){
+ const fixture=Array.from({length:count},(_,i)=>({id:i+1,title:'Fictional '+i,status:'Watching',tags:['fixture'],notes:'Keep'}));
+ const previous=repairs,t0=performance.now();let first=checked(fixture);const cold=performance.now()-t0,t1=performance.now();
+ first[0].tags.push('changed by caller');first[0].notes='changed by caller';
+ const second=checked(fixture.map(a=>({...a,tags:['fixture']})));
+ const warm=performance.now()-t1;assert.equal(repairs-previous,1,'Same snapshot repairs once: '+count);assert.equal(second[0].notes,'Keep');assert.deepEqual(second[0].tags,['fixture']);
+ fixture[0]={...fixture[0],notes:'Changed in storage',tags:['fixture']};assert.equal(checked(fixture)[0].notes,'Changed in storage');assert.equal(repairs-previous,2);
+ memoStats.push({count,coldMs:Math.round(cold),warmMs:Math.round(warm),repairPasses:repairs-previous});
+}
+dirty=true;const dirtyFixture=[{id:1,title:'Dirty'}],previous=repairs;checked(dirtyFixture);checked(dirtyFixture);assert.equal(repairs-previous,2,'A repair still needed is never cached');
+dirty=false;const oversized=[{id:2,title:'Large',notes:'x'.repeat(2*1024*1024+1)}],beforeLarge=repairs;checked(oversized);checked(oversized);assert.equal(repairs-beforeLarge,2,'Bounded memory: oversized snapshots bypass memo');
+ready=false;const beforeReady=repairs;checked([{id:3,title:'Startup'}]);checked([{id:3,title:'Startup'}]);assert.equal(repairs-beforeReady,2);
+console.log('ALM_INTEGRITY_MEMO_FIXTURE '+JSON.stringify(memoStats));
 const scanned=Array.from({length:1000},(_,i)=>({relativePath:'episode-'+i+'.mkv',episodeGuess:i+1}));
 const linked={key:'episode-42.mkv',malId:5,episodeGuess:4,episodeEndGuess:6,seasonGuess:2};
 let hashes=0;
