@@ -17,8 +17,8 @@
     },
     {
       "path": ".github/workflows/windows-installer.yml",
-      "bytes": 3220,
-      "sha256": "bcf1b9ba91e0dd631658104d7e0ca153416905f20476e59080aace51c0a2500c"
+      "bytes": 4405,
+      "sha256": "92c1b2d27c891a6dd5219f7460a96e1324afdd5a56bca9f702af6a2cfb053c0e"
     },
     {
       "path": ".gitignore",
@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 29038,
-      "sha256": "f1b84d23dfe7a4487d809019c7ff75a05c624bd6857ae24f6e8623f60e6c9fad"
+      "bytes": 30024,
+      "sha256": "dc1f7dcdf1bb7d5428bf41948c8015facdd9c59296c28dcad364b84781131812"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -657,8 +657,8 @@
     },
     {
       "path": "docs/RELEASE-NOTES-V2.2.0.md",
-      "bytes": 1751,
-      "sha256": "0340e273de3014c3a61be2b902d225e3fa5fed4e079fd4f215be1fc9554b0fba"
+      "bytes": 7537,
+      "sha256": "eae7f53f4aec0f7cf7871509db319d037e6dcc4338e9e11988de45d036f6a164"
     },
     {
       "path": "docs/REVUE-V2.1.0-2026-11-13.md",
@@ -2996,6 +2996,11 @@
       "sha256": "f3b253b5559b0e74d7476a4b9df228cc20d39c4497c9aa1f537bfc451ba63327"
     },
     {
+      "path": "scripts/previous-release-upgrade.cjs",
+      "bytes": 6699,
+      "sha256": "f817e2ce7f7020aaa4d2cdea75a8654eb1a34106d0d9d5f41d93215cf758e400"
+    },
+    {
       "path": "scripts/probe-windows-update-helper.cjs",
       "bytes": 3055,
       "sha256": "83aabadefe0d608ebd943fb4118b99a1712791ed339649751368563a51fd084b"
@@ -3052,8 +3057,8 @@
     },
     {
       "path": "scripts/smoke-windows.js",
-      "bytes": 8210,
-      "sha256": "0ac3734148691a4e258949539880ec75503f7c1bd31fa4544bc6cd94f2e5bd77"
+      "bytes": 9350,
+      "sha256": "6cbfce909a75b7bd4caab1c9a62eefed3bc9a96bfb0390453ea0245e9f60999e"
     },
     {
       "path": "scripts/sql-mfa-fixture.cjs",
@@ -4342,8 +4347,8 @@
     },
     {
       "path": "scripts/v220-smoke-preview.cjs",
-      "bytes": 7710,
-      "sha256": "0bec2cf7ad44dc5abb83aa4cc03c63d20f17667fda5f14aeba50a9b07f10c9b0"
+      "bytes": 2042,
+      "sha256": "250e475411482971cffe1c9b451fbd98c61c1f9b8b9911f2a48df83833192009"
     },
     {
       "path": "scripts/verification-plan.json",

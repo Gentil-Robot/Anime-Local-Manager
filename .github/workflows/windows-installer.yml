@@ -1,11 +1,13 @@
 name: ALM — installateur Windows (validation uniquement)
 on:
   workflow_dispatch:
+  push:
+    branches: ['release/v2.2.0']
 permissions:
   contents: read
 jobs:
   update-helper:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v2.2.0'
+    if: github.ref == 'refs/heads/release/v2.2.0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     concurrency:
       group: alm-helper-${{ github.ref }}
       cancel-in-progress: true
@@ -53,9 +55,24 @@ jobs:
         env:
           ELECTRON_CACHE: ${{ runner.temp }}/alm-downloads/electron
           ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-downloads/builder
+          ALM_INSTALLER_TEST_DISPOSABLE: '1'
+          ALM_VERIFY_PREVIOUS_RELEASE: '1'
         run: |
           node scripts/release-windows.js --ci
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Parcours natifs moteur et MFA
+        run: |
+          node scripts/verify-native.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Contrôle final et empreintes SHA-256
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Get-Content dist/release-check.json -Raw | ConvertFrom-Json
+          if ($report.status -ne 'passed' -or $report.smoke.installer.status -ne 'passed' -or $report.smoke.updater.status -ne 'passed' -or $report.smoke.previousVersion.status -ne 'passed' -or $report.smoke.previousVersion.productionIdentityReplacement -ne $true) { throw 'ALM_DISTRIBUTION_VALIDATION_INCOMPLETE' }
+          $installers = @(Get-ChildItem dist -File -Filter '*Setup-x64.exe')
+          if ($installers.Count -ne 1 -or $installers[0].Name -ne 'Anime-Local-Manager-2.2.0-Setup-x64.exe') { throw 'ALM_DISTRIBUTION_ARTIFACT_MISMATCH' }
+          $files = @($installers[0], (Get-Item dist/release-check.json))
+          $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - name: Installateur et rapport final
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -64,13 +81,10 @@ jobs:
           path: |
             dist/*Setup-x64.exe
             dist/release-check.json
+            dist/SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
-      - name: Parcours natifs moteur et MFA
-        run: |
-          node scripts/verify-native.cjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Journaux de vérification
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

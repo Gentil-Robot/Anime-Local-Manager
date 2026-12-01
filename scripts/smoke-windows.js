@@ -50,6 +50,8 @@ async function smokeWindows({root,unpacked,installer,installerSmoke=false,verify
  if(process.env.GITHUB_ACTIONS!=='true'&&process.env.ALM_INSTALLER_TEST_DISPOSABLE!=='1')throw Error('Essai NSIS réservé au runner Windows neuf ou à une VM jetable explicitement désignée.');
  const check="$ErrorActionPreference='Stop'; $items=@(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Anime Local Manager' }); Write-Output ([bool]($items.Count -gt 0))";
  const exists=await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',check],{log,signal,timeoutMs:30000});if(exists.code!==0||!/^false\s*$/i.test(exists.output.trim()))throw Error('Essai NSIS refusé : installation ALM existante ou contrôle du registre indisponible.');
+ const productionUpgrade=process.env.ALM_VERIFY_PREVIOUS_RELEASE==='1';
+ if(productionUpgrade&&(process.env.GITHUB_ACTIONS!=='true'||process.env.ALM_INSTALLER_TEST_DISPOSABLE!=='1'||pkg.build.appId!=='fr.gentilrobot.animelocalmanager'||exeName!=='Anime Local Manager.exe'||pkg.version!=='2.2.0'))throw Error('ALM_DISTRIBUTION_UPGRADE_GUARD');
  const installDir=fs.mkdtempSync(path.join(os.tmpdir(),'alm-install- é '));let installed=false;
  try{
   const result=await run(installer,['/S','/D='+installDir],{log,signal,timeoutMs:180000,windowsVerbatimArguments:true});if(result.code!==0)throw Error('Installation NSIS silencieuse échouée.');installed=true;
@@ -62,6 +64,14 @@ async function smokeWindows({root,unpacked,installer,installerSmoke=false,verify
   const uninstall=fs.readdirSync(installDir).filter(name=>/^Uninstall.*\.exe$/i.test(name));
   if(installed||uninstall.length){if(uninstall.length!==1)throw Error('Désinstallateur de test introuvable.');const result=await run(path.join(installDir,uninstall[0]),['/S'],{log,timeoutMs:120000});if(result.code!==0)throw Error('Désinstallation du test échouée.');}
   fs.rmSync(installDir,{recursive:true,force:true,maxRetries:10,retryDelay:500});
+ }
+ if(productionUpgrade){
+  // The ordinary fresh install has been uninstalled. The shared helper can
+  // now install 2.1.3 and replace it in place using the final NSIS package.
+  const remaining=await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',check],{log,signal,timeoutMs:30000});
+  if(remaining.code!==0||!/^false\s*$/i.test(remaining.output.trim()))throw Error('ALM_DISTRIBUTION_UPGRADE_EXISTING_INSTALLATION');
+  report.previousVersion=await require('./previous-release-upgrade.cjs').verifyPreviousVersion(null,{...proofOptions,upgradeInstaller:installer,expectedExeSha256:report.application.exeSha256,expectedAsarSha256:report.installer.asarSha256});
+  if(report.previousVersion.productionIdentityReplacement!==true)throw Error('ALM_DISTRIBUTION_UPGRADE_INCOMPLETE');
  }
  return report;
 }
