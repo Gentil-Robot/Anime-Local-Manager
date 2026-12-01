@@ -17,8 +17,8 @@
     },
     {
       "path": ".github/workflows/windows-installer.yml",
-      "bytes": 4405,
-      "sha256": "92c1b2d27c891a6dd5219f7460a96e1324afdd5a56bca9f702af6a2cfb053c0e"
+      "bytes": 5176,
+      "sha256": "32faeed90eb19103ff8dd4972205cc7762015b2ea254c04ab286083943549e5f"
     },
     {
       "path": ".gitignore",
@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 30024,
-      "sha256": "dc1f7dcdf1bb7d5428bf41948c8015facdd9c59296c28dcad364b84781131812"
+      "bytes": 30732,
+      "sha256": "7a229dd6b65563a526c09e65b29cc152ef9e75b0883fd1952f3e307bfc6c782b"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -657,8 +657,8 @@
     },
     {
       "path": "docs/RELEASE-NOTES-V2.2.0.md",
-      "bytes": 7537,
-      "sha256": "eae7f53f4aec0f7cf7871509db319d037e6dcc4338e9e11988de45d036f6a164"
+      "bytes": 8183,
+      "sha256": "3a83a297ba911e94360b92fcbf7d180a3d33131697c0e0db41dd43874c37d375"
     },
     {
       "path": "docs/REVUE-V2.1.0-2026-11-13.md",
@@ -1668,7 +1668,7 @@
     {
       "path": "package-lock.json",
       "bytes": 173443,
-      "sha256": "2d3d51a56b7130bb0124ec4221beb5cdedf8eeefe05a8bd94c316e2a40cfec58"
+      "sha256": "c88a98e59267860d91e02b5daeebc34af362664a22c7dd0dd2efb57818061a16"
     },
     {
       "path": "package.json",

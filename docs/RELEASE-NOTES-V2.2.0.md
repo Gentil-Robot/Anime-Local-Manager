@@ -73,3 +73,6 @@
 - [Recette complète VM](RECETTE-V220-VM-TEST.md).
 - Les mesures CPU/RAM ne constituent pas un critère bloquant. La zone DNS Cloudflare n'a pas pu être réauditée intégralement.
 - La distribution est une prépublication GitHub (canal bêta). Conserver le tag et l'installateur 2.1.3 pour la récupération ; ne publier qu'un installateur vérifié accompagné de son rapport et de ses empreintes SHA-256.
+
+### Correctif de l'outillage — 1er décembre 2026
+Le premier build de distribution a été correctement bloqué par CVE-2026-137199 (cross-spawn 7.0.6). Verrouillage ciblé sur 7.1.2, qui inclut également la correction GHSA-w3gc-668g-rf8f et la réparation de compatibilité Windows de cette version. Les deux dépendances parentes admettent cette version 7.x ; aucune dépendance de production, aucun moteur Electron/Node et aucun code applicatif ne sont modifiés. Le workflow vérifie les métadonnées officielles npm avant construction et maintient l'audit bloquant. La validation finale reste conditionnée au succès du nouveau build.

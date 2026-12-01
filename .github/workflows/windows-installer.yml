@@ -45,6 +45,16 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Vérification du verrou de sécurité cross-spawn
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $entry = (Get-Content package-lock.json -Raw | ConvertFrom-Json).packages.'node_modules/cross-spawn'
+          if ($entry.version -ne '7.1.2' -or $entry.dev -ne $true) { throw 'ALM_CROSS_SPAWN_LOCK' }
+          $metadata = npm view cross-spawn@7.1.2 dist --json --registry=https://registry.npmjs.org/
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dist = ($metadata -join "`n") | ConvertFrom-Json
+          if ($dist.integrity -cne $entry.integrity -or $dist.tarball -cne $entry.resolved) { throw 'ALM_CROSS_SPAWN_REGISTRY_MISMATCH' }
+          Write-Output 'cross-spawn 7.1.2 : registre npm et lockfile concordants.'
       - name: Cache des téléchargements Electron et NSIS
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6, official tag verified 2026-10-25
         with:
