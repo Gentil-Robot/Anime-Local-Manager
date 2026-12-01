@@ -13,9 +13,18 @@ if(process.argv[2]==='child'){
  const fresh=()=>{delete require.cache[require.resolve('../db')];return require('../db');};
  (async()=>{let db;try{
   for(const mode of ['mirror','wasm','wasm-tie']){
-   const dir=path.join(base,mode);fs.mkdirSync(dir);const q=cp.spawnSync(process.execPath,[__filename,'child',mode,dir],{env:process.env,encoding:'utf8',timeout:180000});assert.equal(q.status,0,q.stdout+q.stderr);db=fresh();await db.initDb(dir);assert.equal(db.storageStatus().engine,'sqlite-disk');
+   const dir=path.join(base,mode);fs.mkdirSync(dir);const q=cp.spawnSync(process.execPath,[__filename,'child',mode,dir],{env:process.env,encoding:'utf8',timeout:180000});assert.equal(q.status,0,q.stdout+q.stderr);
+   const legacy=path.join(dir,'animes.sqlite'),legacyBytes=fs.existsSync(legacy)?fs.readFileSync(legacy):null;
+   db=fresh();await db.initDb(dir);assert.equal(db.storageStatus().engine,'sqlite-disk');
    if(mode==='mirror'){assert.equal(db.getAllAnimes().length,0);assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'animes.json'))),[]);}
-   else assert.equal(db.getAnimeById(1).notes,'Latest fictional note');db.close();
+   else assert.equal(db.getAnimeById(1).notes,'Latest fictional note');
+   const mirror=path.join(dir,'animes.json'),revision=mirror+'.revision.json',beforeRevision=fs.readFileSync(revision);
+   db.writeAllAnimes(db.getAllAnimes());assert(fs.readFileSync(revision).equals(beforeRevision),'Identical snapshot must not rewrite recovery revision');
+   const same=db.getAllAnimes();if(same.length)assert.throws(()=>db.writeAllAnimes([same[0],same[0]]),/Invalid library JSON/);
+   db.close();if(legacyBytes)assert(fs.readFileSync(legacy).equals(legacyBytes),'Legacy database remains byte-identical after native migration');
+   const isolated=cp.spawnSync(process.execPath,['-e','const db=require("./db"); db.initDb(process.argv[1]).then(()=>process.exit(2),e=>{if(e.message==="ALM_STORAGE_NATIVE_REQUIRED")process.exit(0);console.error(e);process.exit(1);});',dir],{cwd:root,env:{...process.env,ALM_SQLJS_ONLY:'1'},encoding:'utf8',timeout:20000});
+   assert.equal(isolated.status,0,isolated.stdout+isolated.stderr);
+   if(legacyBytes)assert(fs.readFileSync(legacy).equals(legacyBytes),'Rejected fallback cannot write the legacy file');
   }
   console.log('OK Beta78: durable deletion stays deleted after abrupt stop and mirror failure; initial WASM migration keeps newer or equal-timestamp JSON and revision.');
   const dir=path.join(base,'edges');fs.mkdirSync(dir);db=fresh();await db.initDb(dir);db.insertAnime({id:1,title:'Fictional record',notes:'Old fictional note'});db.updateAnime(1,{notes:'Latest fictional note'},{save:'deferred'});

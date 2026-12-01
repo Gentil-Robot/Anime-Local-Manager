@@ -1,12 +1,8 @@
 /**
- * db.js — Couche SQLite portable pour Anime Local Manager v2.0
- *
- * Version rebuild complet : suppression de la dépendance SQLite native.
- * Utilise sql.js, SQLite compilé en WebAssembly, donc aucune compilation native,
- * aucun node-gyp, aucun Visual Studio/MSVC requis pour npm install.
- *
- * Le fichier SQLite est persisté dans data/animes.sqlite.
- * Un animes.json est aussi conservé comme sauvegarde lisible/compatible.
+ * ALM storage: node:sqlite uses collection.sqlite, catalogue.sqlite and caches.sqlite.
+ * SQL.js remains available for legacy or fresh compatible profiles, with animes.sqlite.
+ * Never reopen the legacy database for an already migrated split profile.
+ * animes.json and its backup are recovery mirrors, not a second live library.
  */
 
 const fs = require("fs");
@@ -23,6 +19,7 @@ let _jsonCache = null;
 let _jsonCacheStamp = "";
 let _newsJsonFile = null;
 let _newsJsonCache = null;
+let _newsJsonDirty = false;
 let _ready = null;
 let _useJson = false;
 let _dbSaveTimer = null;
@@ -102,6 +99,7 @@ function initDb(dataDir) {
       validateLibraryJson(initial);
     }
     let nativeRequested=false;
+    const splitProfile=['collection.sqlite','catalogue.sqlite','caches.sqlite'].some(name=>fs.existsSync(path.join(dataDir,name)));
     try {
       if (process.env.ALM_SQLJS_ONLY !== '1') {
         try { require('node:sqlite'); } catch { process.env.ALM_SQLJS_ONLY = '1'; }
@@ -111,6 +109,8 @@ function initDb(dataDir) {
         _db = new (require('./lib/sqlite-disk').DiskDatabase)(dataDir);
         _dbPath = _db.file;
       } else {
+        // A missing runtime must not silently reopen stale pre-migration data.
+        if(splitProfile)throw Error("ALM_STORAGE_NATIVE_REQUIRED");
         const initSqlJs = require("sql.js");
         SQL = await initSqlJs({locateFile: file => _locateSqlJsFile(file)});
         _db = fs.existsSync(_dbPath) ? new SQL.Database(fs.readFileSync(_dbPath)) : new SQL.Database();
@@ -144,7 +144,7 @@ function initDb(dataDir) {
       console.log("[db] SQLite initialisé :", _dbPath);
     } catch (err) {
       console.warn("[db] sql.js non disponible — mode JSON de secours activé :", err.message);
-      if (nativeRequested || _db?.disk) {
+      if (splitProfile || nativeRequested || _db?.disk) {
         try { _db?.close(); } finally { _db = null; }
         throw err;
       }
@@ -277,7 +277,9 @@ function _createSchema() {
     ["duration",   "ALTER TABLE metadata ADD COLUMN duration TEXT NOT NULL DEFAULT ''"]
   ];
 
+  const metadataColumns=new Set(_all(_db.disk?'PRAGMA catalog.table_info(metadata)':'PRAGMA table_info(metadata)').map(row=>row.name));
   for (const [name, sql] of metadataExtraColumns) {
+    if(metadataColumns.has(name))continue;
     try { _run(sql); }
     catch (error) {
       if (!/duplicate column/i.test(String(error.message || ""))) {
@@ -477,9 +479,12 @@ function deleteAnime(id, options = {}) {
   return persistLibraryMutation(()=>{_run("DELETE FROM animes WHERE id = ?",[Number(id)]);return true;},options);
 }
 function writeAllAnimes(animes) {
-  if (!Array.isArray(animes)) throw new TypeError("Library must be an array");
+  validateLibraryJson(animes);
   if (_useJson || !_db) { _writeJson(animes); return; }
   const previous = new Map(getAllAnimes().map(a=>[Number(a.id),a]));
+  // No transaction or recovery-mirror rewrite for an identical native snapshot.
+  // Pending/degraded mirrors must still be allowed to recover.
+  if(_db.disk&&!_storageError&&!_mirrorTimer&&previous.size===animes.length&&animes.every(a=>JSON.stringify(previous.get(Number(a.id)))===JSON.stringify(a)))return;
   return persistLibraryMutation(()=>{
     const kept=new Set();
     for(const anime of animes){const id=Number(anime.id);kept.add(id);if(JSON.stringify(previous.get(id))!==JSON.stringify(anime))_upsertRow(anime);}
@@ -1216,6 +1221,7 @@ function _writeNewsJson(rows) {
   const next = Array.isArray(rows) ? rows : [];
   if (_newsJsonFile) atomicJson(_newsJsonFile, next);
   _newsJsonCache = next;
+  _newsJsonDirty = false;
 }
 
 function _mergeNewsJsonRow(current, incoming) {
@@ -1228,8 +1234,8 @@ function _mergeNewsJsonRow(current, incoming) {
   if (incoming.imageUrl) merged.imageUrl = incoming.imageUrl;
   if (incoming.publishedAt) merged.publishedAt = incoming.publishedAt;
   merged.discoveredAt = current.discoveredAt || incoming.discoveredAt;
-  merged.updatedAt = incoming.updatedAt || new Date().toISOString();
   merged.dateStatus = merged.publishedAt ? "valid" : (incoming.dateStatus || current.dateStatus || "unknown");
+  if(JSON.stringify(merged)!==JSON.stringify(current))merged.updatedAt=incoming.updatedAt||new Date().toISOString();
   return merged;
 }
 
@@ -1272,23 +1278,27 @@ function upsertNewsItems(items, options = {}) {
     let updated = 0;
     for (const row of rows) {
       if (byKey.has(row.newsKey)) {
-        byKey.set(row.newsKey, _mergeNewsJsonRow(byKey.get(row.newsKey), row));
-        updated++;
+        const previous=byKey.get(row.newsKey),next=_mergeNewsJsonRow(previous,row);
+        byKey.set(row.newsKey,next);
+        if(JSON.stringify(previous)!==JSON.stringify(next))updated++;
       } else {
         byKey.set(row.newsKey, row);
         inserted++;
       }
     }
     const next = [...byKey.values()];
-    if (options.save !== false) _writeNewsJson(next);
-    else _newsJsonCache = next;
-    return { ok: true, processed: rows.length, inserted, updated, total: _newsJsonCache.length, storage: "json" };
+    if (options.save !== false) {
+      // A progressive refresh may have left dirty in-memory rows; final prune
+      // still flushes them. Do not rewrite an unchanged ordinary batch.
+      if(inserted||updated||options.replace||_newsJsonDirty||!Array.isArray(_newsJsonCache))_writeNewsJson(next);
+    } else { _newsJsonCache=next; _newsJsonDirty ||= Boolean(inserted||updated||options.replace); }
+    return { ok: true, processed: rows.length, inserted, updated, total: next.length, storage: "json" };
   }
   if (!rows.length && !options.replace) return { ok: true, processed: 0, inserted: 0, updated: 0, total: getNewsHistoryCount() };
 
   const before = getNewsHistoryCount();
   let stmt = null;
-  let processed = 0;
+  let processed = 0, changedRows = 0;
   try {
     _db.run("BEGIN TRANSACTION");
     if (options.replace) _run("DELETE FROM news_history");
@@ -1315,10 +1325,22 @@ function upsertNewsItems(items, options = {}) {
           WHEN excluded.dateStatus <> '' THEN excluded.dateStatus
           ELSE news_history.dateStatus
         END
+      WHERE
+        (excluded.externalId <> '' AND excluded.externalId IS NOT news_history.externalId)
+        OR (excluded.title <> '' AND excluded.title IS NOT news_history.title)
+        OR length(excluded.summary) > length(news_history.summary)
+        OR (excluded.articleUrl <> '' AND excluded.articleUrl IS NOT news_history.articleUrl)
+        OR (excluded.imageUrl <> '' AND excluded.imageUrl IS NOT news_history.imageUrl)
+        OR COALESCE(excluded.publishedAt, news_history.publishedAt) IS NOT news_history.publishedAt
+        OR (excluded.source <> '' AND excluded.source IS NOT news_history.source)
+        OR (excluded.lang <> '' AND excluded.lang IS NOT news_history.lang)
+        OR (excluded.category <> '' AND excluded.category IS NOT news_history.category)
+        OR (CASE WHEN COALESCE(excluded.publishedAt, news_history.publishedAt) IS NOT NULL THEN 'valid'
+                 WHEN excluded.dateStatus <> '' THEN excluded.dateStatus ELSE news_history.dateStatus END) IS NOT news_history.dateStatus
     `);
 
     for (const row of rows) {
-      stmt.run([
+      const outcome=stmt.run([
         row.newsKey,
         row.externalId,
         row.title,
@@ -1333,13 +1355,15 @@ function upsertNewsItems(items, options = {}) {
         row.category,
         row.dateStatus
       ]);
+      changedRows+=Number(outcome?.changes??_db.getRowsModified?.()??0);
       processed++;
     }
     _db.run("COMMIT");
     const total = getNewsHistoryCount();
     const inserted = options.replace ? total : Math.max(0, total - before);
+    // SQL.js may contain a prior unsaved progressive batch, so keep its explicit flush.
     if (options.save !== false) _saveDb();
-    return { ok: true, processed, inserted, updated: Math.max(0, processed - inserted), total };
+    return { ok: true, processed, inserted, updated: Math.max(0, changedRows - inserted), total };
   } catch (err) {
     try { _db.run("ROLLBACK"); } catch {}
     return { ok: false, error: err.message, processed, inserted: 0, updated: 0, total: getNewsHistoryCount() };
@@ -1400,7 +1424,7 @@ function queryNewsHistory(options = {}) {
     `, [...filter.params, limit, offset]);
     return { items: rows.map(_rowToNewsItem).filter(Boolean), total, limit, offset };
   } catch {
-    return { items: [], total: 0, limit, offset };
+    throw Error('ALM_NEWS_READ_FAILED');
   }
 }
 
@@ -1457,7 +1481,7 @@ function pruneNewsHistory(retentionDays, options = {}) {
       return !Number.isFinite(time) || time >= threshold;
     });
     if (options.save !== false) _writeNewsJson(kept);
-    else _newsJsonCache = kept;
+    else { _newsJsonCache = kept; _newsJsonDirty ||= kept.length!==beforeRows.length; }
     return { ok: true, deleted: beforeRows.length - kept.length, total: kept.length, retentionDays: safeDays, storage: "json" };
   }
   try {
@@ -1484,8 +1508,8 @@ function updateNewsImageByArticleUrl(articleUrl, imageUrl, options = {}) {
       }
       return row;
     });
-    if (changed && options.save !== false) _writeNewsJson(rows);
-    else _newsJsonCache = rows;
+    if (options.save !== false && (changed || _newsJsonDirty)) _writeNewsJson(rows);
+    else { _newsJsonCache=rows; _newsJsonDirty ||= changed>0; }
     return { ok: true, updated: changed, storage: "json" };
   }
   try {
@@ -1502,8 +1526,7 @@ function updateNewsImageByArticleUrl(articleUrl, imageUrl, options = {}) {
  * Met à jour plusieurs vignettes d'actualités avec une seule écriture disque.
  * Chaque entrée peut fournir plusieurs variantes d'URL (URL RSS originale et
  * URL canonique après suppression des paramètres de suivi). Le résultat expose
- * les clés non trouvées afin que l'appelant puisse, si nécessaire, effectuer un
- * upsert complet sans créer de doublon silencieux.
+ * les clés non trouvées pour le diagnostic. Une vignette ne crée jamais une actualité.
  */
 function updateNewsImagesByArticleUrl(entries, options = {}) {
   const normalized = (Array.isArray(entries) ? entries : []).map((entry, index) => {
@@ -1541,8 +1564,8 @@ function updateNewsImagesByArticleUrl(entries, options = {}) {
       updated++;
       return { ...row, imageUrl: match.imageUrl, updatedAt: now };
     });
-    if (updated && options.save !== false) _writeNewsJson(rows);
-    else _newsJsonCache = rows;
+    if (options.save !== false && (updated || _newsJsonDirty)) _writeNewsJson(rows);
+    else { _newsJsonCache=rows; _newsJsonDirty ||= updated>0; }
     return {
       ok: true,
       processed: normalized.length,
@@ -1557,7 +1580,7 @@ function updateNewsImagesByArticleUrl(entries, options = {}) {
   try {
     _db.run("BEGIN TRANSACTION");
     statement = _db.prepare(options.overwrite === true
-      ? "UPDATE news_history SET imageUrl = ?, updatedAt = ? WHERE articleUrl = ?"
+      ? "UPDATE news_history SET imageUrl = ?, updatedAt = ? WHERE articleUrl = ? AND imageUrl IS NOT ?"
       : "UPDATE news_history SET imageUrl = ?, updatedAt = ? WHERE articleUrl = ? AND (imageUrl IS NULL OR imageUrl = '')");
 
     for (const entry of normalized) {
@@ -1566,8 +1589,10 @@ function updateNewsImagesByArticleUrl(entries, options = {}) {
         if (!existing || !Object.prototype.hasOwnProperty.call(existing, "imageUrl")) continue;
         matchedKeys.add(entry.key);
         if (options.overwrite === true || !String(existing.imageUrl || "").trim()) {
-          statement.run([entry.imageUrl, now, url]);
-          updated += Number(_db.getRowsModified?.() || 0);
+          const params=[entry.imageUrl,now,url];
+          if(options.overwrite===true)params.push(entry.imageUrl);
+          const outcome=statement.run(params);
+          updated+=Number(outcome?.changes??_db.getRowsModified?.()??0);
         }
         break;
       }
@@ -1624,7 +1649,7 @@ function clearNewsHistory(options = {}) {
   if (_useJson || !_db) {
     const before = _readNewsJson().length;
     if (options.save !== false) _writeNewsJson([]);
-    else _newsJsonCache = [];
+    else { _newsJsonCache = []; _newsJsonDirty ||= before>0; }
     return { ok: true, deleted: before, total: 0, storage: "json" };
   }
   try {

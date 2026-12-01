@@ -143,9 +143,9 @@ const serverJs = read("server.js");
 const appJs = read("public/app.js");
 const almV2Js = read("public/alm-v2.js");
 
-check("Version npm 2.1.3", () => assert.strictEqual(packageJson.version, "2.1.3"));
-check("Version visible V2.1.3 Bêta stable", () => {
-  assert(indexHtml.includes("V2.1.3 Bêta stable"));
+check("Version npm 2.2.0", () => assert.strictEqual(packageJson.version, "2.2.0"));
+check("Version visible V2.2.0 Bêta stable", () => {
+  assert(indexHtml.includes("V2.2.0 Bêta stable"));
   assert(!indexHtml.includes("V2.0.4 RC8"));
   assert(serverJs.includes('const BACKUP_VERSION = "2.0.0-beta.82"'));
 });
@@ -253,7 +253,9 @@ check("Actualités : résolution et persistance des vignettes câblées", () => 
   assert(almV2Js.includes("hydrateVisibleNewsImagesV2"));
   assert(almV2Js.includes("const maxBatches = 9"));
   assert(almV2Js.includes("processedKeys"));
-  assert(almV2Js.includes("imageDiscovered"));
+  assert(almV2Js.includes("state.imagesChanged=true"));
+  assert(almV2Js.includes("setNewsReaderCoverV220(modal,item)"));
+  assert(read('scripts/test-v220-news-navigation.cjs').includes('New article cover propagated to the grid'));
 });
 
 check("Actualités : mise à jour réelle du stockage JSON sans doublon", () => {
@@ -923,13 +925,13 @@ check("Scripts Linux valides et portables entre Windows et Linux", () => {
   assert(read("README.md").includes("## Linux"));
   const builder = read("Creer App Linux.sh");
   assert(builder.includes('artifact_name="$(basename -- "$artifact")"'));
-  assert(builder.includes("SHA256SUMS-V2.1.3-Beta-Stable.txt"));
+  assert(builder.includes("SHA256SUMS-V2.2.0-Beta-Stable.txt"));
 });
 
-check("Scripts Windows V2.1.3 Bêta stable", () => {
+check("Scripts Windows V2.2.0 Bêta stable", () => {
   for (const name of ["Publier Installateur Windows.bat", "REPRENDRE_BUILD_WINDOWS.bat"]) {
     const content = read(name);
-    assert(content.includes("V2.1.3 Bêta stable"), `${name}: version absente`);
+    assert(content.includes("V2.2.0 Bêta stable"), `${name}: version absente`);
     assert(content.includes("Node.js 22"), `${name}: controle Node absent`);
     assert(content.includes("release-windows.js"), `${name}: publication centralisée absente`);
   }
@@ -1142,16 +1144,29 @@ check("Beta 9 : Contrôle anime filtre les TV certaines sans rechargement bloqua
   assert(!actionBody.includes("await window.reloadAnimeLibrary()"));
 });
 
-check("Beta 10 : périodes Actualités filtrées localement et CTA héros cohérent", () => {
+check("Actualités : langue côté SQLite, périodes et catégories locales, CTA héros cohérent", () => {
   const queryFn = almV2Js.match(/function buildNewsQueryParamsV2\([\s\S]*?\n}/)?.[0] || "";
-  assert(queryFn.includes('params.set("limit"'));
-  for (const serverFilter of ['params.set("lang"', 'params.set("category"', 'params.set("from"', 'params.set("to"']) {
-    assert(!queryFn.includes(serverFilter), `filtre serveur encore présent: ${serverFilter}`);
+  assert(queryFn, "Fonction de requête absente");
+  const context = vm.createContext({ URLSearchParams, _newsLang: "all" });
+  vm.runInContext(queryFn, context);
+  // A capped global sample can omit an entire language. Only language is scoped on the server.
+  for (const lang of ["all","fr","en","es","de","ja","pt-BR","zh-CN"]) {
+    context._newsLang = lang;
+    const params = context.buildNewsQueryParamsV2(false, 1000, 1000);
+    assert.strictEqual(params.get("lang"), lang === "all" ? null : lang);
+    assert.strictEqual(params.get("limit"), "1000");
+    assert.strictEqual(params.get("offset"), "1000");
+    for (const filter of ["category","from","to"]) assert(!params.has(filter), `filtre serveur inattendu: ${filter}`);
   }
+  assert(almV2Js.includes("scope === _newsLang && !controller.signal.aborted"));
   assert(almV2Js.includes("function setNewsQuickRangeV2"));
   assert(almV2Js.includes("filteredNewsV2().length"));
-  assert(almV2Js.includes("✓ Article affiché à droite"));
-  assert(almV2Js.includes("Lire dans le panneau"));
+  // V2.2.0 deliberately removes the side reader and opens the actual article.
+  assert(almV2Js.includes('class="news-browse-layout"'));
+  assert(almV2Js.includes("openNewsArticleModalV2(item,readerItems"));
+  assert(almV2Js.includes('data-news-read-index'));
+  assert(!almV2Js.includes('id="newsReaderSide"'));
+  assert(read('scripts/test-v220-news-navigation.cjs').includes('Grid must not fetch article text'));
 });
 
 check("Beta 10 : Dictionnaire retrouve Shounen et les genres bibliothèque", () => {
@@ -1363,7 +1378,8 @@ check("Beta 15 : articles agrandis remis en paragraphes lisibles", () => {
   assert(almV2Js.includes("cleanNewsArticleBodyV2"));
   assert(almV2Js.includes("news-reader-lead"));
   assert(almV2Js.includes("news-reader-bullets"));
-  assert(almV2Js.includes("Une ou deux phrases, ~340 caractères maximum par bloc"));
+  assert(almV2Js.includes("const maxParagraph = 340"));
+  assert(read("scripts/test-v220-news-reader.cjs").includes("A long unbroken token is preserved"));
   assert(style.includes("max-width: 78ch"));
   assert(style.includes(".news-reader-bullets"));
 });
@@ -1389,15 +1405,17 @@ check("Beta 17 : bannière de complétion respecte réellement le snooze/navigat
   assert(!almV2Js.includes('completionBanner")?.classList.toggle("hidden", Boolean(window.__almBulkJobRunning))'));
 });
 
-check("Beta 17 : Distribution Anime DNA ouvre les animés par note", () => {
+check("Distribution Anime DNA : filtrage local des jaquettes par note", () => {
   const appJs = read("public/app.js");
   const style = read("public/style.css");
   assert(almV2Js.includes("data-dna-personal-score"));
-  assert(almV2Js.includes("window.showLibraryByPersonalScore"));
+  const gallery = read("public/v220-personal-insights.js");
+  assert(gallery.includes("filter=filter===value"));assert(gallery.includes("ALM_CATALOG.openRecords"));
+  assert(!indexHtml.includes('id="v220ScoreFilter"'));
   assert(appJs.includes("activePersonalScoreFilter"));
   assert(appJs.includes("showLibraryByPersonalScore"));
   assert(appJs.includes("activeScoreFilterChip"));
-  assert(indexHtml.includes("Clique sur une note pour ouvrir les animés correspondants"));
+  assert(indexHtml.includes("Clique sur une note pour filtrer les jaquettes"));
   assert(style.includes("button.dna-score-column.is-clickable"));
 });
 
@@ -1426,7 +1444,7 @@ check("Beta 17 : import BetaSeries en deux colonnes et résultats filtrables", (
 
 check("Beta 17 : articles longs encore plus aérés", () => {
   const style = read("public/style.css");
-  assert(almV2Js.includes("~340 caractères maximum par bloc"));
+  assert(almV2Js.includes("const maxParagraph = 340"));
   assert(almV2Js.includes("news-reader-credit"));
   assert(style.includes("max-width: 74ch"));
   assert(style.includes(".news-reader-text .news-reader-credit"));

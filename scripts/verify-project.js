@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {logger,runCommand,atomicJson}=require('./release-utils');
+const {logger,runCommand,atomicJson,redact}=require('./release-utils');
 const release=require('../release-version.json');
 
 // Historical test filenames are deliberately stable. Only their human-facing
@@ -9,6 +9,15 @@ const release=require('../release-version.json');
 function category(file){if(/build|package|release|beta58|beta70-windows/.test(file))return 'Publication';if(/karaoke|timeline|nocturne|ui-logic|polish|retours-window|native/.test(file))return 'Interface et karaoké';if(/38|39|40|41|42|43|44|45|46|audit|retours-runtime|association-concurrency/.test(file))return 'Données, sauvegardes et sécurité';if(/beta(23|26|48|49|50|51|52|53|54|55|56|57)|csv|betaseries|manual-add/.test(file))return 'Imports et bibliothèque';return 'Structure et régressions';}
 
 const exactNames=Object.freeze({
+ 'test-v220-vm-round3.cjs':'Cockpit, import local et maintenance : troisième recette VM',
+ 'test-v220-streaming-sources.cjs':'Sources de visionnage locales, URL validées et ouverture externe',
+ 'test-v220-source-preferences.cjs':'Sources : préférences privées, favori et portée par épisode',
+ 'test-v220-sources-ui.cjs':'Sources : ergonomie, réglages, recherche et ouverture',
+ 'test-v220-detail-navigation.cjs':'Navigation des fiches et jaquettes',
+ 'test-v220-news-reader.cjs':'Actualités : extraction éditoriale, RSS et lecture limitée',
+ 'test-v220-news-navigation.cjs':'Actualités : lecture directe, navigation et chargement à la demande',
+ 'test-v220-full-code-audit.cjs':'Inventaire syntaxique complet et contrôles du pont IPC',
+ 'test-v220-vm-feedback.cjs':'Cockpit et fichiers locaux : recette des retours VM',
  'test-update-cache-cleanup.cjs':'Stockage : anciens installateurs, protection et résultats',
  'test-windows-update-handoff.cjs':'Mises à jour Windows : confirmation avant fermeture et reprise',
  'test-v211-update-notifications.cjs':'Mises à jour : alertes persistantes et notifications système',
@@ -97,7 +106,7 @@ function diagnosticHeadline(output){
  const item=lines.find(s=>/^(?:AssertionError|SyntaxError|TypeError|ReferenceError|RangeError|Error:|\[ERR_|FAIL|KO\b|ÉCHEC\b)/.test(s))||lines.slice(-1)[0]||'Consulter le journal technique.';
  return item.replace(/test-beta\d+[\w-]*\.(?:cjs|js)/gi,'test historique').slice(0,240);
 }
-async function verifyProject({root=path.resolve(__dirname,'..'),reportFile,logFile,verbose=false,signal,run=runCommand,consoleOutput=console.log,heartbeatMs=15000}={}){
+async function verifyProject({root=path.resolve(__dirname,'..'),reportFile,logFile,verbose=false,signal,run=runCommand,consoleOutput=console.log,heartbeatMs=15000,technicalDiagnostics=verbose||process.env.GITHUB_ACTIONS==='true',technicalOutput=console.error}={}){
  const directory=path.join(root,'.release-work','verification');reportFile=reportFile||path.join(directory,'latest.json');logFile=logFile||path.join(directory,'verification-'+Date.now()+'.log');
  const log=logger(logFile,{consoleOutput,heartbeatMs});
  const original=JSON.parse(fs.readFileSync(path.join(root,'scripts/verification-plan.json'),'utf8')).steps;
@@ -123,8 +132,14 @@ async function verifyProject({root=path.resolve(__dirname,'..'),reportFile,logFi
    report.groups[group]=order;
    log.end(name,result.code===0?'OK':'ÉCHEC');
    if(result.code!==0){
-    consoleOutput('[vérification] '+release.publicVersion+' · '+label+' : '+diagnosticHeadline(result.output));
-    if(verbose)consoleOutput(String(result.output||'').split(/\r?\n/).slice(-35).join('\n'));
+    consoleOutput('[vérification] '+release.publicVersion+' · '+label+' : '+diagnosticHeadline(redact(result.output||'')));
+    // Technical diagnostics are deliberately separate from the public console.
+    // Keep the complete trace in the log, and surface a redacted excerpt in CI.
+    if(technicalDiagnostics){
+     technicalOutput('[vérification technique] Script en échec : '+file);
+     const excerpt=redact(String(result.output||'')).split(/\r?\n/).slice(-35).join('\n');
+     if(excerpt.trim())technicalOutput(excerpt);
+    }
     throw Error('Contrôle « '+label+' » en échec. Journal technique : '+logFile);
    }
   }

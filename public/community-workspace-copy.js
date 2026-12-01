@@ -147,6 +147,10 @@ seasonForgetTitle|Oublier les propositions visibles ?|Forget visible proposals?|
 seasonForgotten|{count} proposition(s) oubliée(s).|{count} proposals forgotten.|{count} propuestas olvidadas.|{count} Vorschläge vergessen.|{count}件を今後非表示にしました。|{count} sugestões esquecidas.|已忽略{count}条推荐。
 seasonForgetting|Oubli en cours…|Forgetting…|Olvidando…|Wird entfernt…|処理中…|Esquecendo…|正在处理…
 seasonForgetFailed|Impossible d’oublier les propositions. Réessaie.|Could not forget proposals. Try again.|No se pudieron olvidar las propuestas. Inténtalo de nuevo.|Vorschläge konnten nicht entfernt werden. Erneut versuchen.|候補を処理できませんでした。再試行してください。|Não foi possível esquecer as sugestões. Tente novamente.|无法忽略推荐，请重试。
+communityAddTo|Ajouter à|Add to|Añadir a|Hinzufügen|追加|Adicionar a|添加到
+communityChangeStatus|Modifier|Change|Cambiar|Ändern|変更|Alterar|修改
+communityChooseStatus|Choisir un statut|Choose status|Elegir estado|Status wählen|状態を選択|Escolher status|选择状态
+communityYourStatus|Mon statut|My status|Mi estado|Mein Status|自分の状態|Meu status|我的状态
 privacyPolicy|Politique de confidentialité|Privacy policy|Política de privacidad|Datenschutzerklärung|プライバシーポリシー|Política de privacidade|隐私政策
 legalNotice|Mentions légales|Legal notice|Aviso legal|Impressum|法的通知|Aviso legal|法律声明
 `.trim().split('\n');

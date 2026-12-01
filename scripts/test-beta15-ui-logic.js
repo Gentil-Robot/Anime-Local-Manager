@@ -22,21 +22,36 @@ function escapeHtmlV2(value) {
     .replaceAll("'", "&#039;");
 }
 
+// Since 2.2.0, editorial extraction runs on the server and the renderer
+// formats already extracted text. Test both stages instead of the old sidebar.
 const newsStart = alm.indexOf("function cleanNewsArticleBodyV2");
-const newsEnd = alm.indexOf("\n\nfunction renderNewsSideV2", newsStart);
-assert(newsStart >= 0 && newsEnd > newsStart, "fonctions Actualités Beta 15 introuvables");
+const newsEnd = alm.indexOf("const newsArticleFailuresV2", newsStart);
+assert(newsStart >= 0 && newsEnd > newsStart, "fonctions de lecture Actualités introuvables");
 const newsSandbox = { newsTruncateV2, escapeHtmlV2 };
 vm.createContext(newsSandbox);
 vm.runInContext(alm.slice(newsStart, newsEnd), newsSandbox);
 
-const title = "Memoirs of Amorous Gentlemen Musical Reveals October 15 Premiere, Lead Sophia Anne Caruso";
-const raw = `World • World • USA & Canada • Australia & New-Zealand • India • Southeast Asia • Français Views New Anime Encyclopedia Forum My ANN About Login or Register News ${title} posted on 2026-08-12 13:30 EDT by Alex Mateo. The American stage musical adaptation will premiere in New York City. Previews begin on September 25. The musical's staff also announced several members. The production is based on the manga and includes a large creative team. Another sentence adds enough material to verify that the output is broken into readable blocks.`;
+const { extractReadableArticle } = require(path.join(ROOT, "lib", "news-article-text.js"));
+const title = "Annonce fictive : une nouvelle adaptation musicale";
+const chrome = "World • World • USA & Canada • Australia & New-Zealand • India • Southeast Asia • Français Views New Anime Encyclopedia Forum My ANN About Login or Register";
+const first = "The fictional stage musical adaptation will premiere in New York City. Previews begin on September 25. The musical's staff also announced several members.";
+const second = "The production is based on a fictional manga and includes a large creative team. Another sentence adds enough material to verify that the output is broken into readable blocks.";
+const page = '<html><header><nav>' + chrome + '</nav></header><main><article><h1>' + title + '</h1><div class="article-body"><p>' + first + '</p><p>' + second + '</p></div></article></main></html>';
+const extracted = extractReadableArticle(page);
+assert.strictEqual(extracted.reason, null, "un article éditorial public doit être lisible");
+assert.strictEqual(extracted.text, first + "\n\n" + second, "le chrome doit être retiré par l'extracteur sans perdre le contenu éditorial");
+const raw = title + "\n\n" + extracted.text;
 const clean = newsSandbox.cleanNewsArticleBodyV2(raw, { title }, 7000);
-assert(!/^World\b/i.test(clean), "le chrome ANN doit être retiré");
-assert(!clean.startsWith(title), "le titre répété doit être retiré du corps");
+assert.strictEqual(clean, extracted.text, "le titre répété doit être retiré du corps");
+assert(!clean.includes(chrome), "la navigation de l'éditeur ne doit pas apparaître");
 const markup = newsSandbox.newsArticleTextMarkupV2(raw, 7000, { title });
-assert((markup.match(/<p/g) || []).length >= 2, "un article long doit produire plusieurs paragraphes");
+assert((markup.match(/<p/g) || []).length >= 2, "les paragraphes éditoriaux doivent être conservés");
 assert(markup.includes("news-reader-lead"), "le premier paragraphe doit être identifié comme accroche");
+assert(markup.includes(escapeHtmlV2(first)) && markup.includes(escapeHtmlV2(second)), "le contenu éditorial ne doit pas être perdu");
+const long = (first + " " + second + " ").repeat(3).trim();
+const longMarkup = newsSandbox.newsArticleTextMarkupV2(long, 7000);
+assert((longMarkup.match(/<p/g) || []).length >= 2, "un article long doit produire plusieurs paragraphes");
+assert.strictEqual(longMarkup.replace(/<\/p>\s*<p[^>]*>/g," ").replace(/<p[^>]*>|<\/p>/g,""), escapeHtmlV2(long), "le découpage d'un bloc long ne doit pas perdre de texte");
 
 const recoStart = alm.indexOf("function normalizeRecoSearchV2");
 const recoEnd = alm.indexOf("\nfunction hideRecoSuggestionsV2", recoStart);

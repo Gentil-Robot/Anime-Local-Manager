@@ -38,7 +38,7 @@ async function testApp(executable,{version,expectedCount,electron,log,signal,run
  }return {status:'passed',launches:2,exeSha256:fileHash(executable),runtime:results[1].runtime,catalogueCount:results[1].catalogueCount,imported:1,persistence:true,backup:true};
  }finally{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
 }
-async function smokeWindows({root,unpacked,installer,installerSmoke=false,log,signal,run=runCommand,platform=process.platform}={}){
+async function smokeWindows({root,unpacked,installer,installerSmoke=false,verifyInstalled=null,log,signal,run=runCommand,platform=process.platform}={}){
  if(platform!=='win32')throw Error('Essai natif Windows indisponible sur cette plateforme.');
  require('./check-packaged-integrity').verifyPreparedSource(path.join(unpacked,'resources/app.asar'),root);
  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')),exeName=(pkg.build.executableName||pkg.build.productName)+'.exe',appPath=path.join(unpacked,exeName),report={};
@@ -57,6 +57,7 @@ async function smokeWindows({root,unpacked,installer,installerSmoke=false,log,si
   const before=fileHash(path.join(unpacked,'resources/app.asar')),after=fileHash(path.join(installDir,'resources/app.asar'));if(before!==after)throw Error('ASAR installé incohérent.');
   report.installer={...await testApp(installedExe,proofOptions),asarSha256:after};
   report.updater=await require('./smoke-update-handoff.cjs').testUpdateHandoff({root,installer,installedExe,...proofOptions,smokeEnvironment,validateProof});
+  if(verifyInstalled)report.previousVersion=await verifyInstalled(installedExe,proofOptions);
  }finally{
   const uninstall=fs.readdirSync(installDir).filter(name=>/^Uninstall.*\.exe$/i.test(name));
   if(installed||uninstall.length){if(uninstall.length!==1)throw Error('Désinstallateur de test introuvable.');const result=await run(path.join(installDir,uninstall[0]),['/S'],{log,timeoutMs:120000});if(result.code!==0)throw Error('Désinstallation du test échouée.');}

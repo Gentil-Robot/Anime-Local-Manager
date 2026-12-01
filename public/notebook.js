@@ -8,6 +8,7 @@
  const button=(action,key,extra='')=>'<button type="button" data-notebook-action="'+action+'" '+extra+' data-notebook-text="'+key+'">'+esc(t(key))+'</button>';
  const input=(name,value='',extra='')=>'<input name="'+name+'" value="'+esc(value)+'" '+extra+'>';
  const area=(name,value='',max=50000)=>'<textarea name="'+name+'" maxlength="'+max+'" rows="4">'+esc(value)+'</textarea>';
+ const bulkText=(key,fallback)=>window.ALM_DESIGN?.t?.(key)||fallback;
  const statusOptions=selected=>['Completed','On-Hold','Watching','Plan to Watch','Dropped'].map(s=>'<option value="'+s+'" '+(s===selected?'selected':'')+' data-notebook-text="status_'+s+'">'+esc(t('status_'+s))+'</option>').join('');
  async function request(url,options={}){const r=await fetch(url,{...options,headers:{'Content-Type':'application/json',...options.headers}});const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.code||data.error||'ERROR'),data);return data;}
  const message=(dialog,key,vars)=>{const node=dialog.querySelector('.notebook-footer [role=status]');node.dataset.messageKey=key;node.dataset.messageVars=JSON.stringify(vars||{});node.textContent=t(key,vars);};
@@ -72,11 +73,29 @@
  function resetMatches(dialog){
   importGeneration++;dialog.querySelectorAll('.notebook-import-row').forEach(row=>{const state=matches.get(row);if(!state)return;state.sequence++;state.controller?.abort();row.removeAttribute('aria-busy');row.querySelector('[data-match-status]').textContent='';row.querySelector('[data-notebook-action=search-match]').disabled=false;});
  }
+ function uniqueBulkCandidate(row){
+  const candidates=matches.get(row)?.candidates||[],match=row.querySelector('.notebook-match');
+  if(!match||match.value||candidates.length!==1)return null;
+  const candidate=candidates[0],id=Number(candidate?.malId);
+  return Number.isSafeInteger(id)&&id>0?candidate:null;
+ }
  function updateImportSelection(){
   const panel=$('listImportPanel');if(!panel)return;
-  const rows=[...panel.querySelectorAll('.notebook-import-row')],selected=rows.filter(row=>row.querySelector('.notebook-select')?.checked&&row.querySelector('.notebook-match')?.value).length;
-  panel.querySelector('[data-notebook-action=commit-list]').disabled=!preview||!selected||panel.dataset.busy==='true';
-  const count=$('notebookSelectionCount');count.textContent=preview?t('selectionCount',{selected,total:rows.length}):'';
+  const rows=[...panel.querySelectorAll('.notebook-import-row')],blocked=panel.dataset.busy==='true';
+  const selectedRows=rows.filter(row=>{const check=row.querySelector('.notebook-select');return check&&!check.disabled&&check.checked&&row.querySelector('.notebook-match')?.value;}),selected=selectedRows.length;
+  panel.querySelector('[data-notebook-action=commit-list]').disabled=!preview||!selected||blocked;
+  $('notebookSelectionCount').textContent=preview?t('selectionCount',{selected,total:rows.length}):'';
+  const toolbar=$('notebookBulk');if(toolbar){
+   toolbar.hidden=!preview;
+   const selectable=rows.some(row=>{const check=row.querySelector('.notebook-select'),match=row.querySelector('.notebook-match');return check&&!check.checked&&match&&((!check.disabled&&!!match.value)||!!uniqueBulkCandidate(row));});
+   toolbar.querySelector('[data-notebook-action=select-all]').disabled=blocked||!selectable;
+   toolbar.querySelector('[data-notebook-action=deselect-all]').disabled=blocked||!selected;
+   toolbar.querySelector('[data-notebook-action=apply-bulk-status]').disabled=blocked||!selected;
+   $('notebookBulkStatus').disabled=blocked;
+   const pending=rows.filter(row=>{const match=row.querySelector('.notebook-match');return match&&!match.value;}).length;
+   const suggested=selectedRows.filter(row=>row.dataset.bulkSuggested==='true').length;
+   $('notebookBulkNotice').textContent=[t('bulkSelectionHelp'),pending?t('bulkPendingCount',{count:pending}):'',suggested?t('bulkSuggestedCount',{count:suggested}):''].filter(Boolean).join(' ');
+  }
  }
  function mountImportPanel(){
   const dialog=$('listImportPanel');if(!dialog||dialog.dataset.mounted)return;dialog.dataset.mounted='true';dialog.dataset.busy='false';dialog.dataset.dirty='false';
@@ -110,19 +129,41 @@
    const choose=document.createElement('button');choose.type='button';choose.className='notebook-candidate-choice';choose.dataset.notebookAction='choose-match';choose.dataset.malId=id;choose.setAttribute('aria-pressed',String(chosen));choose.setAttribute('aria-label',t('chooseMatch',{title:matchTitle(item)}));
    const title=document.createElement('strong');title.textContent=matchTitle(item);title.setAttribute('translate','no');
    const facts=document.createElement('small');facts.textContent=[item.type,item.year||String(item.startDate||'').slice(0,4)].filter(Boolean).join(' · ');
-   const badge=document.createElement('span');badge.className='notebook-candidate-badge';badge.textContent=(chosen?'✓ ':'')+t(chosen?'matchSelected':'useMatch');choose.append(title,facts,badge);
+   const badge=document.createElement('span');badge.className='notebook-candidate-badge';badge.textContent=(chosen?'✓ ':'')+t(chosen?(row.dataset.bulkSuggested==='true'?'bulkSuggestionSelected':'matchSelected'):'useMatch');choose.append(title,facts,badge);
    const detail=document.createElement('button');detail.type='button';detail.className='notebook-candidate-detail';detail.dataset.notebookAction='match-detail';detail.dataset.malId=id;detail.textContent=t('viewMatch');detail.setAttribute('aria-label',t('openMatch',{title:matchTitle(item)}));copy.append(choose,detail);card.append(cover,copy);grid.append(card);
   }
   row.querySelector('.notebook-no-match').hidden=all.length>0;
   const more=row.querySelector('[data-notebook-action=more-matches]');more.hidden=all.length<=4;more.textContent=t(state.expanded?'fewerMatches':'moreMatches',{count:all.length});
   const manual=row.querySelector('[data-notebook-action=manual-match]');manual.setAttribute('aria-pressed',String(value==='manual'));
  }
- function chooseMatch(row,id){
+ function chooseMatch(row,id,{bulk=false,refresh=true,focus=true}={}){
   if(!preview||$('listImportPanel').dataset.busy==='true')return;
-  const state=matches.get(row);if(!state||id!=='manual'&&!state.candidates.some(c=>String(c.malId)===id))return;
-  row.querySelector('.notebook-match').value=id;const include=row.querySelector('.notebook-select');include.disabled=false;include.checked=true;paintCandidates(row);updateImportSelection();
-  // Repainting must not strand keyboard users on the document body.
-  const button=[...row.querySelectorAll('[data-notebook-action=choose-match]')].find(b=>b.dataset.malId===id)||row.querySelector('[data-notebook-action=manual-match]');button?.focus({preventScroll:true});
+  const state=matches.get(row),match=row.querySelector('.notebook-match'),include=row.querySelector('.notebook-select');
+  if(!match||!include||!state||id!=='manual'&&!state.candidates.some(c=>String(c.malId)===id))return;
+  if(bulk)row.dataset.bulkSuggested='true';else delete row.dataset.bulkSuggested;
+  match.value=id;include.disabled=false;include.checked=true;paintCandidates(row);if(refresh)updateImportSelection();
+  // Bulk selection must not repeatedly move the keyboard focus or scroll the list.
+  if(focus){const button=[...row.querySelectorAll('[data-notebook-action=choose-match]')].find(b=>b.dataset.malId===id)||row.querySelector('[data-notebook-action=manual-match]');button?.focus({preventScroll:true});}
+ }
+ function applyBulkSelection(dialog,action){
+  if(!preview||dialog.dataset.busy==='true')return;
+  for(const row of dialog.querySelectorAll('.notebook-import-row')){
+   const check=row.querySelector('.notebook-select'),match=row.querySelector('.notebook-match'),status=row.querySelector('.notebook-row-status');
+   // Existing and invalid rows have no match field and can never be included.
+   if(!check||!match)continue;
+   if(action==='deselect-all'){if(!check.disabled)check.checked=false;continue;}
+   if(action==='apply-bulk-status'){if(!check.disabled&&check.checked&&match.value&&status)status.value=$('notebookBulkStatus').value;continue;}
+   if(action==='select-all'){
+    if(match.value&&!check.disabled)check.checked=true;
+    else if(!match.value){
+     const candidate=uniqueBulkCandidate(row);
+     // A single visible suggestion can be proposed by this explicit user action.
+     // Never guess among multiple candidates, invent an ID or create an unlinked title.
+     if(candidate)chooseMatch(row,String(candidate.malId),{bulk:true,refresh:false,focus:false});
+    }
+   }
+  }
+  updateImportSelection();window.ALM_SELECTS?.refresh?.();
  }
  function openMatch(row,id,source){
   const items=matches.get(row)?.candidates||[],index=items.findIndex(c=>String(c.malId)===id);if(index<0)return;
@@ -134,6 +175,7 @@
   const payload={text:$('notebookListText').value,delimiter:$('notebookDelimiter').value,header:$('notebookHeader').value==='auto'?'auto':$('notebookHeader').value==='true',status:$('notebookDefaultStatus').value,columns};
   const result=await request('/api/import/list/preview',{method:'POST',body:JSON.stringify(payload)});if(generation!==importGeneration)return;preview=result;
   $('notebookListPreview').innerHTML='<h3 id="notebookMatchesTitle" tabindex="-1" data-notebook-text="reviewMatches">'+esc(t('reviewMatches'))+'</h3><p data-notebook-text="matchHelp">'+esc(t('matchHelp'))+'</p>'+result.rows.map(row=>'<article class="notebook-import-row" data-key="'+esc(row.key)+'"><header><label class="notebook-check"><input type="checkbox" class="notebook-select" '+(row.invalid||row.existing||!row.selectedMalId?'disabled':'checked')+'><span translate="no">'+esc(row.title)+'</span></label>'+(row.invalid||row.existing?'<small data-notebook-status="'+esc(row.status)+'">'+esc(t('status_'+row.status))+(row.score?' · '+esc(row.score)+'/10':'')+'</small>':'<div class="notebook-import-state">'+label('status','<select class="notebook-row-status">'+statusOptions(row.status)+'</select>')+(row.score?'<small>'+esc(row.score)+'/10</small>':'')+'</div>')+'</header>'+(row.invalid?'<p data-notebook-text="invalidRow">'+esc(t('invalidRow'))+'</p>':row.existing?'<p data-notebook-text="alreadyExists">'+esc(t('alreadyExists'))+'</p>':'<input type="hidden" class="notebook-match" value="'+esc(row.selectedMalId||'')+'"><div class="notebook-candidates"></div><p class="notebook-no-match" data-notebook-text="noMatches">'+esc(t('noMatches'))+'</p>'+button('more-matches','moreMatches')+'<form class="notebook-match-search"><label><span data-notebook-text="searchMatch">'+esc(t('searchMatch'))+'</span><input type="search" maxlength="160" minlength="2" required aria-label="'+esc(t('searchMatch'))+'" value="'+esc(row.title)+'"></label>'+button('search-match','searchMatch')+'</form><p class="notebook-match-status" data-match-status role="status" aria-live="polite"></p>'+button('manual-match','manual','class="notebook-manual" aria-pressed="false"'))+(row.notes?'<details class="notebook-import-notes"><summary data-notebook-text="notes">'+esc(t('notes'))+'</summary><p class="notebook-preview">'+esc(row.notes)+'</p></details>':'')+'</article>').join('');
+  const bulk=document.createElement('div');bulk.id='notebookBulk';bulk.className='alm-bulk-toolbar';bulk.innerHTML='<div class="alm-bulk-selection"><button type="button" data-notebook-action="select-all" data-design-text="bulkSelectAll">'+esc(bulkText('bulkSelectAll','Select all'))+'</button><button type="button" data-notebook-action="deselect-all" data-design-text="bulkDeselectAll">'+esc(bulkText('bulkDeselectAll','Deselect all'))+'</button></div><div class="alm-bulk-status-group"><label for="notebookBulkStatus"><span data-design-text="bulkStatus">'+esc(bulkText('bulkStatus',t('defaultStatus')))+'</span><select id="notebookBulkStatus">'+statusOptions($('notebookDefaultStatus').value)+'</select></label><button type="button" data-notebook-action="apply-bulk-status" data-design-text="bulkApply">'+esc(bulkText('bulkApply','Apply to selected'))+'</button></div><p id="notebookBulkNotice" class="notebook-bulk-notice" data-no-i18n role="status" aria-live="polite"></p>'; $('notebookMatchesTitle').after(bulk);
   for(const row of dialog.querySelectorAll('.notebook-import-row')){const data=result.rows.find(r=>String(r.key)===row.dataset.key);if(data.invalid||data.existing)continue;matches.set(row,{candidates:data.candidates||[],expanded:false,sequence:0});paintCandidates(row);}
   $('notebookImportSource').open=false;$('notebookImportScroll').scrollTop=0;$('notebookMatchesTitle').focus({preventScroll:true});message(dialog,'previewOnly');
  });updateImportSelection();}
@@ -148,7 +190,7 @@
    const value=row.querySelector('.notebook-match').value,selected=state.candidates.find(c=>String(c.malId)===value),items=(data.items||[]).slice(0,20).filter(c=>Number.isSafeInteger(Number(c.malId))&&Number(c.malId)>0);
    state.candidates=[...new Map([...(selected?[selected]:[]),...items].map(c=>[Number(c.malId),c])).values()];state.expanded=false;paintCandidates(row);status.textContent=t(items.length?'matchResults':'noSearchResults',{count:items.length});
   }catch(e){if(current())status.textContent=t('matchSearchError');}
-  finally{if(current()){button.disabled=false;row.removeAttribute('aria-busy');}}
+  finally{if(current()){button.disabled=false;row.removeAttribute('aria-busy');updateImportSelection();}}
  }
  async function commit(dialog){if(!preview||dialog.dataset.busy==='true')return;resetMatches(dialog);await busy(dialog,async()=>{
   const selections=[];for(const row of dialog.querySelectorAll('.notebook-import-row'))if(row.querySelector('.notebook-select').checked){const v=row.querySelector('.notebook-match')?.value;if(!v)throw {code:'LIST_SELECTION'};selections.push({key:row.dataset.key,...(v==='manual'?{manual:true}:{malId:Number(v)}),status:row.querySelector('.notebook-row-status').value});}if(!selections.length)throw {code:'LIST_SELECTION'};
@@ -163,6 +205,7 @@
   if(action==='open-notebook')open(b.dataset.id);else if(action==='memories')memories();else if(action==='import-list')importDialog();else if(action==='export-dialog')exports();else if(action==='close-import'){if(dialog.dataset.busy!=='true')dialog.closest('dialog').close();}else if(action==='close')close(dialog);else if(action==='add-episode'){if(dialog.querySelectorAll('.notebook-episode').length>=300){message(dialog,'invalid');return;}$('notebookEpisodes').insertAdjacentHTML('beforeend',episodeRow());dialog.dataset.dirty='true';$('notebookEpisodes').lastElementChild.querySelector('input').focus();}
   else if(action==='add-award'){$('notebookAwards').insertAdjacentHTML('beforeend',awardRow());dialog.dataset.dirty='true';$('notebookAwards').lastElementChild.querySelector('input').focus();}
   else if(action==='remove-entry'){b.closest('fieldset').remove();dialog.dataset.dirty='true';}
+  else if(['select-all','deselect-all','apply-bulk-status'].includes(action))applyBulkSelection(dialog,action);
   else if(action==='choose-match')chooseMatch(b.closest('.notebook-import-row'),b.dataset.malId);
   else if(action==='manual-match')chooseMatch(b.closest('.notebook-import-row'),'manual');
   else if(action==='match-detail')openMatch(b.closest('.notebook-import-row'),b.dataset.malId,b);
