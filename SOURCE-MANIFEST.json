@@ -17,8 +17,8 @@
     },
     {
       "path": ".github/workflows/windows-installer.yml",
-      "bytes": 5230,
-      "sha256": "bf4f1d5c67e445717ba7375ca6e09aaa563bfaa0d870c2f881f0b40a79f95744"
+      "bytes": 5638,
+      "sha256": "10af0f7e5296c8e54a3dfbb8e3ec8a46ce846dd3195b9c78a530b7364a44f3d2"
     },
     {
       "path": ".gitignore",
@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 30732,
-      "sha256": "7a229dd6b65563a526c09e65b29cc152ef9e75b0883fd1952f3e307bfc6c782b"
+      "bytes": 31543,
+      "sha256": "61a0ef48870ee2b5ac27ee11561e1435e47ee54443ef79d8b56bc105d2bda0b1"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -2797,8 +2797,8 @@
     },
     {
       "path": "scripts/check-packaged-integrity.js",
-      "bytes": 2952,
-      "sha256": "131aa7d533cf3562408af40f68b0f54355479d9fabf568c0b1787ab604a7985f"
+      "bytes": 3332,
+      "sha256": "0d4207b150cbbd84ef5cce31341d9c1a78dfff9234e2f95d8b45081de562810c"
     },
     {
       "path": "scripts/check-source-files.js",
@@ -3022,8 +3022,8 @@
     },
     {
       "path": "scripts/release-windows.js",
-      "bytes": 19222,
-      "sha256": "e4d47986389fd3469075b274fdc476892f3fc1e3698a4e61a87aea2c45e6611d"
+      "bytes": 23337,
+      "sha256": "fbfafd431bbbcea6058723652561e8e7ea39832a0f0cc661be220ba9c1d22ed2"
     },
     {
       "path": "scripts/release-workspace.js",
@@ -4262,8 +4262,8 @@
     },
     {
       "path": "scripts/test-v220-release-isolation.cjs",
-      "bytes": 2393,
-      "sha256": "702b2b9646c4461fc9e4be4b7c4b7777789efe45f92d2fc31c224fb5c9532b6e"
+      "bytes": 8067,
+      "sha256": "9560201c6fafeede76f5d6e66255d2baa0e34c44794a8431e440e12f5fceab7f"
     },
     {
       "path": "scripts/test-v220-review.cjs",

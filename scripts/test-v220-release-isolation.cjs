@@ -5,9 +5,26 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const source=yaml.load(read('.github/workflows/source-review.yml'));
 const release=yaml.load(read('.github/workflows/windows-installer.yml'));
 assert.equal(source.permissions.contents,'read');
-assert.equal(release.permissions.contents,'read');
-assert(!release.jobs.publish);
-assert(!release.on.push);
+assert.deepEqual(release.permissions,{contents:'read'});
+assert.deepEqual(Object.keys(release.on).sort(),['push','workflow_dispatch']);
+assert.deepEqual(release.on.push,{branches:['release/v2.2.0']});
+assert.equal(release.on.workflow_dispatch,null);
+assert.deepEqual(Object.keys(release.jobs).sort(),['installer','update-helper']);
+const allowedRef="github.ref == 'refs/heads/release/v2.2.0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')";
+for(const job of Object.values(release.jobs)){
+ assert.equal(job.if,allowedRef);assert(!job.permissions||JSON.stringify(job.permissions)===JSON.stringify({contents:'read'}));
+ for(const step of job.steps){
+  if(step.uses){assert.match(step.uses,/^actions\/(?:checkout|setup-node|cache|upload-artifact)@[a-f0-9]{40}$/);if(step.uses.startsWith('actions/checkout@'))assert.equal(step.with['persist-credentials'],false);}
+ }
+}
+assert.equal(release.jobs.installer.needs,'update-helper');
+const distributionStep=release.jobs.installer.steps.find(s=>s.env?.ALM_DISTRIBUTION_VALIDATION==='1');
+assert(distributionStep);assert.equal(distributionStep.env.ALM_INSTALLER_TEST_DISPOSABLE,'1');assert.equal(distributionStep.env.ALM_VERIFY_PREVIOUS_RELEASE,'1');
+assert.match(distributionStep.run,/node scripts\/release-windows\.js --ci/);
+const artifactStep=release.jobs.installer.steps.find(s=>s.with?.name?.startsWith('ALM-Windows-'));
+assert(artifactStep);assert.equal(artifactStep.if,'success()');
+assert(release.jobs.installer.steps.some(s=>s.run?.includes('ALM_DISTRIBUTION_APPROVAL_MISSING')));
+assert(release.jobs.installer.steps.some(s=>s.run?.includes('ALM_DISTRIBUTION_VALIDATION_INCOMPLETE')));
 for(const job of Object.values(source.jobs)){
  assert(!job.permissions||job.permissions.contents==='read');
  assert(!JSON.stringify(job).includes('secrets.'));
@@ -34,4 +51,42 @@ assert.match(builder,/pkg\.name='anime-local-manager-vm-test'/);
 assert.match(builder,/'--publish','never'/);
 assert.match(builder,/if\(removeMaintenance\)\{app\.quit\(\);return;\}/);
 assert.match(read('scripts/v220-smoke-linux.cjs'),/assert\.equal\(process\.env\.GITHUB_ACTIONS,'true'\)/);
-console.log('OK release isolation: read-only CI, no automatic or scripted publication, separate Windows/Linux package identity and gated artifacts.');
+// Exercise the real staging guard against wrong branch, context and resume,
+// and verify the conversion never mutates the source candidate or its manifest.
+const R=require('./release-windows'),U=require('./release-utils'),{REQUIRED,checkSource}=require('./check-source-files');
+const env={GITHUB_ACTIONS:'true',RUNNER_OS:'Windows',GITHUB_REPOSITORY:'Gentil-Robot/Anime-Local-Manager',GITHUB_REF:'refs/heads/release/v2.2.0',
+ GITHUB_WORKFLOW_REF:'Gentil-Robot/Anime-Local-Manager/.github/workflows/windows-installer.yml@refs/heads/release/v2.2.0',
+ GITHUB_EVENT_NAME:'push',GITHUB_SHA:'a'.repeat(40),ALM_DISTRIBUTION_VALIDATION:'1',ALM_INSTALLER_TEST_DISPOSABLE:'1',ALM_VERIFY_PREVIOUS_RELEASE:'1'};
+const options={env,platform:'win32',installerSmoke:true};
+assert.equal(R.assertDistributionContext(options).commit,env.GITHUB_SHA);
+for(const [key,value] of Object.entries(env))assert.throws(()=>R.assertDistributionContext({...options,env:{...env,[key]:'invalid'}}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/,key);
+assert.throws(()=>R.assertDistributionContext({...options,platform:'linux'}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/);
+assert.throws(()=>R.assertDistributionContext({...options,installerSmoke:false}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/);
+assert.throws(()=>R.assertDistributionContext({...options,resume:true}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/);
+const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'alm-distribution-gate-'));
+try{
+ const original=path.join(temp,'source'),stage=path.join(temp,'stage');
+ const names=new Set([...REQUIRED,'public/release-version.js','community/site/release-version.js','community/site/release-manifest.json']);
+ function write(name,data){const file=path.join(original,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,data);}
+ for(const name of names)write(name,'fixture '+name);
+ for(const name of ['package.json','release-version.json','public/release-version.js','community/site/release-version.js'])write(name,read(name));
+ const entry=name=>({path:name,bytes:fs.statSync(path.join(original,name)).size,sha256:U.fileHash(path.join(original,name))});
+ const siteEntry=entry('community/site/release-version.js');write('community/site/release-manifest.json',JSON.stringify({files:[{...siteEntry,path:'release-version.js'}]}));
+ write('SOURCE-MANIFEST.json',JSON.stringify({schema:1,files:[...names].map(entry)}));
+ const originalHash=U.fileHash(path.join(original,'SOURCE-MANIFEST.json'));
+ fs.cpSync(original,stage,{recursive:true});
+ assert.throws(()=>R.prepareDistributionCandidate(original,original,options),/ALM_DISTRIBUTION_STAGE_REQUIRED/);
+ assert.throws(()=>R.prepareDistributionCandidate(original,stage,{...options,env:{...env,GITHUB_REF:'refs/heads/main'}}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/);
+ const proof=R.prepareDistributionCandidate(original,stage,options);
+ assert.equal(proof.status,'approved-staging');assert.notEqual(proof.originalMetadataSha256,proof.stagedMetadataSha256);assert(checkSource(stage).ok);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(stage,'release-version.json'),'utf8')).releaseCandidate,false);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(original,'release-version.json'),'utf8')).releaseCandidate,true);
+ assert.equal(U.fileHash(path.join(original,'SOURCE-MANIFEST.json')),originalHash);assert(checkSource(original).ok);
+ assert.match(fs.readFileSync(path.join(stage,'public/release-version.js'),'utf8'),/"releaseCandidate":false/);
+ assert.equal(fs.readFileSync(path.join(stage,'public/release-version.js'),'utf8'),fs.readFileSync(path.join(stage,'community/site/release-version.js'),'utf8'));
+ assert.throws(()=>R.prepareDistributionCandidate(original,stage,options),/ALM_DISTRIBUTION_STAGE_INTEGRITY/);
+}finally{fs.rmSync(temp,{recursive:true,force:true});}
+const windowsRelease=read('scripts/release-windows.js');
+assert(windowsRelease.indexOf("await step('audit'")<windowsRelease.indexOf("await step('verification'"));
+assert(windowsRelease.indexOf("await step('verification'")<windowsRelease.indexOf('if(distribution){report.distribution=prepareDistributionCandidate'));
+console.log('OK release isolation: read-only CI, branch-limited validation, no automatic publication, isolated preview and verified distribution staging.');

@@ -25,6 +25,7 @@ jobs:
       - name: Confirmation native du lanceur Windows
         run: node scripts/probe-windows-update-helper.cjs
   installer:
+    if: github.ref == 'refs/heads/release/v2.2.0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     concurrency:
       group: alm-build-${{ github.ref }}
       cancel-in-progress: true
@@ -68,6 +69,7 @@ jobs:
           ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-downloads/builder
           ALM_INSTALLER_TEST_DISPOSABLE: '1'
           ALM_VERIFY_PREVIOUS_RELEASE: '1'
+          ALM_DISTRIBUTION_VALIDATION: '1'
         run: |
           node scripts/release-windows.js --ci
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -79,6 +81,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $report = Get-Content dist/release-check.json -Raw | ConvertFrom-Json
+          if ($report.distribution.status -ne 'approved-staging' -or $report.distribution.commit -cne $env:GITHUB_SHA -or $report.distribution.stagedMetadataSha256 -notmatch '^[0-9a-f]{64}$') { throw 'ALM_DISTRIBUTION_APPROVAL_MISSING' }
           if ($report.status -ne 'passed' -or $report.smoke.installer.status -ne 'passed' -or $report.smoke.updater.status -ne 'passed' -or $report.smoke.previousVersion.status -ne 'passed' -or $report.smoke.previousVersion.productionIdentityReplacement -ne $true) { throw 'ALM_DISTRIBUTION_VALIDATION_INCOMPLETE' }
           $installers = @(Get-ChildItem dist -File -Filter '*Setup-x64.exe')
           if ($installers.Count -ne 1 -or $installers[0].Name -ne 'Anime-Local-Manager-2.2.0-Setup-x64.exe') { throw 'ALM_DISTRIBUTION_ARTIFACT_MISMATCH' }

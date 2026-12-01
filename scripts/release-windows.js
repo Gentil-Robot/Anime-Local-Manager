@@ -52,6 +52,42 @@ function electronRuntimeReady(root,version,platform=process.platform){
   return fs.readFileSync(path.join(directory,'dist/version'),'utf8').trim().replace(/^v/,'')===version&&fs.readFileSync(path.join(directory,'path.txt'),'utf8').trim()===binary&&fs.statSync(path.join(directory,'dist',binary)).isFile();
  }catch{return false;}
 }
+// Production identity is authorized only for the disposable, read-only
+// distribution-validation workflow. The repository and ordinary development
+// builds remain candidates; no publishing credential or action is introduced.
+function assertDistributionContext({env=process.env,platform=process.platform,installerSmoke=false,resume=false}={}){
+ const branch='refs/heads/release/v2.2.0',repo='gentil-robot/anime-local-manager';
+ if(platform!=='win32'||!installerSmoke||resume||env.GITHUB_ACTIONS!=='true'||env.RUNNER_OS!=='Windows'||String(env.GITHUB_REPOSITORY||'').toLowerCase()!==repo||env.GITHUB_REF!==branch||
+  String(env.GITHUB_WORKFLOW_REF||'').toLowerCase()!==repo+'/.github/workflows/windows-installer.yml@'+branch||
+  !['push','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA||'')||
+  env.ALM_DISTRIBUTION_VALIDATION!=='1'||env.ALM_INSTALLER_TEST_DISPOSABLE!=='1'||env.ALM_VERIFY_PREVIOUS_RELEASE!=='1')throw Error('ALM_DISTRIBUTION_CONTEXT_REQUIRED');
+ return {commit:env.GITHUB_SHA,branch};
+}
+function prepareDistributionCandidate(root,stage,options){
+ const context=assertDistributionContext(options);
+ if(fs.realpathSync(root)===fs.realpathSync(stage))throw Error('ALM_DISTRIBUTION_STAGE_REQUIRED');
+ const sourceFile=path.join(stage,'SOURCE-MANIFEST.json'),source=JSON.parse(fs.readFileSync(sourceFile,'utf8'));
+ if(U.fileHash(sourceFile)!==U.fileHash(path.join(root,'SOURCE-MANIFEST.json'))||!checkSource(stage).ok)throw Error('ALM_DISTRIBUTION_STAGE_INTEGRITY');
+ const metadataFile=path.join(stage,'release-version.json'),candidate=JSON.parse(fs.readFileSync(metadataFile,'utf8')),pkg=JSON.parse(fs.readFileSync(path.join(stage,'package.json'),'utf8'));
+ if(candidate.technicalVersion!=='2.2.0'||candidate.previousValidatedVersion!=='2.1.3'||candidate.releaseCandidate!==true||candidate.qualifier!=='Bêta stable'||candidate.distributionChannel!=='beta'||candidate.githubPrerelease!==true||
+  pkg.version!==candidate.technicalVersion||pkg.build?.appId!=='fr.gentilrobot.animelocalmanager')throw Error('ALM_DISTRIBUTION_CANDIDATE_MISMATCH');
+ const originalMetadataSha256=U.fileHash(metadataFile),metadata={...candidate,releaseCandidate:false};
+ const siteFile=path.join(stage,'community/site/release-manifest.json'),site=JSON.parse(fs.readFileSync(siteFile,'utf8'));
+ function updateEntry(manifest,name,file){
+  const entries=manifest.files.filter(x=>x.path===name);
+  if(entries.length!==1)throw Error('ALM_DISTRIBUTION_MANIFEST_ENTRY '+name);
+  entries[0].bytes=fs.statSync(file).size;entries[0].sha256=U.fileHash(file);
+ }
+ const generated='// Generated from release-version.json by scripts/sync-release-version.cjs.\n'+
+  "(()=>{'use strict';window.ALM_RELEASE=Object.freeze("+JSON.stringify(metadata)+');})();\n';
+ U.atomicJson(metadataFile,metadata);
+ for(const name of ['public/release-version.js','community/site/release-version.js'])fs.writeFileSync(path.join(stage,name),generated,'utf8');
+ updateEntry(site,'release-version.js',path.join(stage,'community/site/release-version.js'));U.atomicJson(siteFile,site);
+ for(const name of ['release-version.json','public/release-version.js','community/site/release-version.js','community/site/release-manifest.json'])updateEntry(source,name,path.join(stage,name));
+ U.atomicJson(sourceFile,source);
+ if(!checkSource(stage).ok)throw Error('ALM_DISTRIBUTION_STAGED_MANIFEST_INVALID');
+ return {status:'approved-staging',...context,originalMetadataSha256,stagedMetadataSha256:U.fileHash(metadataFile),stagedManifestSha256:U.fileHash(sourceFile)};
+}
 async function releaseWindows({root=path.resolve(__dirname,'..'),resume=false,installerSmoke=false,verifyOnly=false,verbose=false,signal,platform=process.platform,run=U.runCommand,verify=verifyProject,smoke,inspect=checkArtifacts,consoleOutput=console.log,now=Date.now,workspaceOptions}={}){
  if(!validNode())throw Error('Node.js corrigé requis : 22.23.5+ (branche 22) ou 24.22.3+ (branche 24) ; la version de construction validée est indiquée dans .node-version.');
  if(platform!=='win32'&&!verifyOnly)throw Error('Cette publication requiert Windows pour tester le livrable réel. Utiliser GitHub Actions ou la VM Windows.');
@@ -59,7 +95,10 @@ async function releaseWindows({root=path.resolve(__dirname,'..'),resume=false,in
  const sourceStart=now();
  const checked=checkSource(root);if(!checked.ok)throw Error('Archive modifiée ou incomplète : '+checked.issues.slice(0,3).join('; '));
  const sourceIntegrityMs=now()-sourceStart;
- const pkg=read(path.join(root,'package.json'));let work,workspace;fs.mkdirSync(path.join(root,'logs'),{recursive:true});
+ const pkg=read(path.join(root,'package.json')),candidate=read(path.join(root,'release-version.json'),null);
+ const distribution=candidate?.releaseCandidate===true&&!verifyOnly;
+ if(distribution)assertDistributionContext({platform,installerSmoke,resume});
+ let work,workspace;fs.mkdirSync(path.join(root,'logs'),{recursive:true});
  const stamp=new Date(now()).toISOString().replace(/[:.]/g,'-'),log=U.logger(path.join(root,'logs','publication-'+stamp+'.log'),{consoleOutput});
  const report={schema:2,version:pkg.version,status:'running',startedAt:new Date(sourceStart).toISOString(),target:'nsis',steps:[],
   preparationTimings:{sourceIntegrityMs},
@@ -105,6 +144,8 @@ async function releaseWindows({root=path.resolve(__dirname,'..'),resume=false,in
    if(resume&&previous?.status==='passed'&&previous.key===key&&previous.dependencyDigest===dependencyDigest&&previous.report&&U.verifiedFile(previous.report)){report.verification=read(previous.report.path);log.say('Tests déjà réussis pour ces mêmes sources et outils.');return;}
    const file=path.join(runDir,'verification.json');try{report.verification=await verify({root,reportFile:file,logFile:path.join(runDir,'verification.log'),verbose,signal,consoleOutput});}finally{for(const name of ['verification.log','verification.json']){const origin=path.join(runDir,name);if(fs.existsSync(origin))fs.copyFileSync(origin,path.join(root,'logs',name));}}checkpoint.steps.verification={status:'passed',key,dependencyDigest,report:{path:file,bytes:fs.statSync(file).size,sha256:U.fileHash(file)}};
   });
+  // Only after the unchanged source has passed dependency audits and all tests.
+  if(distribution){report.distribution=prepareDistributionCandidate(root,stage,{platform,installerSmoke,resume});save();log.say('Identité de distribution validée uniquement dans la copie de compilation.');}
   await step('metadata',async()=>{const result=await execute(process.execPath,[path.join(stage,'scripts/prepare-metadata-release.js')],stage,{timeoutMs:120000});if(result.code!==0)throw Error('Catalogue embarqué non vérifié. '+result.output.slice(-1000));const manifest=read(path.join(stage,'data/database/metadata-manifest.json'));const snapshot=path.join(stage,'data/database/metadata-full.sql.gz');report.metadata={bytes:fs.statSync(snapshot).size,sha256:U.fileHash(snapshot),manifest};});
   if(verifyOnly){report.status='verified';return report;}
   const unpacked=path.join(stage,'dist/win-unpacked'),target=artifactPaths(stage,pkg).nsis;
@@ -139,5 +180,5 @@ async function releaseWindows({root=path.resolve(__dirname,'..'),resume=false,in
   }finally{log.close();workspace?.release();}
  }
 }
-module.exports={releaseWindows,validNode,auditSummary,auditGate,auditPackages,sourceStage,stagedSourceValid,stagedDependenciesValid,electronRuntimeReady};
+module.exports={releaseWindows,assertDistributionContext,prepareDistributionCandidate,validNode,auditSummary,auditGate,auditPackages,sourceStage,stagedSourceValid,stagedDependenciesValid,electronRuntimeReady};
 if(require.main===module){const args=process.argv.slice(2),allowed=new Set(['--resume','--ci','--installer-smoke','--verify-only','--verbose','nsis']);if(args.some(arg=>!allowed.has(arg))){console.error('Usage : node scripts/release-windows.js [--resume] [--ci] [--verbose]');process.exitCode=1;}else{const controller=new AbortController();process.on('SIGINT',()=>controller.abort());releaseWindows({resume:args.includes('--resume'),installerSmoke:args.includes('--ci')||args.includes('--installer-smoke'),verifyOnly:args.includes('--verify-only'),verbose:args.includes('--verbose'),signal:controller.signal}).catch(error=>{console.error('[publication] '+error.message);process.exitCode=controller.signal.aborted?130:1;});}}

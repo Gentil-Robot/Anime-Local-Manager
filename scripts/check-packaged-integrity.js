@@ -31,6 +31,11 @@ function verifyPreparedSource(archive,root){
  const asar=require('@electron/asar');asar.uncache(archive);const pkg=JSON.parse(asar.extractFile(archive,'package.json').toString());const source=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
  if(pkg.version!==source.version)throw Error('Version du paquet différente des sources.');
  for(const name of ['main.js','server.js','lib/release-smoke.js']){const original=fs.readFileSync(path.join(root,name)),packed=asar.extractFile(archive,path.normalize(name));if(!original.equals(packed))throw Error('Code du paquet différent des sources : '+name);}
+ // A promoted candidate must contain the exact staged release metadata.
+ for(const name of ['release-version.json','public/release-version.js']){
+  const file=path.join(root,name);
+  if(fs.existsSync(file)&&!fs.readFileSync(file).equals(asar.extractFile(archive,path.normalize(name))))throw Error('Métadonnées de distribution différentes des sources préparées : '+name);
+ }
  return checkArchive(archive);
 }
 module.exports.verifyPreparedSource=verifyPreparedSource;
