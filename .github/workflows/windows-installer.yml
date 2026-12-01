@@ -48,7 +48,8 @@ jobs:
       - name: Vérification du verrou de sécurité cross-spawn
         run: |
           $ErrorActionPreference = 'Stop'
-          $entry = (Get-Content package-lock.json -Raw | ConvertFrom-Json).packages.'node_modules/cross-spawn'
+          $lock = Get-Content package-lock.json -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+          $entry = $lock['packages']['node_modules/cross-spawn']
           if ($entry.version -ne '7.1.2' -or $entry.dev -ne $true) { throw 'ALM_CROSS_SPAWN_LOCK' }
           $metadata = npm view cross-spawn@7.1.2 dist --json --registry=https://registry.npmjs.org/
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

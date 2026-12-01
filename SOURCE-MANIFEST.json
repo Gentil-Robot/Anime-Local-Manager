@@ -17,8 +17,8 @@
     },
     {
       "path": ".github/workflows/windows-installer.yml",
-      "bytes": 5176,
-      "sha256": "32faeed90eb19103ff8dd4972205cc7762015b2ea254c04ab286083943549e5f"
+      "bytes": 5230,
+      "sha256": "bf4f1d5c67e445717ba7375ca6e09aaa563bfaa0d870c2f881f0b40a79f95744"
     },
     {
       "path": ".gitignore",
