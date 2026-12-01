@@ -18,6 +18,13 @@ function localModules(files,read){
 }
 function sourceRuntimeFiles(root){
  const files=new Set();function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){if(['node_modules','.release-work','dist','logs'].includes(entry.name))continue;const file=path.join(dir,entry.name);if(entry.isDirectory())walk(file);else if(entry.isFile())files.add(path.relative(root,file).split(path.sep).join('/'));}}walk(root);
- const result=localModules(files,name=>fs.readFileSync(path.join(root,name)));for(const name of ['public/index.html','package.json'])result.add(name);return result;
+ const result=localModules(files,name=>fs.readFileSync(path.join(root,name)));
+ // These files are loaded by the UI or consumed as release metadata, not
+ // necessarily discovered through literal CommonJS imports.
+ for(const name of ['public/index.html','package.json','release-version.json','public/release-version.js']){
+  if(!files.has(name))throw Error('Fichier runtime absent des sources : '+name);
+  result.add(name);
+ }
+ return result;
 }
 module.exports={localModules,sourceRuntimeFiles,archiveName};

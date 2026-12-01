@@ -622,8 +622,8 @@
     },
     {
       "path": "docs/RECETTE-V220-VM-TEST.md",
-      "bytes": 31543,
-      "sha256": "61a0ef48870ee2b5ac27ee11561e1435e47ee54443ef79d8b56bc105d2bda0b1"
+      "bytes": 32214,
+      "sha256": "7a4e435d44aa417bec573d4a86c2c640eb193359cbc5dcdcc7da4cc5e85787ab"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -2902,8 +2902,8 @@
     },
     {
       "path": "scripts/package-local-modules.js",
-      "bytes": 1866,
-      "sha256": "69908c3162a06e10323afa456009e74dbcc42c3b46608dc64b6323dec61258ef"
+      "bytes": 2144,
+      "sha256": "3ed8093858b7c34d1a9aae88b0ac5c07fcb68738772761d66157f38d5ffdcf4c"
     },
     {
       "path": "scripts/package-phase-timer.js",
@@ -3497,8 +3497,8 @@
     },
     {
       "path": "scripts/test-beta58-smoke.js",
-      "bytes": 5670,
-      "sha256": "a5b352e2d3581f4110c524583b52f354949f751b7ab1ca50c4ee22ff15923d9d"
+      "bytes": 6638,
+      "sha256": "b53062513af44175a1ab06ccb31637073818e5a663b0178f04b597ceb7ee4d4f"
     },
     {
       "path": "scripts/test-beta58-tooling.js",
