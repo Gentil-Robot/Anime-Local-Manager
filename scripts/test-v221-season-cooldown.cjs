@@ -1,0 +1,63 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
+const {createAniListFetch}=require('../lib/anilist-fetch');
+const {fetchSeasonBatchWithCooldown,seasonScanTerminal,deferSeasonProvider}=require('../lib/season-scan-control');
+const endpoint='https://graphql.anilist.co',base=Date.parse('2026-12-07T08:00:00Z');
+const limited=ms=>Object.assign(Error('ALM_ANILIST_RATE_LIMIT'),{code:'ALM_ANILIST_RATE_LIMIT',retryable:false,retryAfterMs:ms});
+const newJob=()=>({controller:new AbortController(),networkRequests:0,phase:'relations',cancelRequested:false,retryAt:0});
+(async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'alm221-provider-'));
+ try{
+  let now=base,calls=0;
+  const file=path.join(dir,'pause.json'),first=createAniListFetch({now:()=>now,fetchImpl:async()=>{calls++;return new Response(null,{status:429,headers:{'Retry-After':'45'}});}});
+  first.configurePauseFile(file);
+  await assert.rejects(first(endpoint),e=>e.code==='ALM_ANILIST_RATE_LIMIT');
+  assert.equal(JSON.parse(fs.readFileSync(file,'utf8')).until,base+45000);
+  const restarted=createAniListFetch({now:()=>now,fetchImpl:async()=>{calls++;return new Response('{}');}});
+  restarted.configurePauseFile(file);
+  assert.equal(restarted.cooldown().retryAfterMs,45000);
+  await assert.rejects(restarted(endpoint),e=>e.code==='ALM_ANILIST_RATE_LIMIT');assert.equal(calls,1);
+  now+=45001;assert.equal((await restarted(endpoint)).status,200);assert.equal(calls,2);assert.equal(restarted.cooldown(),null);
+  fs.writeFileSync(file,JSON.stringify({schema:1,until:now+999999999,status:429}));
+  const invalid=createAniListFetch({now:()=>now});invalid.configurePauseFile(file);assert.equal(invalid.cooldown(),null);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ let now=base,job=newJob(),calls=0,waits=[],phases=[];
+ const delay=async(ms,signal)=>{assert.equal(signal,job.controller.signal);waits.push(ms);now+=ms;};
+ const batch=[{malId:1}];
+ const recovered=await fetchSeasonBatchWithCooldown(job,batch,async(items,{signal})=>{assert.equal(items,batch);assert.equal(signal,job.controller.signal);if(++calls===1)throw limited(25000);return new Map([['1',[]]]);},{now:()=>now,delay,onProgress:()=>phases.push(job.phase)});
+ assert.deepEqual(waits,[25000]);assert.deepEqual(phases,['cooldown','relations']);assert.equal(calls,2);assert(recovered.has('1'));assert.equal(job.retryAt,0);
+ job=newJob();calls=0;waits=[];
+ await assert.rejects(fetchSeasonBatchWithCooldown(job,batch,async()=>{calls++;throw limited(200000);},{now:()=>now,delay}),/ALM_ANILIST_RATE_LIMIT/);
+ assert.equal(calls,1);assert.equal(job.rateLimited,true);assert.equal(waits.length,0);assert(deferSeasonProvider(job,null));assert(seasonScanTerminal('partial'));
+ job=newJob();calls=0;waits=[];
+ await assert.rejects(fetchSeasonBatchWithCooldown(job,batch,async()=>{calls++;throw limited(1000);},{now:()=>now,delay}),/ALM_ANILIST_RATE_LIMIT/);
+ assert.equal(calls,2);assert.deepEqual(waits,[1000]);assert.equal(job.rateLimited,true);
+ job=newJob();calls=0;
+ const cancelled=await fetchSeasonBatchWithCooldown(job,batch,async()=>{calls++;throw limited(30000);},{now:()=>now,delay:async(ms,signal)=>{job.cancelRequested=true;job.controller.abort();assert(signal.aborted);throw Error('aborted');}});
+ assert.equal(cancelled,null);assert.equal(calls,1);
+ job=newJob();calls=0;let start;const started=new Promise(resolve=>start=resolve);
+ const request=fetchSeasonBatchWithCooldown(job,batch,async(_items,{signal})=>{calls++;return new Promise((resolve,reject)=>{signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true});start();});});
+ await started;job.cancelRequested=true;job.controller.abort();assert.equal(await request,null);assert.equal(calls,1);
+ const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),ui=fs.readFileSync(path.join(__dirname,'../public/alm-v2.js'),'utf8');
+ const startRelation=server.indexOf('async function fetchSeasonRelations('),endRelation=server.indexOf('function anilistSeasonRelationLabel',startRelation);
+ let raw,configured=true,providerCalls=0;
+ const lookup=vm.runInNewContext(server.slice(startRelation,endRelation)+';fetchSeasonRelations',{metadataProviders:{configured:()=>configured,byId:async()=>{providerCalls++;return raw;}}});
+ raw={source:'Kitsu'};assert.equal((await lookup(1)).ok,false);
+ raw={source:'MyAnimeList',relations:[],relationsKnown:false};assert.equal((await lookup(1)).ok,false);
+ raw={source:'MyAnimeList',relations:[],relationsKnown:true};assert.equal((await lookup(1)).ok,true);
+ configured=false;assert.equal((await lookup(1)).ok,false);assert.equal(providerCalls,3);
+ // Run the real UI recovery function against local mocked responses. An
+ // interrupted scan must retain the previous list and clear the stale id.
+ const begin=ui.indexOf('async function recoverSeasonScanV221('),end=ui.indexOf('async function loadSeasonNews(',begin);
+ let rendered=false,progress=null;
+ const ctx={_seasonScanJobId:'old',_seasonNewsData:[{malId:10}],seasonJobFetchV221:async url=>url.includes('/job/')?{status:404,ok:false}:{status:200,ok:true,body:{news:[{malId:10}],scanState:{status:'running'}}},document:{getElementById:()=>null},rememberSeasonScanMetaV2(){},updateSeasonProgress:j=>progress=j,renderSeasonNewsPage:()=>rendered=true};
+ const poll=vm.runInNewContext(ui.slice(begin,end)+';pollSeasonScanJob',ctx);
+ await poll('old');assert.equal(ctx._seasonScanJobId,'');assert.equal(progress.status,'partial');assert.equal(ctx._seasonNewsData[0].malId,10);assert(rendered);
+ // Guard all partial/legacy-cache and cancellation paths in the actual scan.
+ assert(server.includes('if (job.cancelRequested || !resolved) break;'));
+ assert(server.includes('job.controller.abort()'));
+ assert(server.includes('incomplete ? [...news, ...readNewsResults(), ...previousResults] : news'));
+ assert(server.includes('!cachedState?.status && !cachedState?.completedAt'));
+ assert(server.includes('status: finalStatus'));
+ console.log('OK V2.2.1: persisted AniList cooldown, bounded automatic retry, no repeated rate-limit retries, abortable network/wait, trustworthy relation fallback, partial-result preservation and restart recovery.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

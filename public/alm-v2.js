@@ -2779,9 +2779,12 @@ function seasonScanDateLabelV2(value) {
 function rememberSeasonScanMetaV2(payload = {}) {
   const state = payload?.scanState && typeof payload.scanState === "object" ? payload.scanState : {};
   const completedAt = String(payload?.lastScanAt || state?.completedAt || _seasonNewsMeta.completedAt || "");
+  const status = payload.status || state.status || "";
+  const incomplete = ["partial","cancelled","error","running","interrupted"].includes(status);
   _seasonNewsMeta = {
-    cacheValid: payload?.cacheValid === true || payload?.cached === true || _seasonNewsMeta.cacheValid === true,
+    cacheValid: !incomplete && (payload?.cacheValid === true || payload?.cached === true || status === "done"),
     cached: payload?.cached === true,
+    incomplete,
     completedAt
   };
 }
@@ -2871,7 +2874,7 @@ function updateSeasonProgress(job = {}, mode = _seasonProgressMode) {
   const total = Math.max(0, Number(job.total) || 0);
   const done = Math.max(0, Number(job.done) || 0);
   const prepared = Math.max(0, Number(job.prepared) || 0);
-  const terminal = ["done", "cancelled", "error"].includes(job.status);
+  const terminal = ["done", "cancelled", "error", "partial"].includes(job.status);
   const serverPercent = Number(job.percent);
   const computedPercent = total ? Math.round((Math.min(done, total) / total) * 100) : 0;
   const pct = job.status === "done"
@@ -2879,15 +2882,16 @@ function updateSeasonProgress(job = {}, mode = _seasonProgressMode) {
     : Math.max(0, Math.min(99, Number.isFinite(serverPercent) ? Math.round(serverPercent) : computedPercent));
   const panel = document.getElementById("seasonProgressPanel");
   const isDetails = mode === "details";
-  const preparingScan = !isDetails && ["prepare", "relations"].includes(String(job.phase || ""));
+  const preparingScan = !isDetails && ["prepare", "relations", "cooldown"].includes(String(job.phase || ""));
   const visibleDone = preparingScan ? Math.min(prepared, total) : done;
 
   const stateByStatus = isDetails
     ? { running: "Mise à jour en cours", cancelling: "Annulation demandée", cancelled: "Mise à jour arrêtée", done: "Traitement terminé", error: "Erreur de mise à jour" }
-    : { running: "Analyse en cours", cancelling: "Annulation demandée", cancelled: "Analyse arrêtée", done: "Analyse terminée", error: "Erreur d’analyse" };
+    : { running: "Analyse en cours", cancelling: "Annulation demandée", cancelled: "Analyse arrêtée", partial: "Analyse partielle", done: "Analyse terminée", error: "Erreur d’analyse" };
   const scanPhaseLabels = {
     prepare: "Préparation locale",
     relations: "Relations AniList groupées",
+    cooldown: "Temporisation AniList",
     scan: "Analyse des suites",
     save: "Sauvegarde locale",
     cache: "Résultats en cache"
@@ -2917,6 +2921,8 @@ function updateSeasonProgress(job = {}, mode = _seasonProgressMode) {
   if (job.status === "done") current = isDetails
     ? `${Number(job.local || 0) + Number(job.network || 0)} fiche(s) réellement complètes · ${Number(job.incomplete || 0)} incomplète(s) · ${Number(job.failed || 0)} introuvable(s)`
     : `${Number(job.found || job.count || 0)} suite(s) ou nouvelle(s) saison(s) détectée(s)`;
+  if (job.phase === "cooldown" && job.status === "running") current = `Limite AniList atteinte. Reprise dans ${seasonProgressDuration(job.retryAfterSeconds || 0)}. Tu peux annuler sans perdre les résultats.`;
+  if (job.status === "partial") current = job.current || "Analyse interrompue ou incomplète. Les résultats existants sont conservés. Relance la recherche pour reprendre.";
   if (job.status === "cancelled") current = "Arrêt propre effectué. Les résultats déjà trouvés sont conservés.";
   if (job.status === "error") current = job.error || "Erreur inconnue";
   seasonProgressText("seasonProgressCurrent", current);
@@ -2943,7 +2949,7 @@ function updateSeasonProgress(job = {}, mode = _seasonProgressMode) {
     setSeasonProgressMinimized(false);
     panel?.classList.toggle("is-done", job.status === "done");
     panel?.classList.toggle("is-error", job.status === "error");
-    panel?.classList.toggle("is-cancelled", job.status === "cancelled");
+    panel?.classList.toggle("is-cancelled", ["cancelled","partial"].includes(job.status));
     document.getElementById("seasonProgressCancel")?.classList.add("hidden");
     document.getElementById("seasonProgressDismiss")?.classList.remove("hidden");
     if (job.status === "done") scheduleSeasonAutoDismissV2(10);
@@ -2955,6 +2961,25 @@ function ensureSeasonNewsPageActive() {
   if (typeof showV2Page === "function") showV2Page("seasonNewsPage", "navSeasonNews");
 }
 
+// Local engine restarts or stalled requests must not freeze the progress UI.
+async function seasonJobFetchV221(url, options = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, {...options, signal:controller.signal});
+    return {ok:response.ok,status:response.status,body:response.ok ? await response.json() : null};
+  } finally { clearTimeout(timeout); }
+}
+async function recoverSeasonScanV221() {
+  const cached = await seasonJobFetchV221("/api/news/results").catch(() => null);
+  if (Array.isArray(cached?.body?.news)) _seasonNewsData = cached.body.news;
+  rememberSeasonScanMetaV2({...cached?.body,status:"interrupted"});
+  updateSeasonProgress({status:"partial",current:"Le moteur a été redémarré ou la recherche a été interrompue. Les résultats existants sont conservés. Relance la recherche pour reprendre.",done:0,total:0}, "scan");
+  _seasonScanJobId = "";
+  const pageVisible = !document.getElementById("seasonNewsPage")?.classList.contains("hidden");
+  if (Array.isArray(_seasonNewsData)) renderSeasonNewsPage({activate:pageVisible});
+}
+
 async function pollSeasonScanJob(jobId) {
   _seasonScanJobId = String(jobId || "");
   const cancel = document.getElementById("seasonProgressCancel");
@@ -2963,24 +2988,27 @@ async function pollSeasonScanJob(jobId) {
 
   while (_seasonScanJobId) {
     try {
-      const response = await fetch(`/api/news/seasons/job/${encodeURIComponent(_seasonScanJobId)}`);
+      const response = await seasonJobFetchV221(`/api/news/seasons/job/${encodeURIComponent(_seasonScanJobId)}`);
+      if (response.status === 404) { await recoverSeasonScanV221(); break; }
       if (!response.ok) throw new Error("Progression indisponible");
-      const job = await response.json();
+      const job = response.body;
       failures = 0;
       updateSeasonProgress(job, "scan");
-      if (["done", "cancelled", "error"].includes(job.status)) {
+      if (["done", "cancelled", "error", "partial"].includes(job.status)) {
         _seasonScanJobId = "";
-        _seasonNewsData = Array.isArray(job.news) ? job.news : [];
+        if (Array.isArray(job.news)) _seasonNewsData = job.news;
         rememberSeasonScanMetaV2(job);
         if (!Array.isArray(job.news)) {
-          const cached = await fetch("/api/news/results").then(r => r.ok ? r.json() : null).catch(() => null);
-          _seasonNewsData = cached?.news || [];
-          if (cached) rememberSeasonScanMetaV2(cached);
+          const cached = await seasonJobFetchV221("/api/news/results").then(r => r.body).catch(() => null);
+          if (Array.isArray(cached?.news)) _seasonNewsData = cached.news;
+          if (cached) rememberSeasonScanMetaV2({...cached,status:job.status});
         }
         const pageVisible = !document.getElementById("seasonNewsPage")?.classList.contains("hidden");
         renderSeasonNewsPage({ activate: pageVisible });
         if (job.status === "error") {
           window.notifyApp?.(`Recherche des saisons impossible : ${job.error || "erreur inconnue"}`, "error");
+        } else if (job.status === "partial" || job.status === "cancelled") {
+          if (!pageVisible) window.notifyApp?.("Recherche partielle ou arrêtée ; les résultats existants sont conservés.", "info");
         } else if (!pageVisible) {
           window.notifyApp?.(`Recherche terminée : ${Number(job.found || 0)} nouvelle(s) saison(s) détectée(s).`, "success");
         }
@@ -2989,8 +3017,7 @@ async function pollSeasonScanJob(jobId) {
     } catch (error) {
       failures++;
       if (failures >= 6) {
-        updateSeasonProgress({ status: "error", error: error.message, done: 0, total: 0 }, "scan");
-        _seasonScanJobId = "";
+        await recoverSeasonScanV221();
         break;
       }
     }
@@ -3016,7 +3043,7 @@ async function loadSeasonNews(force = false) {
 
   try {
     if (!force) {
-      const active = await fetch("/api/news/seasons/active-job").then(r => r.ok ? r.json() : null).catch(() => null);
+      const active = await seasonJobFetchV221("/api/news/seasons/active-job").then(r => r.body).catch(() => null);
       if (active?.active && active.jobId) {
         resetSeasonProgress("scan");
         await pollSeasonScanJob(active.jobId);
@@ -3028,8 +3055,8 @@ async function loadSeasonNews(force = false) {
         return;
       }
 
-      const cached = await fetch("/api/news/results").then(r => r.ok ? r.json() : null).catch(() => null);
-      if (Array.isArray(cached?.news) && (cached.news.length || cached.cacheValid)) {
+      const cached = await seasonJobFetchV221("/api/news/results").then(r => r.body).catch(() => null);
+      if (Array.isArray(cached?.news) && (cached.news.length || cached.cacheValid || ["partial","cancelled","running"].includes(cached?.scanState?.status))) {
         _seasonNewsData = cached.news;
         rememberSeasonScanMetaV2(cached);
         renderSeasonNewsPage();
@@ -3041,14 +3068,14 @@ async function loadSeasonNews(force = false) {
     if (!_seasonNewsData?.length && container) {
       container.innerHTML = `<div class="season-news-loading compact"><div class="news-spinner"></div><p>La liste apparaîtra ici pendant que l’analyse progresse.</p></div>`;
     }
-    const startedResponse = await fetch("/api/news/seasons/job", {
+    const startedResponse = await seasonJobFetchV221("/api/news/seasons/job", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ force })
     });
     if (!startedResponse.ok) throw new Error("Impossible de démarrer la recherche");
-    const started = await startedResponse.json();
-    if (!started.jobId) throw new Error("Identifiant de recherche manquant");
+    const started = startedResponse.body;
+    if (!started?.jobId) throw new Error("Identifiant de recherche manquant");
     await pollSeasonScanJob(started.jobId);
   } catch (error) {
     updateSeasonProgress({ status: "error", error: error.message, done: 0, total: 0 }, "scan");
@@ -3108,6 +3135,11 @@ function renderSeasonNewsPage(options = {}) {
   }
 
   if (!news.length) {
+    if (_seasonNewsMeta.incomplete) {
+      container.innerHTML = `<div class="season-news-empty" role="status"><p>Recherche incomplète. Aucun résultat disponible dans le cache pour le moment.</p><p>Relance la recherche pour reprendre les données manquantes.</p></div>`;
+      updateSeasonSelectionControlsV2();
+      return;
+    }
     const dateLabel = seasonScanDateLabelV2(_seasonNewsMeta.completedAt);
     container.innerHTML = `<div class="season-news-empty"><div style="font-size:48px">🎉</div><p>Aucune nouvelle saison détectée pour le moment.</p><p style="color:var(--muted);font-size:13px">${dateLabel ? `Recherche terminée le ${escapeHtmlV2(dateLabel)}. ` : ""}Ce résultat est conservé localement ; “Nouvelle recherche” force une nouvelle analyse.</p></div>`;
     updateSeasonSelectionControlsV2();
@@ -3238,11 +3270,12 @@ async function cancelSeasonOperation() {
 
   try {
     if (_seasonScanJobId) {
-      const response = await fetch(`/api/news/seasons/job/${encodeURIComponent(_seasonScanJobId)}/cancel`, {
+      const response = await seasonJobFetchV221(`/api/news/seasons/job/${encodeURIComponent(_seasonScanJobId)}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: "{}"
       });
+      if (response.status === 404) { await recoverSeasonScanV221(); return; }
       if (!response.ok) throw new Error("Annulation indisponible");
       return;
     }
