@@ -12,7 +12,7 @@ const wanted = new Map([
   ['node_modules/multer', ['2.5.0', 'sha512-BsqOzYGVq49JcW2IzoSAxeKYRevb+dGGPPWleOR8Lrlk4igwxu1/9pwSXlByhCb7MVZDrNJFC0IBP5/O5nLYRw==']],
   ['node_modules/fast-uri', ['3.1.9', 'sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==']],
   ['node_modules/undici', ['7.30.1', 'sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==']],
-  ['node_modules/node-gyp/node_modules/undici', ['6.29.1', 'sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA==']],
+  ['node_modules/node-gyp/node_modules/undici', ['6.29.2', 'sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==']],
 ]);
 assert.equal(pkg.version, '2.2.0');
 assert.equal(lock.version, pkg.version);

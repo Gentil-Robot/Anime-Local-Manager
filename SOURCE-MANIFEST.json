@@ -28,12 +28,12 @@
     {
       "path": ".node-version",
       "bytes": 8,
-      "sha256": "e0a62e13470199467d2410d16633b0a3438dd08104b6718461419482e280b331"
+      "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
     },
     {
       "path": ".nvmrc",
       "bytes": 8,
-      "sha256": "e0a62e13470199467d2410d16633b0a3438dd08104b6718461419482e280b331"
+      "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -1718,12 +1718,12 @@
     {
       "path": "package-lock.json",
       "bytes": 171637,
-      "sha256": "adff11e0e5c753bf8ee669585fc4827d689b59960bf02654d5459f5372a47606"
+      "sha256": "788328428e93723c439490ce6d32ecbba4081f93299f777f516a8298cc79b9ba"
     },
     {
       "path": "package.json",
       "bytes": 13454,
-      "sha256": "a053a03f27fc8691cbe2af7e298b51a18897ce4e98356bd283d5f164c6576f91"
+      "sha256": "032d5e9719d41f8ba470dd13bbedfcb31c6faee7ca005986a359860d15b44117"
     },
     {
       "path": "preload.js",
@@ -3903,7 +3903,7 @@
     {
       "path": "scripts/test-beta82-build-security.cjs",
       "bytes": 2711,
-      "sha256": "f02e43761b9a1970599d27ba8db24754bd84a17cb2849eb705a148e1f1479199"
+      "sha256": "00475231606144693417e36d0323f7bf507534fd111bcfed44fd1b5414e0c5b8"
     },
     {
       "path": "scripts/test-beta82-build.cjs",
@@ -4063,7 +4063,7 @@
     {
       "path": "scripts/test-gap82-toolchain.cjs",
       "bytes": 750,
-      "sha256": "c1597e810a3d9f9eaccb123a7da03bd59307e5995ae3d4061d82e22d0ced0789"
+      "sha256": "523e929d664dae2462be483dfa5f232a2b884e37e65792189351e4b529cfa1a8"
     },
     {
       "path": "scripts/test-karaoke-timeline.js",
@@ -4302,8 +4302,8 @@
     },
     {
       "path": "scripts/test-v220-runtime-security.cjs",
-      "bytes": 3779,
-      "sha256": "19fd1618421a9626708c6711da8353987c00f9de0f5e1c9c11d6e85f9f2dd316"
+      "bytes": 3895,
+      "sha256": "916dca972963334c45b8f6488485ec579934ec1e4afd5c2df28154839a35731f"
     },
     {
       "path": "scripts/test-v220-sequel-watchlist.cjs",
@@ -4377,13 +4377,13 @@
     },
     {
       "path": "scripts/v220-smoke-linux.cjs",
-      "bytes": 3497,
-      "sha256": "6038fdfd88a4b0c63fb0f5521b727ed6f3ef4bf464f998e455c52bd4a34eb1c4"
+      "bytes": 3523,
+      "sha256": "7fe0d65d167c81d7280b47efe5487333cdcf8f8910099abb8d81735ef8ff0093"
     },
     {
       "path": "scripts/v220-smoke-preview.cjs",
-      "bytes": 2042,
-      "sha256": "76929e379c1af6530fc9d76e412b5f42952c0eaa44a785beb95dff8ea947e199"
+      "bytes": 2068,
+      "sha256": "1a577db1434f84d24be2003dee06bfcb81e34e945da8e7b9613b2f7f2e61bf6b"
     },
     {
       "path": "scripts/verification-plan.json",

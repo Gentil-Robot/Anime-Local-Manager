@@ -11,7 +11,8 @@ if(report.version!=='2.2.0'||report.notForProduction!==true)throw Error('ALM_VM_
 (async()=>{
  const outcome=await require('./smoke-windows').smokeWindows({root,unpacked:path.join(dist,'win-unpacked'),
   installer:path.join(dist,report.filename),installerSmoke:true,verifyInstalled:verifyPreviousVersion});
- const expectedNode=fs.readFileSync(path.join(root,'.node-version'),'utf8').trim();
+ // The build Node pin and Electron embedded Node are deliberately independent.
+const expectedNode='24.23.0';
  const expectedElectron=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).devDependencies.electron;
  for(const proof of [outcome.application,outcome.installer]){
   if(proof?.runtime?.node!==expectedNode||proof?.runtime?.electron!==expectedElectron)throw Error('ALM_VM_RUNTIME_MISMATCH');
