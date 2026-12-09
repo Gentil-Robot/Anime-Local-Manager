@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 23938,
-      "sha256": "8efd1436554a3e2047b5806e73bd2ca96f34c3ef5db7910eb3c6ea85a2cc813c"
+      "bytes": 25651,
+      "sha256": "0309a8d005bf28331a4c5555823fb9dc44c34217d58091a7b24811cd95d42596"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 10232,
-      "sha256": "aaebfc020d59e5a48d78a9fe0d07741e286acf9a1e4deffff4b1749424aa0d64"
+      "bytes": 10726,
+      "sha256": "85fa4bb68c93bd23f6d9a52a88e1a1f907fde812584bfd2207370772dc3dcec6"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3118,7 +3118,7 @@
     {
       "path": "scripts/test-beta-stable.js",
       "bytes": 82015,
-      "sha256": "ceb72cb2130a15feac50ad8ff5ece2d9c2dc069de56567ba50253f3eeeb1edeb"
+      "sha256": "00f540b21a5313f683d4164a3ee9d37087af68dbd0c813bba416475cb15254b0"
     },
     {
       "path": "scripts/test-beta15-ui-logic.js",

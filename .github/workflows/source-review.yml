@@ -525,6 +525,20 @@ jobs:
           git diff --binary -- public community/site supabase/functions/alm-public/release.ts > .release-work/v221-web/bundle.patch
           sha256sum .release-work/v221-web/bundle.patch
           git diff --name-only -- public community/site supabase/functions/alm-public/release.ts
+          # Export only reviewed public generated assets; no credentials or deployment.
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto'),zlib=require('node:zlib'),cp=require('node:child_process');
+          const allow=new Set(['community/site/THIRD-PARTY-NOTICES.txt','community/site/release-manifest.json','community/site/scroll-progress.js','community/site/web-client.js','public/THIRD-PARTY-NOTICES.txt']);
+          const paths=cp.execFileSync('git',['diff','--name-only','--','public','community/site','supabase/functions/alm-public/release.ts'],{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean);
+          if(paths.some(p=>!allow.has(p)))throw Error('Unexpected generated change: '+paths.filter(p=>!allow.has(p)).join(', '));
+          const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const files=paths.map(path=>{const before=cp.execFileSync('git',['show','HEAD:'+path]),after=fs.readFileSync(path);return {path,beforeSha256:digest(before),afterSha256:digest(after),bytes:after.length,content:after.toString('utf8')};});
+          const raw=Buffer.from(JSON.stringify(files),'utf8'),payload=zlib.deflateRawSync(raw,{level:9}).toString('base64');
+          if(raw.length>1500000||payload.length>500000)throw Error('Generated review payload too large');
+          const chunks=payload.match(/.{1,6000}/g)||[];
+          console.log('ALM_V221_WEB_META='+JSON.stringify({count:chunks.length,sha256:digest(raw),bytes:raw.length,files:files.map(({path,beforeSha256,afterSha256,bytes})=>({path,beforeSha256,afterSha256,bytes}))}));
+          chunks.forEach((value,i)=>console.log('ALM_V221_WEB_CHUNK '+i+' '+value));
+          NODE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:

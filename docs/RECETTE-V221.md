@@ -57,3 +57,7 @@ Propagation du signal d'annulation aux transports MAL/Kitsu et AniList pour les 
 ### Résolution npm vérifiée
 
 Le job 148425899951 de la recette 48338451510 a résolu et installé le candidat avec npm ci --ignore-scripts --engine-strict. Le lockfile obtenu (SHA-256 227b073bfb6f927785ed621f7f29a676371a9087b2fd65f15f65fbebd6d96cbf) est intégré à l'identique ; undici 7.30.5 et 6.29.2 sont épinglés séparément et leurs intégrités SHA-512 correspondent aux métadonnées npm. Contrôles de chargement et SQLite réussis. Audit candidat : 0 vulnérabilité production, 0 élevée, 11 modérées d'outillage restantes. La nouvelle recette de la branche doit confirmer l'ensemble des modifications, notamment l'annulation des requêtes. La reconstruction web de la recette précédente a réussi, mais son patch n'est pas encore intégré ici.
+
+### Alignement des vérifications historiques
+
+Le job verify de 48338451510 a révélé une assertion historique de test-beta-stable.js encore figée sur les minimums Node précédents (85/86 contrôles réussis dans cette suite). Elle attend désormais strictement 22.24.0 / 24.24.0. La revue web fournit également un transfert borné et contrôlé des cinq fichiers publics générés, avec empreintes avant/après, pour intégrer exactement les résultats du build sans déployer le site.
