@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 22110,
-      "sha256": "62d12f2ac8c68af9dc9cde4edefd03f82627bc79d528fdcb73ef8a00c18e514e"
+      "bytes": 23938,
+      "sha256": "8efd1436554a3e2047b5806e73bd2ca96f34c3ef5db7910eb3c6ea85a2cc813c"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -77,8 +77,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 7045,
-      "sha256": "9f9d4f42bcb8e7b22d26bd6367db5edd67ee60ed2f7628fef0372fe00a461516"
+      "bytes": 7106,
+      "sha256": "17646a60f60740c5a7cd2423d422cf165e4a71d46643190d05ef9e52c7c63ed2"
     },
     {
       "path": "REPRENDRE_BUILD_WINDOWS.bat",
@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 7614,
-      "sha256": "b40f83263b0d7835a20960a38b253a99ab9d0415a056831193d6364f6b68a06b"
+      "bytes": 8827,
+      "sha256": "7e5922dcdaa4525ba4d941d0516c299755329757ae3c30115950afbcc7e157be"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3067,8 +3067,8 @@
     },
     {
       "path": "scripts/resolve-v221-dependencies.cjs",
-      "bytes": 4525,
-      "sha256": "313f56e08d542f0940dbeb86f949103fda2304d04ba03fd7c71f5f19f4e5dc68"
+      "bytes": 5695,
+      "sha256": "f7803768522780957eb163c2ba4f02ba24d9bce2a08a5e5f31340caaa520ccef"
     },
     {
       "path": "scripts/retro-banner.html",

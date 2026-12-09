@@ -283,12 +283,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '24.23.0'
+          node-version: '24.24.0'
       - name: Offline AniList, interruption and RSS regression tests
         run: |
           set -euo pipefail
           node --check server.js
           node --check public/alm-v2.js
+          node scripts/test-beta82-build-security.cjs
           node scripts/test-beta82-anilist-network.cjs
           node scripts/test-v221-season-cooldown.cjs
           node scripts/test-v220-news-reader.cjs
@@ -305,7 +306,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '24.23.0'
+          node-version: '24.24.0'
       - name: Inventory versions and resolve exact registry candidate
         run: node scripts/resolve-v221-dependencies.cjs
       - name: Validate resolved dependency tree without package lifecycle scripts
@@ -492,4 +493,42 @@ jobs:
             dist/LINUX-VM-TEST-REPORT.json
           if-no-files-found: error
           compression-level: 0
+          retention-days: 7
+
+  # Build the browser bundle from the exact committed lock; never deploy it.
+  v221-web-bundle-review:
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'fix/v2.2.1-season-cooldown' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Rebuild community assets and verify offline
+        run: |
+          set -euo pipefail
+          npm run build:community
+          node --check community/site/web-client.js
+          node --check public/community-content.js
+          node --check public/community-qr.js
+          node scripts/test-beta59-community.js
+          node scripts/test-beta78-community.cjs
+          node scripts/test-beta82-community-navigation.cjs
+          mkdir -p .release-work/v221-web
+          git diff --stat
+          git diff --binary -- public community/site supabase/functions/alm-public/release.ts > .release-work/v221-web/bundle.patch
+          sha256sum .release-work/v221-web/bundle.patch
+          git diff --name-only -- public community/site supabase/functions/alm-public/release.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success()
+        with:
+          name: ALM-V221-Web-Bundle-Review-${{ github.sha }}
+          path: .release-work/v221-web/
+          if-no-files-found: error
           retention-days: 7

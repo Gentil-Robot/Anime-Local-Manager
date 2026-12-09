@@ -8,7 +8,7 @@ Anime Local Manager (ALM) est une application **locale, gratuite et open source 
 
 ## V2.2.0 VM TEST — développement non publié
 
-Cette branche prépare le Cockpit, l'association locale de fichiers, la progression d'installation et les contrôles de sécurité. **Electron 45.6.2**, Node.js embarqué **24.23.0**, Chromium **156.0.8078.129** sur la branche de stabilisation V2.2.1 ; Node.js de construction 24.23.0 LTS provisoire, dans l'attente de la publication des correctifs de sécurité de décembre. Aucune distribution de ce candidat avant validation. Les 180 suites et les contrôles natifs séparés doivent réussir avant de distribuer un installateur VM isolé. La recette interactive reste obligatoire. Les sources démarrent automatiquement avec le profil de test ; seul un paquet à identité VM isolée peut être construit avant approbation. [Recette VM](docs/RECETTE-V220-VM-TEST.md).
+Cette branche prépare le Cockpit, l'association locale de fichiers, la progression d'installation et les contrôles de sécurité. **Electron 45.6.2**, Node.js embarqué **24.23.0**, Chromium **156.0.8078.129** sur la branche de stabilisation V2.2.1 ; Node.js de construction 24.24.0 LTS (correctifs du 9 décembre). Le moteur Electron embarqué reste en 24.23.0 : distribution suspendue jusqu'à confirmation des correctifs embarqués. Aucune distribution de ce candidat avant validation. Les 180 suites et les contrôles natifs séparés doivent réussir avant de distribuer un installateur VM isolé. La recette interactive reste obligatoire. Les sources démarrent automatiquement avec le profil de test ; seul un paquet à identité VM isolée peut être construit avant approbation. [Recette VM](docs/RECETTE-V220-VM-TEST.md).
 
 ## V2.1.3 Bêta stable — version publique de référence
 
@@ -42,7 +42,7 @@ Consultez les [notes de version 2.1.3](docs/RELEASE-NOTES-V2.1.3.md) et la [revu
 
 **Distribution publique ciblée :** installateur NSIS x64 uniquement. La version portable Windows n'est plus proposée.
 
-Pour compiler les sources sous Windows, installer Node.js `24.23.0` LTS (version épinglée en CI), npm 10+, Git et Git LFS, puis :
+Pour compiler les sources sous Windows, installer Node.js `24.24.0` LTS (version épinglée en CI), npm 10+, Git et Git LFS, puis :
 
 ```powershell
 npm ci
@@ -55,7 +55,7 @@ Lancer ensuite `Publier Installateur Windows.bat` pour les vérifications et la 
 
 Les sources fonctionnent aussi sur Linux. Les paquets **AppImage** et **DEB** sont prévus, mais leur publication binaire doit faire l'objet d'une validation distincte de la recette Windows.
 
-Après installation de Node.js 24.23.0 LTS (ou 22.23.5+ dans la branche 22), npm et Git LFS :
+Après installation de Node.js 24.24.0 LTS (ou 22.24.0+ dans la branche 22), npm et Git LFS :
 
 ```bash
 git lfs pull

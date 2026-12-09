@@ -43,3 +43,9 @@ Ajout d'un cache de relations vérifiées borné par profil, persisté après ch
 ## Recette native complementaire
 
 La PR V2.2.1 declenche une recette native de securite et, apres verification complete, deux compilations internes Windows et Linux avec identite VM isolee. Seuls les rapports de compatibilite sont conserves ; aucun binaire public ni mise a jour de la V2.2.0. Le libelle technique 2.2.0 des fixtures est intentionnel tant que la migration de version n'est pas validee. Les controles Chromium correspondent a Electron 45.6.2. Ne pas considerer la recette reussie avant les conclusions des jobs.
+
+### Correctifs du 9 décembre, deuxième passage
+
+- La recette 48295425660 valide 132 suites structure/régression et la revue native ; le test de construction attendait encore undici 6.29.1 au lieu de 6.29.2. Nouveau pin SHA-512 à vérifier contre le registre officiel dans le job de résolution, contrôle exact conservé. La branche 7.x de l'outillage nécessite aussi 7.30.5 (correctifs du 4 décembre) ; candidat npm indépendant avec contraintes distinctes 6.x et 7.x.
+- Node de compilation 24.24.0, minimums 22.24.0 / 24.24.0 (bulletin officiel du 9 décembre). Electron 45.6.2 embarque toujours 24.23.0 ; ne pas assimiler mise à jour du build et correction embarquée. La distribution reste bloquée en attente de preuve de correction amont. Les tests de compatibilité native vérifient les deux versions séparément.
+- Reconstruction du bundle communautaire à partir du SDK 2.120.0 dans une recette jetable, revue des tests locaux, patch généré comme artefact. Aucun déploiement, aucune modification de données ou de configuration Supabase. Le changelog Supabase a été vérifié : les nouveautés alpha Storage/OAuth et les migrations d'autres SDK ne sont pas introduites dans ce correctif.
