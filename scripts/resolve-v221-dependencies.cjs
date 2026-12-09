@@ -13,7 +13,7 @@ assert.equal(process.env.GITHUB_EVENT_NAME,'pull_request');
 assert.equal(process.env.GITHUB_BASE_REF,'release/v2.2.1');
 assert.equal(process.env.GITHUB_HEAD_REF,'fix/v2.2.1-season-cooldown');
 const original=fs.readFileSync('package-lock.json'),before=JSON.parse(original),pkg=read('package.json');
-const targets={electron:'45.6.2','@supabase/supabase-js':'2.120.0','sql.js':'1.17.0',tar:'8.1.5',ws:'8.23.1'};
+const targets={'electron-builder':'26.18.1',electron:'45.6.2','@supabase/supabase-js':'2.120.0','sql.js':'1.17.0',tar:'8.1.5',ws:'8.23.1'};
 const inventory={};
 for(const [name,version] of Object.entries({...pkg.dependencies,...pkg.devDependencies})){
  const dist=JSON.parse(npm(['view',name,'dist-tags','--json']));
@@ -28,6 +28,7 @@ for(const [name,version] of Object.entries(targets)){
 }
 console.log('ALM_V221_INVENTORY='+JSON.stringify({node:process.versions.node,npm:npm(['--version']).trim(),inventory}));
 pkg.devDependencies.electron=targets.electron;
+pkg.devDependencies['electron-builder']=targets['electron-builder'];
 pkg.dependencies['@supabase/supabase-js']=targets['@supabase/supabase-js'];
 pkg.dependencies['sql.js']=targets['sql.js'];
 // tar 8 is a major upgrade, deliberately confined to a disposable candidate.

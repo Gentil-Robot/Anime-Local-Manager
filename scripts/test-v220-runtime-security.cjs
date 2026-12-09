@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const pkg=JSON.parse(read('package.json')),lock=JSON.parse(read('package-lock.json'));
 const pin=read('.node-version').trim();
-assert.equal(pin,'24.22.3');
+assert.equal(pin,'24.23.0');
 assert.equal(read('.nvmrc').trim(),pin);
 const floor=version=>{
  const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(version);
@@ -12,7 +12,7 @@ const floor=version=>{
 };
 assert(floor(process.versions.node),'Unpatched or unsupported build Node: '+process.versions.node);
 if(process.env.GITHUB_ACTIONS==='true')assert.equal(process.versions.node,pin);
-assert.equal(pkg.devDependencies.electron,'45.5.0');
+assert.equal(pkg.devDependencies.electron,'45.6.2');
 assert.equal(lock.packages[''].devDependencies.electron,pkg.devDependencies.electron);
 assert.equal(lock.packages['node_modules/electron'].version,pkg.devDependencies.electron);
 assert.match(lock.packages['node_modules/electron'].integrity,/^sha512-[A-Za-z0-9+/]{86}==$/);
@@ -31,8 +31,8 @@ assert.ifError(probe.error);
 assert.equal(probe.status,0,probe.stderr);
 const runtime=JSON.parse(probe.stdout.trim());
 assert.equal(runtime.electron,pkg.devDependencies.electron);
-assert.equal(runtime.node,pin);
-assert.equal(runtime.chrome,'156.0.8078.109');
+assert.equal(runtime.node,'24.23.0');
+assert.equal(runtime.chrome,'156.0.8078.129');
 const inventory=[];
 function scan(file){
  const text=read(file),lines=text.split(/\r?\n/);

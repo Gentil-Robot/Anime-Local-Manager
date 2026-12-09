@@ -28,12 +28,12 @@
     {
       "path": ".node-version",
       "bytes": 8,
-      "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+      "sha256": "e0a62e13470199467d2410d16633b0a3438dd08104b6718461419482e280b331"
     },
     {
       "path": ".nvmrc",
       "bytes": 8,
-      "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+      "sha256": "e0a62e13470199467d2410d16633b0a3438dd08104b6718461419482e280b331"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -77,8 +77,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 6884,
-      "sha256": "f4ed20025dcd8b3f4dee0b48b7b38ec93332a52ff356b3d50411d3528481af0d"
+      "bytes": 7045,
+      "sha256": "9f9d4f42bcb8e7b22d26bd6367db5edd67ee60ed2f7628fef0372fe00a461516"
     },
     {
       "path": "REPRENDRE_BUILD_WINDOWS.bat",
@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 4448,
-      "sha256": "2808843f57387881ded0bc24e1e137acfd09a63c2cd9e1973ed1a5849ad67932"
+      "bytes": 5496,
+      "sha256": "042b1ef6939d92a05f9684fa7d283b8defdc48924fa03f184d0521f722395162"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1712,13 +1712,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 173443,
-      "sha256": "c88a98e59267860d91e02b5daeebc34af362664a22c7dd0dd2efb57818061a16"
+      "bytes": 171280,
+      "sha256": "c1de95665923775c73200f864012ddc115c9d93c4079656ea7cf5bedf6af9d01"
     },
     {
       "path": "package.json",
-      "bytes": 13414,
-      "sha256": "9a996aa2fec9c318f15621fc4032b39a1c3bbff6d96c5d89373160318052ab27"
+      "bytes": 13454,
+      "sha256": "1393a39e49b57d23000ccb14308520d929278e0f5b049c8f98eea41724d78d7a"
     },
     {
       "path": "preload.js",
@@ -3968,7 +3968,7 @@
     {
       "path": "scripts/test-beta82-prepublication.cjs",
       "bytes": 5292,
-      "sha256": "627335a76b299013b432d3359d8606eeed3a4cfb08fd704552614c7e26ba6cd3"
+      "sha256": "c515bc0f1e104f909f506c8f27b389f43d537f5099b52a29392b0c84edcf6590"
     },
     {
       "path": "scripts/test-beta82-production-copy.cjs",
@@ -4053,7 +4053,7 @@
     {
       "path": "scripts/test-gap82-toolchain.cjs",
       "bytes": 750,
-      "sha256": "252d2616f01250511dab574084a725ec1547daf8ad3144508d0a052f4c197a87"
+      "sha256": "c1597e810a3d9f9eaccb123a7da03bd59307e5995ae3d4061d82e22d0ced0789"
     },
     {
       "path": "scripts/test-karaoke-timeline.js",
@@ -4292,8 +4292,8 @@
     },
     {
       "path": "scripts/test-v220-runtime-security.cjs",
-      "bytes": 3773,
-      "sha256": "dbc609497deadcec238b71fc45930b31870a45f1bb118207d66f89ad2411712b"
+      "bytes": 3779,
+      "sha256": "19fd1618421a9626708c6711da8353987c00f9de0f5e1c9c11d6e85f9f2dd316"
     },
     {
       "path": "scripts/test-v220-sequel-watchlist.cjs",
@@ -4552,8 +4552,8 @@
     },
     {
       "path": "scripts/resolve-v221-dependencies.cjs",
-      "bytes": 4427,
-      "sha256": "a8a1a214b740d019a906d57d6ee66d1e4a950377f7d2617ae2f1e2d01f4e33f4"
+      "bytes": 4525,
+      "sha256": "313f56e08d542f0940dbeb86f949103fda2304d04ba03fd7c71f5f19f4e5dc68"
     }
   ],
   "parentArchiveSha256": "e97af43af2058352b3486831856637ad3bbbfa82cb4bf68429db2c66648e337b",
