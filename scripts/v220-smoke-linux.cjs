@@ -9,7 +9,8 @@ const reportFile=path.join(dist,'LINUX-VM-TEST-REPORT.json'),report=JSON.parse(f
 assert.equal(report.version,'2.2.0');assert.equal(report.notForProduction,true);
 assert.equal(report.packageName,'anime-local-manager-vm-test');
 const expectedCount=Number(require('../data/database/metadata-manifest.json').full.rows);
-const expectedNode=fs.readFileSync(path.join(root,'.node-version'),'utf8').trim();
+// The build Node pin and Electron embedded Node are deliberately independent.
+const expectedNode='24.23.0';
 const command=(cmd,args,options={})=>{const r=spawnSync(cmd,args,{cwd:root,encoding:'utf8',timeout:180000,...options});assert.ifError(r.error);assert.equal(r.status,0,r.stderr||r.stdout);return (r.stdout||'').trim();};
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 async function main(){
@@ -40,7 +41,7 @@ async function main(){
  }finally{command('sudo',['dpkg','--remove',report.packageName]);}
  for(const proof of Object.values(results)){
   assert.equal(proof.runtime.node,expectedNode);assert.equal(proof.runtime.electron,pkg.devDependencies.electron);
-  assert.equal(proof.runtime.chrome,'156.0.8078.109');
+  assert.equal(proof.runtime.chrome,'156.0.8078.129');
   assert.equal(proof.persistence,true);
  }
  report.smoke=results;report.status='verified-linux-vm-preview';

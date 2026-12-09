@@ -96,17 +96,17 @@
     "release:check": "node scripts/test-release-v200.cjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.117.3",
+    "@supabase/supabase-js": "2.120.0",
     "express": "4.22.3",
     "multer": "2.5.0",
-    "sql.js": "1.14.2"
+    "sql.js": "1.17.0"
   },
   "license": "MIT",
   "author": "Gentil Robot",
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
-    "electron": "45.5.0",
-    "electron-builder": "26.16.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0",
     "qrcode": "1.5.4"
@@ -216,11 +216,19 @@
     "afterPack": "scripts/check-packaged-integrity.js"
   },
   "engines": {
-    "node": "^22.23.5 || ^24.22.3",
+    "node": "^22.24.0 || ^24.24.0",
     "npm": ">=10"
   },
   "overrides": {
-    "@electron/get": "5.1.0"
+    "@electron/get": {
+      ".": "5.1.0",
+      "undici": "7.30.5"
+    },
+    "tar": "8.1.5",
+    "ws": "8.23.1",
+    "node-gyp": {
+      "undici": "6.29.2"
+    }
   },
   "homepage": "https://animelocalmanager.com/"
 }
