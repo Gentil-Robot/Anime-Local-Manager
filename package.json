@@ -106,7 +106,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
     "electron": "45.6.2",
-    "electron-builder": "26.16.1",
+    "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0",
     "qrcode": "1.5.4"
