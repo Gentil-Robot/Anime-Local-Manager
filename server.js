@@ -1628,8 +1628,9 @@ function _saveJikanDiskCache() {
   }
 }
 
-async function searchJikan(title) {
-  const candidates = await metadataProviders.search(String(title || "").trim());
+async function searchJikan(title, options = {}) {
+  const candidates = await metadataProviders.search(String(title || "").trim(), options);
+  if (options.signal?.aborted) return null;
   let best = null, bestScore = 0;
   for (const raw of candidates) {
     const score = Math.max(...[raw.title, raw.title_english, raw.title_japanese, ...(raw.title_synonyms || [])].map(name => fuzzyScore(title, name || "")));
@@ -5477,15 +5478,16 @@ function lightweightTitleVariants(title) {
 }
 
 // Recherche AniList (meilleur support multilingue que Jikan)
-async function searchAniList(title) {
+async function searchAniList(title, options = {}) {
   const query = `query($s:String){Media(search:$s,type:ANIME){id idMal type format countryOfOrigin title{romaji english native}synonyms coverImage{large}episodes averageScore genres description(asHtml:false)siteUrl status}}`;
   try {
     const res = await aniListFetch("https://graphql.anilist.co", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ query, variables: { s: title } })
+      body: JSON.stringify({ query, variables: { s: title } }),
+      signal: options.signal
     });
-    if (!res.ok) return null;
+    if (!res.ok || options.signal?.aborted) return null;
     const json = await res.json();
     const m = json?.data?.Media;
     if (!m) return null;
@@ -5533,6 +5535,7 @@ function minimumAcceptableMatchScoreForTitle(title) {
 }
 
 async function searchAnimeSmart(title, options = {}) {
+  if (options.signal?.aborted) return null;
   let best = null;
   let bestScore = 0;
 
@@ -5540,11 +5543,15 @@ async function searchAnimeSmart(title, options = {}) {
   const metadataFound = options.forceOnline ? null : searchMetadataLocal(title);
   if (metadataFound && Number(metadataFound.matchingScore || 0) >= 96) return metadataFound;
 
-  // 2) Chercher Jikan ET AniList en parallèle.
+  // 2) Chercher MAL/Kitsu et AniList en parallèle. When owned by a season
+  // job, deadlines and user cancellation reach the provider transports.
+  const request = (fn, ms) => options.signal
+    ? fn(title,{signal:AbortSignal.any([options.signal,AbortSignal.timeout(ms)])})
+    : withTimeout(fn(title),ms);
   const [jikanRes, anilistRes] = await Promise.allSettled([
-    withTimeout(searchJikan(title), 8000),
-    withTimeout(searchAniList(title), 6000)
+    request(searchJikan,8000), request(searchAniList,6000)
   ]);
+  if (options.signal?.aborted) return null;
 
   for (const found of [
     metadataFound,
@@ -5566,7 +5573,8 @@ async function searchAnimeSmart(title, options = {}) {
   return best;
 }
 
-async function searchAnimeWithAliases(title) {
+async function searchAnimeWithAliases(title, options = {}) {
+  if (options.signal?.aborted) return null;
   const alias = getAliasMatch(title);
   if (alias) {
     const found = aliasToFound(alias);
@@ -5579,11 +5587,13 @@ async function searchAnimeWithAliases(title) {
   let bestScore = 0;
 
   for (const variant of variants) {
+    if (options.signal?.aborted) return null;
     try {
       const found = typeof searchAnimeSmart === "function"
-        ? await searchAnimeSmart(variant)
-        : await withTimeout(searchJikan(variant), 8000);
+        ? await searchAnimeSmart(variant,options)
+        : await withTimeout(searchJikan(variant,options), 8000);
 
+      if (options.signal?.aborted) return null;
       if (!found) continue;
 
       let score = Number(found.matchingScore || 0);
@@ -5614,6 +5624,7 @@ async function searchAnimeWithAliases(title) {
     } catch {}
   }
 
+  if (options.signal?.aborted) return null;
   const acceptScore = minimumAcceptableMatchScoreForTitle(title);
   if (best && bestScore >= acceptScore) {
     saveAliasMatch(title, best);
@@ -9513,11 +9524,12 @@ function syncLegacySeasonProgress(job) {
   setNewsSeasonProgress(job.progressId, seasonScanProgressPayload(job, false));
 }
 
-async function fetchSeasonRelations(malId) {
+async function fetchSeasonRelations(malId, options = {}) {
   // The retired Jikan adapter can return a Kitsu metadata record with no
   // relation data at all. Absence of that field is NOT a verified empty list.
   if (!metadataProviders.configured()) return { ok: false, relations: [] };
-  const raw = await metadataProviders.byId(Number(malId));
+  const raw = await metadataProviders.byId(Number(malId),options);
+  if (options.signal?.aborted) return {ok:false,relations:[]};
   if (raw?.source !== "MyAnimeList" || raw.relationsKnown !== true || !Array.isArray(raw.relations)) return { ok: false, relations: [] };
   return { ok: true, relations: raw.relations };
 }
@@ -9847,7 +9859,8 @@ async function executeSeasonScan(job) {
           if (deferSeasonProvider(job, aniListFetch.cooldown())) { job.deferred++; return; }
           job.networkRequests++;
           const searchFn = typeof searchAnimeWithAliases === "function" ? searchAnimeWithAliases : searchAnimeSmart;
-          const found = await withTimeout(searchFn(scanTitle), 11000).catch(() => null);
+          const signal = AbortSignal.any([job.controller.signal,AbortSignal.timeout(11000)]);
+          const found = await searchFn(scanTitle,{signal}).catch(() => null);
           if (job.cancelRequested) return;
           if (deferSeasonProvider(job, aniListFetch.cooldown()) && !found) { job.deferred++; return; }
           if (found) {
@@ -9904,7 +9917,7 @@ async function executeSeasonScan(job) {
         } else if (!job.cancelRequested) {
           job.networkRequests++;
           job.jikanFallback++;
-          const fetched = await fetchSeasonRelations(malId);
+          const fetched = await fetchSeasonRelations(malId,{signal:job.controller.signal});
           if (job.cancelRequested) return;
           if (fetched.ok) {
             relations = fetched.relations;

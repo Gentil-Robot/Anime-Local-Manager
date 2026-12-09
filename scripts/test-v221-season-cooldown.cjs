@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {createAniListFetch}=require('../lib/anilist-fetch');
 const {createSeasonRelationCheckpoint}=require('../lib/season-relations-checkpoint');
 const {createMaintenance}=require('../lib/maintenance');
+const {createMetadataProviders}=require('../lib/metadata-providers');
 const {fetchSeasonBatchWithCooldown,seasonScanTerminal,deferSeasonProvider}=require('../lib/season-scan-control');
 const endpoint='https://graphql.anilist.co',base=Date.parse('2026-12-07T08:00:00Z');
 const limited=ms=>Object.assign(Error('ALM_ANILIST_RATE_LIMIT'),{code:'ALM_ANILIST_RATE_LIMIT',retryable:false,retryAfterMs:ms});
@@ -88,5 +89,32 @@ const newJob=()=>({controller:new AbortController(),networkRequests:0,phase:'rel
  assert(server.includes('incomplete ? [...news, ...readNewsResults(), ...previousResults] : news'));
  assert(server.includes('!cachedState?.status && !cachedState?.completedAt'));
  assert(server.includes('status: finalStatus'));
+ // Cancellation must abort the owning MAL request, never switch to Kitsu,
+ // poison the shared provider cooldown, or cancel another caller's request.
+ let providerStarts=[],activeSignals=[],releaseProvider;
+ const waitFor=async(predicate)=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(resolve=>setImmediate(resolve));}throw Error('Fixture did not reach provider');};
+ const provider=createMetadataProviders({getClientId:()=>'fixture-client',fetchText:async(url,{signal})=>{
+  providerStarts.push(url);activeSignals.push(signal);
+  if(signal)return new Promise((resolve,reject)=>{signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true});releaseProvider=resolve;});
+  return {response:{ok:true},text:JSON.stringify({id:9,title:'Fixture',related_anime:[]})};
+ }});
+ const abort=new AbortController(),owned=provider.byId(9,{signal:abort.signal});
+ await waitFor(()=>releaseProvider);
+ abort.abort();await assert.rejects(owned,/ALM_PROVIDER_CANCELLED/);
+ assert.equal(providerStarts.length,1);assert(activeSignals[0].aborted);
+ assert.equal((await provider.byId(9)).mal_id,9);assert.equal(providerStarts.length,2);
+ // A queued cancellation must not start a fourth HTTP request or leak a slot.
+ let queuedCalls=0,unblock=[];
+ const queued=createMetadataProviders({getClientId:()=>'',fetchText:async(_url,{signal})=>{
+  queuedCalls++;return new Promise((resolve,reject)=>{unblock.push(()=>resolve({response:{ok:true},text:'{"data":[],"included":[]}'}));signal?.addEventListener('abort',()=>reject(Error('aborted')),{once:true});});
+ }});
+ const running=[1,2,3].map(id=>queued.byId(id));
+ await waitFor(()=>queuedCalls===3);
+ const qAbort=new AbortController(),fourth=queued.byId(4,{signal:qAbort.signal});
+ qAbort.abort();await assert.rejects(fourth,/ALM_PROVIDER_CANCELLED/);assert.equal(queuedCalls,3);
+ unblock.splice(0).forEach(fn=>fn());await Promise.all(running);
+ const last=queued.byId(5);await waitFor(()=>queuedCalls===4);unblock.splice(0).forEach(fn=>fn());await last;
+ assert(server.includes('fetchSeasonRelations(malId,{signal:job.controller.signal})'));
+ assert(server.includes('AbortSignal.any([job.controller.signal,AbortSignal.timeout(11000)])'));
  console.log('OK V2.2.1: persisted AniList cooldown, bounded automatic retry, no repeated rate-limit retries, abortable network/wait, trustworthy relation fallback, partial-result preservation and restart recovery.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
