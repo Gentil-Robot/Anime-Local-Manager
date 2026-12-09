@@ -270,3 +270,59 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+  # Independent V2.2.1 checks: an audit failure must not hide functional test results.
+  # Same-repository PR only; no secrets, writes to refs, publication or deployment.
+  v221-focused-review:
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'fix/v2.2.1-season-cooldown' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.23.0'
+      - name: Offline AniList, interruption and RSS regression tests
+        run: |
+          set -euo pipefail
+          node --check server.js
+          node --check public/alm-v2.js
+          node scripts/test-beta82-anilist-network.cjs
+          node scripts/test-v221-season-cooldown.cjs
+          node scripts/test-v220-news-reader.cjs
+
+  # Resolve only in this disposable workspace. The reviewed delta is the only
+  # possible source of a future committed lockfile; no automatic fix or publish.
+  v221-dependency-candidate:
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'fix/v2.2.1-season-cooldown' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.23.0'
+      - name: Inventory versions and resolve exact registry candidate
+        run: node scripts/resolve-v221-dependencies.cjs
+      - name: Validate resolved dependency tree without package lifecycle scripts
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --engine-strict
+          node -e "require('tar');require('ws');require('app-builder-lib');require('@supabase/supabase-js');require('jsdom');require('sql.js')().then(SQL=>{const db=new SQL.Database();db.run('CREATE TABLE fixture(id INTEGER); INSERT INTO fixture VALUES(1)');if(db.exec('SELECT id FROM fixture')[0].values[0][0]!==1)throw Error('SQL fixture');db.close()})"
+          npm audit --omit=dev --audit-level=low
+          npm audit --audit-level=high
+      - name: Candidate files for explicit review only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ALM-V221-Dependency-Candidate-${{ github.sha }}
+          path: |
+            package.json
+            package-lock.json
+            .release-work/v221-dependency-review.json
+          if-no-files-found: error
+          retention-days: 7

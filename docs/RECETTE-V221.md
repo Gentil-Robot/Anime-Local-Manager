@@ -20,3 +20,12 @@ Demande mémorisée du 28 novembre : résumé RSS et texte complet trop court/il
 
 ## Validation
 Nouvelle suite test-v221-season-cooldown.cjs ; vérification intégrale du plan existant. PR brouillon, aucun paquet public.
+
+## Veille du 30 novembre au 7 décembre, complément du 9 décembre 2026
+
+- CI du 7 décembre, run 47793778212 : intégrité des 909 sources OK et audit production zéro alerte ; audit complet bloqué par 13 alertes (2 élevées, 11 modérées) sur l'outillage tar, ws, glob, minimatch. Ne jamais utiliser npm audit fix --force.
+- Candidat Electron 45.6.2 (8 décembre), Chromium 156.0.8078.129, Node embarqué 24.23.0. Node annonce de nouveaux correctifs élevés pour le 9 décembre : vérifier les versions réellement publiées et leur intégration à Electron avant toute distribution. Ne pas confondre Node du build et Node embarqué.
+- Candidats SDK Supabase 2.120.0, sql.js 1.17.0 ; Express 4.22.3, Multer 2.5.0, esbuild 0.28.2 et electron-builder 26.16.1 conservés dans leurs branches stables tant qu'aucune version compatible plus récente n'est confirmée.
+- Candidats tar 8.1.5 et ws 8.23.1 à résoudre dans le registre npm officiel. Le changement majeur tar exige une recette native ; glob/minimatch nécessitent un contrôle des anciens appels synchrones/callback et des versions ASAR/universal/rimraf, sans substitution globale aveugle.
+- Recette indépendante sans publication : inventaire dist-tags, génération de lockfile par npm, vérification des empreintes, installation sans scripts, audits stricts. Les changements de lock restent des artefacts de revue tant qu'ils ne sont pas explicitement intégrés.
+- Tests indépendants AniList, interruption et RSS exécutés même si l'audit outillage bloque la recette complète. Aucun relâchement des critères existants.

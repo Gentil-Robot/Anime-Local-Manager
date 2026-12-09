@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 11578,
-      "sha256": "337bc4325218170aa43b8d5ec2a53e1176ffb02c150f9d7322a24afe05d4df32"
+      "bytes": 14492,
+      "sha256": "e10b74c6fef6e9ecf44e12b6d1e6b47bf26a1dab10aed13a63538d02b2fd6a4b"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 2854,
-      "sha256": "ae872eef84937c13595922c1cff3058076304ea7b83089f24d022b6d60d5ada7"
+      "bytes": 4448,
+      "sha256": "2808843f57387881ded0bc24e1e137acfd09a63c2cd9e1973ed1a5849ad67932"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -4549,6 +4549,11 @@
       "path": "supabase/tests/security_privacy_acl_20261111.sql",
       "bytes": 2024,
       "sha256": "a86ac3ed2a5dbc915f0d17ae6c12b431fc25ce4ec28a992b5ed09c34c7155e58"
+    },
+    {
+      "path": "scripts/resolve-v221-dependencies.cjs",
+      "bytes": 4427,
+      "sha256": "a8a1a214b740d019a906d57d6ee66d1e4a950377f7d2617ae2f1e2d01f4e33f4"
     }
   ],
   "parentArchiveSha256": "e97af43af2058352b3486831856637ad3bbbfa82cb4bf68429db2c66648e337b",
