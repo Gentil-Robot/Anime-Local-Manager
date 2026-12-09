@@ -53,3 +53,7 @@ La PR V2.2.1 declenche une recette native de securite et, apres verification com
 ### Annulation MAL / Kitsu
 
 Propagation du signal d'annulation aux transports MAL/Kitsu et AniList pour les recherches de nouvelles saisons ; délais par requête et délai global, annulation d'une attente dans la file et pas de repli réseau après annulation. Requêtes partagées des autres pages préservées, cache de succès inchangé, annulation non assimilée à une panne fournisseur. Tests hors ligne supplémentaires : annulation MAL en cours, absence de repli Kitsu, absence de cooldown artificiel, annulation d'une requête en file et réutilisation des slots. Les tests ciblés doivent réussir avant la recette native.
+
+### Résolution npm vérifiée
+
+Le job 148425899951 de la recette 48338451510 a résolu et installé le candidat avec npm ci --ignore-scripts --engine-strict. Le lockfile obtenu (SHA-256 227b073bfb6f927785ed621f7f29a676371a9087b2fd65f15f65fbebd6d96cbf) est intégré à l'identique ; undici 7.30.5 et 6.29.2 sont épinglés séparément et leurs intégrités SHA-512 correspondent aux métadonnées npm. Contrôles de chargement et SQLite réussis. Audit candidat : 0 vulnérabilité production, 0 élevée, 11 modérées d'outillage restantes. La nouvelle recette de la branche doit confirmer l'ensemble des modifications, notamment l'annulation des requêtes. La reconstruction web de la recette précédente a réussi, mais son patch n'est pas encore intégré ici.

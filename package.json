@@ -220,9 +220,15 @@
     "npm": ">=10"
   },
   "overrides": {
-    "@electron/get": "5.1.0",
+    "@electron/get": {
+      ".": "5.1.0",
+      "undici": "7.30.5"
+    },
     "tar": "8.1.5",
-    "ws": "8.23.1"
+    "ws": "8.23.1",
+    "node-gyp": {
+      "undici": "6.29.2"
+    }
   },
   "homepage": "https://animelocalmanager.com/"
 }

@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 9462,
-      "sha256": "2c070e37d80090ede7082dab11cc9c23100e1b86bc24bc80d9a2dc15c6fea3d1"
+      "bytes": 10232,
+      "sha256": "aaebfc020d59e5a48d78a9fe0d07741e286acf9a1e4deffff4b1749424aa0d64"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1718,12 +1718,12 @@
     {
       "path": "package-lock.json",
       "bytes": 171637,
-      "sha256": "788328428e93723c439490ce6d32ecbba4081f93299f777f516a8298cc79b9ba"
+      "sha256": "227b073bfb6f927785ed621f7f29a676371a9087b2fd65f15f65fbebd6d96cbf"
     },
     {
       "path": "package.json",
-      "bytes": 13454,
-      "sha256": "032d5e9719d41f8ba470dd13bbedfcb31c6faee7ca005986a359860d15b44117"
+      "bytes": 13549,
+      "sha256": "6aea73eb1dbad449d4fbff48b9581a8ac803e9d351f99bdbb29e1c580774c465"
     },
     {
       "path": "preload.js",
@@ -3903,7 +3903,7 @@
     {
       "path": "scripts/test-beta82-build-security.cjs",
       "bytes": 2711,
-      "sha256": "00475231606144693417e36d0323f7bf507534fd111bcfed44fd1b5414e0c5b8"
+      "sha256": "0701ddc2b9a4711abc076fba4868401dad45323a08c86a7f1ffb11ecee2d596e"
     },
     {
       "path": "scripts/test-beta82-build.cjs",
