@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 14492,
-      "sha256": "e10b74c6fef6e9ecf44e12b6d1e6b47bf26a1dab10aed13a63538d02b2fd6a4b"
+      "bytes": 22110,
+      "sha256": "62d12f2ac8c68af9dc9cde4edefd03f82627bc79d528fdcb73ef8a00c18e514e"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 7086,
-      "sha256": "13b65378d7171330950ce6cd84e44ffa92219700882d38c7dc18087edb0b535a"
+      "bytes": 7614,
+      "sha256": "b40f83263b0d7835a20960a38b253a99ab9d0415a056831193d6364f6b68a06b"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -4378,12 +4378,12 @@
     {
       "path": "scripts/v220-smoke-linux.cjs",
       "bytes": 3497,
-      "sha256": "98aeeb1238d08d4f4116ec754f79187f96beb819ccb249b8cef5cbd803f2c8e4"
+      "sha256": "6038fdfd88a4b0c63fb0f5521b727ed6f3ef4bf464f998e455c52bd4a34eb1c4"
     },
     {
       "path": "scripts/v220-smoke-preview.cjs",
       "bytes": 2042,
-      "sha256": "250e475411482971cffe1c9b451fbd98c61c1f9b8b9911f2a48df83833192009"
+      "sha256": "76929e379c1af6530fc9d76e412b5f42952c0eaa44a785beb95dff8ea947e199"
     },
     {
       "path": "scripts/verification-plan.json",

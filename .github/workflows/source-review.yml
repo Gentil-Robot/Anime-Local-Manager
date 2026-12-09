@@ -326,3 +326,170 @@ jobs:
             .release-work/v221-dependency-review.json
           if-no-files-found: error
           retention-days: 7
+
+  # V2.2.1 internal native compatibility review; no release or installer artifact.
+  v221-native-security-review:
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'fix/v2.2.1-season-cooldown' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Review performance, local associations and preview cache (fixtures)
+        shell: pwsh
+        run: |
+          node scripts/test-v220-performance-security.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-local-media-index.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-offline-media.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-streaming-sources.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-source-preferences.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Inspect actual Node and Electron runtimes and network surfaces
+        run: node scripts/test-v220-runtime-security.cjs
+      - name: Review native engine recovery, MFA and update UX
+        run: node scripts/verify-native.cjs
+      - name: Review provider retirement and network boundaries
+        shell: pwsh
+        run: |
+          node scripts/test-beta44-providers.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-beta76-network.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-beta82-anilist-network.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-update-progress.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Review Cockpit, DNA and offline media feedback
+        shell: pwsh
+        run: |
+          node scripts/test-v220-review.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-vm-feedback.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-personal-insights-ui.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-watch-rails.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-cockpit-progress.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-vm-round3.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-beta47-calendar.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-detail-navigation.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-sources-ui.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-news-reader.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-news-navigation.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-v220-full-code-audit.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  v221-windows-native-review:
+    # Only this PR branch, never public release or a deployment.
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'fix/v2.2.1-season-cooldown' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [verify, v221-native-security-review, v221-focused-review, v221-dependency-candidate]
+    runs-on: windows-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Sources de l'aperçu VM (Git LFS)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Node LTS verrouillé
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Caches de compilation Electron
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/alm-downloads
+          key: alm-v220-preview-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: alm-v220-preview-${{ runner.os }}-
+      - name: Dépendances verrouillées
+        run: npm ci
+      - name: Compiler le candidat interne (identité VM 2.2.0 isolée)
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          ELECTRON_CACHE: ${{ runner.temp }}/alm-downloads/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-downloads/builder
+        run: |
+          node scripts/build-v220-vm-preview.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tester le vrai installateur NSIS sur ce runner jetable
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          ALM_INSTALLER_TEST_DISPOSABLE: '1'
+        run: |
+          node scripts/v220-smoke-preview.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Rapport de compatibilite uniquement, aucun installateur distribue
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ALM-V221-Windows-Review-${{ github.sha }}
+          path: |
+            dist/VM-TEST-REPORT.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  v221-linux-native-review:
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'fix/v2.2.1-season-cooldown' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [verify, v221-native-security-review, v221-focused-review, v221-dependency-candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Linux disposable runner prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libfuse2t64 libgtk-3-0t64 libnss3 libgbm1 libasound2t64
+      - run: npm ci
+      - name: Verify actual runtime and build isolated AppImage and DEB
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+        run: |
+          node scripts/test-v220-runtime-security.cjs
+          node scripts/build-v220-vm-preview.cjs
+      - name: Check Linux artifacts and run native isolated smoke
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          xvfb-run -a node scripts/v220-smoke-linux.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success()
+        with:
+          name: ALM-V221-Linux-Review-${{ github.sha }}
+          path: |
+            dist/LINUX-VM-TEST-REPORT.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

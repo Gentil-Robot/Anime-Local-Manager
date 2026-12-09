@@ -40,7 +40,7 @@ async function main(){
  }finally{command('sudo',['dpkg','--remove',report.packageName]);}
  for(const proof of Object.values(results)){
   assert.equal(proof.runtime.node,expectedNode);assert.equal(proof.runtime.electron,pkg.devDependencies.electron);
-  assert.equal(proof.runtime.chrome,'156.0.8078.109');
+  assert.equal(proof.runtime.chrome,'156.0.8078.129');
   assert.equal(proof.persistence,true);
  }
  report.smoke=results;report.status='verified-linux-vm-preview';
