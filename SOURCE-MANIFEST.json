@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 25651,
-      "sha256": "0309a8d005bf28331a4c5555823fb9dc44c34217d58091a7b24811cd95d42596"
+      "bytes": 25752,
+      "sha256": "b155f7e0d96e9ff4dc61bc2fecac1edb5e50b5ea5126701cc6088582994dc7e5"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -627,8 +627,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 12786,
-      "sha256": "06cba1408ef50bc5c2467ec1de2c4cdcbc89af8dc1b66211e987139aa4ba7cb7"
+      "bytes": 14219,
+      "sha256": "bd20c15de4ef1a42d70761f36d84a553e97fa37599f6bcd9fce3b620d8d061a8"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1683,12 +1683,12 @@
     {
       "path": "package-lock.json",
       "bytes": 171637,
-      "sha256": "227b073bfb6f927785ed621f7f29a676371a9087b2fd65f15f65fbebd6d96cbf"
+      "sha256": "a3524c9134c6f1b0ab4d32f56ad085876467669a71082701c68bd5f64e25b670"
     },
     {
       "path": "package.json",
       "bytes": 13549,
-      "sha256": "6aea73eb1dbad449d4fbff48b9581a8ac803e9d351f99bdbb29e1c580774c465"
+      "sha256": "06f34871c3bc84c1fcfe239961bd2a5cc8f75e15ce5291151b7833def59bd7a2"
     },
     {
       "path": "preload.js",
@@ -2763,7 +2763,7 @@
     {
       "path": "README.md",
       "bytes": 7106,
-      "sha256": "17646a60f60740c5a7cd2423d422cf165e4a71d46643190d05ef9e52c7c63ed2"
+      "sha256": "0107c7236c975a7423e60114e893095f3274915fa21404b07282f55472fd03b4"
     },
     {
       "path": "release-version.json",
@@ -3242,8 +3242,8 @@
     },
     {
       "path": "scripts/test-beta39-http.js",
-      "bytes": 9478,
-      "sha256": "7444df8003fef17dbdd00e72eee0e0545ba83eab89997e4c6359984c7e5fe222"
+      "bytes": 9874,
+      "sha256": "d0d36175edddb7de3d8cfdace3f57dd59e35600ccd3c13b4c673e024c74bc5de"
     },
     {
       "path": "scripts/test-beta39-runtime.js",
@@ -3968,7 +3968,7 @@
     {
       "path": "scripts/test-beta82-prepublication.cjs",
       "bytes": 5292,
-      "sha256": "c515bc0f1e104f909f506c8f27b389f43d537f5099b52a29392b0c84edcf6590"
+      "sha256": "db6f72d5907d8cfa2fe50a8e5f6c0634083db8a080fe5c90943c39f8cf52c779"
     },
     {
       "path": "scripts/test-beta82-production-copy.cjs",
@@ -4053,7 +4053,7 @@
     {
       "path": "scripts/test-gap82-toolchain.cjs",
       "bytes": 750,
-      "sha256": "523e929d664dae2462be483dfa5f232a2b884e37e65792189351e4b529cfa1a8"
+      "sha256": "5624c47de9fc925cd09fdac1b7f8de57a2c414f62ba126a0f1dff065709bf12b"
     },
     {
       "path": "scripts/test-karaoke-timeline.js",
@@ -4293,7 +4293,7 @@
     {
       "path": "scripts/test-v220-runtime-security.cjs",
       "bytes": 4029,
-      "sha256": "d2c2c3277ea142f6a480853f510cdae7fdbeea75c5e0235e1043c88f0fe38cf8"
+      "sha256": "605bb4a6fdcbaafb22190cebe6f9bb82ab0ea6472fffd4e18e29a6d10ad88312"
     },
     {
       "path": "scripts/test-v220-sequel-watchlist.cjs",
@@ -4373,7 +4373,7 @@
     {
       "path": "scripts/v220-smoke-preview.cjs",
       "bytes": 2068,
-      "sha256": "1a577db1434f84d24be2003dee06bfcb81e34e945da8e7b9613b2f7f2e61bf6b"
+      "sha256": "308ad23f27805a701dbce1fca75b58970f511261d8e1b8353ce75a015c7084fd"
     },
     {
       "path": "scripts/verification-plan.json",

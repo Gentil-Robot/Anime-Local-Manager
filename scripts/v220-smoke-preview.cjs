@@ -16,7 +16,7 @@ const expectedNode='24.23.0';
  const expectedElectron=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).devDependencies.electron;
  for(const proof of [outcome.application,outcome.installer]){
   if(proof?.runtime?.node!==expectedNode||proof?.runtime?.electron!==expectedElectron)throw Error('ALM_VM_RUNTIME_MISMATCH');
-  if(expectedElectron==='45.6.2'&&proof.runtime.chrome!=='156.0.8078.129')throw Error('ALM_VM_CHROMIUM_MISMATCH');
+  if(expectedElectron==='45.7.0'&&proof.runtime.chrome!=='156.0.8078.129')throw Error('ALM_VM_CHROMIUM_MISMATCH');
  }
  report.smoke=outcome;
  report.runtime=outcome.installer.runtime;

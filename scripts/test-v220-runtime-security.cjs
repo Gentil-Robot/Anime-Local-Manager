@@ -12,7 +12,7 @@ const floor=version=>{
 };
 assert(floor(process.versions.node),'Unpatched or unsupported build Node: '+process.versions.node);
 if(process.env.GITHUB_ACTIONS==='true')assert.equal(process.versions.node,pin);
-assert.equal(pkg.devDependencies.electron,'45.6.2');
+assert.equal(pkg.devDependencies.electron,'45.7.0');
 assert.equal(lock.packages[''].devDependencies.electron,pkg.devDependencies.electron);
 assert.equal(lock.packages['node_modules/electron'].version,pkg.devDependencies.electron);
 assert.match(lock.packages['node_modules/electron'].integrity,/^sha512-[A-Za-z0-9+/]{86}==$/);
@@ -31,7 +31,7 @@ assert.ifError(probe.error);
 assert.equal(probe.status,0,probe.stderr);
 const runtime=JSON.parse(probe.stdout.trim());
 assert.equal(runtime.electron,pkg.devDependencies.electron);
-// Electron 45.6.2: internal compatibility check, not release approval.
+// Electron 45.7.0: internal compatibility check, not release approval.
 assert.equal(runtime.node,'24.23.0');
 if(!floor(runtime.node)){
  if(process.env.ALM_DISTRIBUTION_VALIDATION==='1')throw Error('ALM_RUNTIME_RELEASE_HOLD: embedded Node security update pending');
