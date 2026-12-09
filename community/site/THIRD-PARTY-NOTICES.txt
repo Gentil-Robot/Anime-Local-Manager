@@ -1,7 +1,7 @@
 Third-party notices for the ALM web bundles
 Versions from the installed lockfile; these licenses do not grant rights to provider data or media.
 
-@supabase/auth-js@2.117.3
+@supabase/auth-js@2.120.0
 
 License: MIT
 
@@ -30,7 +30,7 @@ SOFTWARE.
 
 ========================================
 
-@supabase/functions-js@2.117.3
+@supabase/functions-js@2.120.0
 
 License: MIT
 
@@ -89,7 +89,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================
 
-@supabase/postgrest-js@2.117.3
+@supabase/postgrest-js@2.120.0
 
 License: MIT
 
@@ -118,7 +118,7 @@ SOFTWARE.
 
 ========================================
 
-@supabase/realtime-js@2.117.3
+@supabase/realtime-js@2.120.0
 
 License: MIT
 
@@ -147,7 +147,7 @@ SOFTWARE.
 
 ========================================
 
-@supabase/storage-js@2.117.3
+@supabase/storage-js@2.120.0
 
 License: MIT
 
@@ -176,7 +176,7 @@ SOFTWARE.
 
 ========================================
 
-@supabase/supabase-js@2.117.3
+@supabase/supabase-js@2.120.0
 
 License: MIT
 

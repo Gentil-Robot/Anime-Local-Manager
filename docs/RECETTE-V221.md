@@ -61,3 +61,7 @@ Le job 148425899951 de la recette 48338451510 a résolu et installé le candidat
 ### Alignement des vérifications historiques
 
 Le job verify de 48338451510 a révélé une assertion historique de test-beta-stable.js encore figée sur les minimums Node précédents (85/86 contrôles réussis dans cette suite). Elle attend désormais strictement 22.24.0 / 24.24.0. La revue web fournit également un transfert borné et contrôlé des cinq fichiers publics générés, avec empreintes avant/après, pour intégrer exactement les résultats du build sans déployer le site.
+
+### Intégration du bundle et réparation des manifestes
+
+Recette 48339819255 : les 132 suites de structure et régression, la revue native de sécurité, le candidat npm, les tests ciblés et la reconstruction web sont réussis. L'échec publication de test-release-v200.cjs vient de l'incohérence de l'ordre du manifeste source avec refresh-release-manifests.cjs --check. Les 911 chemins correspondent exactement à l'arbre Git. Le manifeste est remis dans l'ordre DFS en-US utilisé par le générateur, confirmé sur le tag publié v2.2.0. Les fichiers publics générés par le job 148431927196 sont intégrés après vérification de leurs SHA-256 avant/après et du payload complet. Le générateur web conserve les métadonnées historiques du manifeste pour éviter une régression au prochain build. Aucune modification du site en production. Nouvelle recette intégrale requise.

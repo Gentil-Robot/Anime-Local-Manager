@@ -215,8 +215,8 @@
     },
     {
       "path": "scroll-progress.js",
-      "bytes": 12333,
-      "sha256": "4fc2cc32d8ed4a7bc26b03efd541ff82386ca59ae25f5cb7ff06c57794673a39"
+      "bytes": 12344,
+      "sha256": "b0b23c98a2111e0be5c12d62e286f51d519615a49a719c0e0aba37cf45bde434"
     },
     {
       "path": "season-reference.js",
@@ -246,7 +246,7 @@
     {
       "path": "THIRD-PARTY-NOTICES.txt",
       "bytes": 11983,
-      "sha256": "0af776ed96b2b261632e231dbe3dc0e2c124defd2a3f1826dcbb7d35cc4458e3"
+      "sha256": "5b9b369808df6d7dc5990ed30cef61f176117677046105b82f80e753c8e97f21"
     },
     {
       "path": "vercel.json",
@@ -260,8 +260,8 @@
     },
     {
       "path": "web-client.js",
-      "bytes": 243297,
-      "sha256": "17b5abebee9b9657be0668fa94d7d8d02a7f44b8fd70f178303aab4aaa0810b4"
+      "bytes": 248489,
+      "sha256": "ec3843e93018b125231152477000db1d07ba1afaaf1111d34a26c97fd96457ed"
     }
   ],
   "releaseId": "v220-beta-candidate-20261127",
