@@ -672,8 +672,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 6044,
-      "sha256": "fd3a48cfca1402876c00c89efc7f27877c8b9dfb5fa5782d66958b6a4745d1f3"
+      "bytes": 7086,
+      "sha256": "13b65378d7171330950ce6cd84e44ffa92219700882d38c7dc18087edb0b535a"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1267,8 +1267,8 @@
     },
     {
       "path": "lib/anilist-fetch.js",
-      "bytes": 4666,
-      "sha256": "463756f9eb122a77d429f6a196b215687828475acaeab230c0654d031b902af3"
+      "bytes": 6122,
+      "sha256": "a5458f9c4acbf9d8494f2f7a779dde433d63e9020590123777b62c2c1ca1b3be"
     },
     {
       "path": "lib/anilist-staff-filmography.js",
@@ -1467,8 +1467,8 @@
     },
     {
       "path": "lib/maintenance.js",
-      "bytes": 5138,
-      "sha256": "692e7c7aedfbb652e44ee9d324b0bc6a4ec9b707da30bf6bb9172940cc415933"
+      "bytes": 5281,
+      "sha256": "1a8225d90e4d470006276d00b3f61ca42358410467cd4d0b47d64cd17fa9bbe7"
     },
     {
       "path": "lib/media-associations.js",
@@ -1606,6 +1606,11 @@
       "sha256": "dd3c559079a5aba0e4549719c86d7b377b0d959b6a55463fa440bdd5106d9474"
     },
     {
+      "path": "lib/season-relations-checkpoint.js",
+      "bytes": 2392,
+      "sha256": "7296e8900bd8ab7f5592536349c84df183578e4247783028971a8d92d0b596c9"
+    },
+    {
       "path": "lib/season-scan-control.js",
       "bytes": 2264,
       "sha256": "ad496e0423944b71d1c47b16302bde6b9e76720179acf7f0721ae298490da341"
@@ -1732,8 +1737,8 @@
     },
     {
       "path": "public/alm-v2.js",
-      "bytes": 249810,
-      "sha256": "b318bcee685a0e0f948e7d2dae748df382421792cedfcd14c03470a91fc7c3f3"
+      "bytes": 250868,
+      "sha256": "b5cae3082aa823d8d46f4864f2e01d6999a84b90e60a78e63a8e5fbe5eb4357b"
     },
     {
       "path": "public/anime-association.js",
@@ -3061,6 +3066,11 @@
       "sha256": "4a3f4b1368b2e78dc93e64a1410616b5b7de563c702ef4602fc579f5fef9bb9e"
     },
     {
+      "path": "scripts/resolve-v221-dependencies.cjs",
+      "bytes": 4525,
+      "sha256": "313f56e08d542f0940dbeb86f949103fda2304d04ba03fd7c71f5f19f4e5dc68"
+    },
+    {
       "path": "scripts/retro-banner.html",
       "bytes": 2676,
       "sha256": "d7a8aacc7e64cd05e313b24a0f4d34201cb56f8a1b2f30d1c069cf5f4d84fca2"
@@ -4357,8 +4367,8 @@
     },
     {
       "path": "scripts/test-v221-season-cooldown.cjs",
-      "bytes": 6318,
-      "sha256": "501a7dce2038ff27e7ce296348e43636067d2a3eabd54e4eb9c020660ae29f03"
+      "bytes": 8709,
+      "sha256": "280de39593a710eb4933f8454fde9bf363eee2b8b7e06e541fa198bb587ed99e"
     },
     {
       "path": "scripts/test-windows-update-handoff.cjs",
@@ -4392,8 +4402,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 629953,
-      "sha256": "a93f98c2827f090a823760d6eb12ba7199f5a18913ad19bfe254f19de96e7a9a"
+      "bytes": 632594,
+      "sha256": "606fc3629ca80ed5a23c5e2a79afaa11afc184583730fe5d9a947b38598a9aeb"
     },
     {
       "path": "start_mac_linux.sh",
@@ -4549,11 +4559,6 @@
       "path": "supabase/tests/security_privacy_acl_20261111.sql",
       "bytes": 2024,
       "sha256": "a86ac3ed2a5dbc915f0d17ae6c12b431fc25ce4ec28a992b5ed09c34c7155e58"
-    },
-    {
-      "path": "scripts/resolve-v221-dependencies.cjs",
-      "bytes": 4525,
-      "sha256": "313f56e08d542f0940dbeb86f949103fda2304d04ba03fd7c71f5f19f4e5dc68"
     }
   ],
   "parentArchiveSha256": "e97af43af2058352b3486831856637ad3bbbfa82cb4bf68429db2c66648e337b",

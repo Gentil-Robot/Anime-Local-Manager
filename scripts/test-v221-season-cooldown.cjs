@@ -1,6 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
 const {createAniListFetch}=require('../lib/anilist-fetch');
+const {createSeasonRelationCheckpoint}=require('../lib/season-relations-checkpoint');
+const {createMaintenance}=require('../lib/maintenance');
 const {fetchSeasonBatchWithCooldown,seasonScanTerminal,deferSeasonProvider}=require('../lib/season-scan-control');
 const endpoint='https://graphql.anilist.co',base=Date.parse('2026-12-07T08:00:00Z');
 const limited=ms=>Object.assign(Error('ALM_ANILIST_RATE_LIMIT'),{code:'ALM_ANILIST_RATE_LIMIT',retryable:false,retryAfterMs:ms});
@@ -50,11 +52,38 @@ const newJob=()=>({controller:new AbortController(),networkRequests:0,phase:'rel
  // interrupted scan must retain the previous list and clear the stale id.
  const begin=ui.indexOf('async function recoverSeasonScanV221('),end=ui.indexOf('async function loadSeasonNews(',begin);
  let rendered=false,progress=null;
- const ctx={_seasonScanJobId:'old',_seasonNewsData:[{malId:10}],seasonJobFetchV221:async url=>url.includes('/job/')?{status:404,ok:false}:{status:200,ok:true,body:{news:[{malId:10}],scanState:{status:'running'}}},document:{getElementById:()=>null},rememberSeasonScanMetaV2(){},updateSeasonProgress:j=>progress=j,renderSeasonNewsPage:()=>rendered=true};
+ const ctx={_seasonScanJobId:'old',_seasonNewsData:[{malId:10}],seasonJobFetchV221:async url=>url.includes('/job/')?{status:404,ok:false}:url.endsWith('/seasons/job')?{status:503,ok:false}:{status:200,ok:true,body:{news:[{malId:10}],scanState:{status:'running'}}},document:{getElementById:()=>null},rememberSeasonScanMetaV2(){},updateSeasonProgress:j=>progress=j,renderSeasonNewsPage:()=>rendered=true};
  const poll=vm.runInNewContext(ui.slice(begin,end)+';pollSeasonScanJob',ctx);
  await poll('old');assert.equal(ctx._seasonScanJobId,'');assert.equal(progress.status,'partial');assert.equal(ctx._seasonNewsData[0].malId,10);assert(rendered);
  // Guard all partial/legacy-cache and cancellation paths in the actual scan.
  assert(server.includes('if (job.cancelRequested || !resolved) break;'));
+ // A successfully fetched empty relation list survives a fresh engine instance;
+ // expired and malformed rows never masquerade as fresh provider evidence.
+ const cacheDir=fs.mkdtempSync(path.join(os.tmpdir(),'alm221-checkpoint-'));
+ try{
+  let clock=base;const file=path.join(cacheDir,'relations.json');
+  const first=createSeasonRelationCheckpoint(file,{now:()=>clock});
+  first.putBatch(new Map([['1',[]],['2',[{relation:'Sequel',entry:[{mal_id:3,type:'anime',name:'Fixture'}]}]],['__proto__',[]]]));
+  const recovered=createSeasonRelationCheckpoint(file,{now:()=>clock});
+  assert.deepEqual(recovered.get(1,60000).relations,[]);
+  assert.equal(recovered.get(2,60000).relations[0].entry[0].mal_id,3);
+  assert.equal(recovered.get('__proto__',60000),null);
+  clock+=60001;assert.equal(recovered.get(1,60000),null);
+  fs.writeFileSync(file,'not json');assert.equal(createSeasonRelationCheckpoint(file,{now:()=>clock}).get(1,60000),null);
+  const maint=createMaintenance({directory:cacheDir,now:()=>clock,network:async()=>({online:true,metered:false}),handlers:{seasons:async()=>({ok:true,skipped:true,reason:'provider-cooldown',retryAt:clock+3600000})}});
+  maint.configure({enabled:true,tasks:{news:{enabled:false},catalog:{enabled:false},application:{enabled:false},seasons:{enabled:true,hours:24}}});
+  const state=await maint.run({force:true});
+  assert.equal(state.tasks.seasons.phase,'skipped');assert.equal(state.tasks.seasons.lastSuccess,'');assert.equal(Date.parse(state.tasks.seasons.nextRetry),clock+3600000);
+  await maint.stop();
+ }finally{fs.rmSync(cacheDir,{recursive:true,force:true});}
+ let pacedClock=base,starts=[];
+ const paced=createAniListFetch({now:()=>pacedClock,fetchImpl:async()=>{starts.push(pacedClock);return new Response('{}');}});
+ paced.configurePacing({delay:async(ms,signal)=>{assert(!signal.aborted);pacedClock+=ms;}});
+ await Promise.all([paced(endpoint),paced(endpoint),paced(endpoint)]);
+ assert.deepEqual(starts,[base,base+2100,base+4200]);
+ assert(server.includes('saveVerifiedRelations(resolved)'));
+ assert(server.includes('!Array.isArray(media?.relations?.edges)'));
+ assert(server.includes('state.jobId === job.jobId && state.status === "running"'));
  assert(server.includes('job.controller.abort()'));
  assert(server.includes('incomplete ? [...news, ...readNewsResults(), ...previousResults] : news'));
  assert(server.includes('!cachedState?.status && !cachedState?.completedAt'));

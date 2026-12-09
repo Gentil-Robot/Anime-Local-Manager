@@ -2,6 +2,7 @@ const collectionIdentity = require('./public/collection-state');
 const { boundedTextFetch, singleFlight } = require("./lib/bounded-text-fetch");
 const { aniListFetch } = require("./lib/anilist-fetch");
 const { fetchSeasonBatchWithCooldown, seasonScanTerminal, deferSeasonProvider } = require("./lib/season-scan-control");
+const { createSeasonRelationCheckpoint } = require("./lib/season-relations-checkpoint");
 const DEFAULT_BETASERIES_API_KEY = process.env.BETASERIES_DEFAULT_API_KEY || "";
 const express  = require("express");
 const fs       = require("fs");
@@ -99,6 +100,9 @@ const METADATA_AUTONOMOUS_CHECK_INTERVAL_MS = Number(process.env.ALM_METADATA_AU
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(IMAGES_DIR, { recursive: true });
 aniListFetch.configurePauseFile(path.join(DATA_DIR, "cache", "anilist-cooldown.json"));
+// Current documented degraded quota: 30/min with an additional burst limiter.
+// A single paced start queue is shared by all actual provider traffic.
+if(process.env.ALM_RELEASE_SMOKE!=="1")aniListFetch.configurePacing();
 const albumCovers=require('./lib/cover-cache').createCoverCache({directory:IMAGES_DIR});
 const automation=require('./lib/library-automation').createAutomation(DATA_DIR);
 // One FIFO for review mutations and crossed startup/restore writers. Progress stays available.
@@ -9615,7 +9619,9 @@ async function fetchAniListSeasonRelationsBatch(items, options = {}) {
     const media = json?.data?.[`m${index}`];
     // Une fiche trouvée avec zéro relation est un résultat valide : il faut la
     // mettre en cache pour ne pas la redemander à chaque recherche.
-    if (Number(media?.idMal) !== item.malId) return;
+    if (Number(media?.idMal) !== item.malId || !Array.isArray(media?.relations?.edges)) return;
+    // Partial GraphQL data must not turn a failed relation field into a fresh empty cache.
+    if (Array.isArray(json.errors) && json.errors.some(error => !Array.isArray(error?.path) || error.path[0] === `m${index}`)) return;
     out.set(String(item.malId), anilistSeasonRelationsToLegacy(media));
     const rows = (media.relations?.edges || []).map(edge => edge.node)
       .filter(node => node?.type === "ANIME" && Number(node.idMal) > 0)
@@ -9703,7 +9709,14 @@ async function executeSeasonScan(job) {
     job.updatedAt = Date.now();
     syncLegacySeasonProgress(job);
 
-    writeSeasonScanState({schemaVersion:1,status:"running",completedAt:String(previousScanState.completedAt || ""),startedAt:new Date(job.startedAt).toISOString(),libraryKey:seasonScanLibraryFingerprint(animes),checked:targets.length,processed:0,count:previousResults.length});
+    writeSeasonScanState({schemaVersion:1,status:"running",jobId:job.jobId,completedAt:String(previousScanState.completedAt || ""),startedAt:new Date(job.startedAt).toISOString(),libraryKey:seasonScanLibraryFingerprint(animes),checked:targets.length,processed:0,count:previousResults.length});
+    const relationCheckpoint = createSeasonRelationCheckpoint(path.join(DATA_DIR, "cache", "season-relations-verified-v1.json"));
+    let checkpointWarning = false;
+    const saveVerifiedRelations = rows => {
+      if (!rows.size) return;
+      try { relationCheckpoint.putBatch(rows); }
+      catch (error) { if (!checkpointWarning) console.warn("[season-scan] Checkpoint unavailable:", error.code || "ALM_CHECKPOINT_WRITE"); checkpointWarning = true; }
+    };
 
     // Première passe 100 % locale : compléter les malId disponibles dans le
     // snapshot et repérer les relations devenues obsolètes. Cette étape évite
@@ -9733,7 +9746,13 @@ async function executeSeasonScan(job) {
       }
 
       if (malId && !seasonScanIsFresh(anime.seasonRelationsCheckedAt, seasonScanRelationTtl(anime))) {
-        staleRelationTargets.push({ anime, malId });
+        const verified = relationCheckpoint.get(malId, seasonScanRelationTtl(anime));
+        if (verified) {
+          anime.relations = verified.relations;
+          anime.seasonRelationsCheckedAt = new Date(verified.checkedAt).toISOString();
+          anime.seasonRelationsLastErrorAt = "";
+          anime.nextSeasonCandidates = [];
+        } else staleRelationTargets.push({ anime, malId });
       } else if (!malId) {
         missingMalIdCount++;
       }
@@ -9769,6 +9788,7 @@ async function executeSeasonScan(job) {
             onProgress: () => { job.updatedAt = Date.now(); syncLegacySeasonProgress(job); }
           });
           if (job.cancelRequested || !resolved) break;
+          saveVerifiedRelations(resolved);
           for (const [malId, relations] of resolved) {
             prefetchedRelations.set(String(malId), relations);
             job.anilistResolved++;
@@ -9839,6 +9859,8 @@ async function executeSeasonScan(job) {
 
         if (!malId) {
           job.skipped++;
+          // A failed or unavailable network lookup is not a verified absence.
+          if (!seasonScanIsFresh(anime.seasonLookupCheckedAt, SEASON_NEGATIVE_LOOKUP_TTL_MS)) job.deferred++;
           return;
         }
 
@@ -9886,6 +9908,7 @@ async function executeSeasonScan(job) {
           if (job.cancelRequested) return;
           if (fetched.ok) {
             relations = fetched.relations;
+            saveVerifiedRelations(new Map([[String(malId), relations]]));
             anime.relations = relations;
             anime.seasonRelationsCheckedAt = new Date().toISOString();
             anime.seasonRelationsLastErrorAt = "";
@@ -10034,6 +10057,10 @@ async function executeSeasonScan(job) {
     job.error = error.message;
     job.current = error.message;
     job.news = readNewsResults();
+    try {
+      const state = readSeasonScanState();
+      if (state.jobId === job.jobId && state.status === "running") writeSeasonScanState({...state,status:job.cancelRequested?"cancelled":"error",cancelled:Boolean(job.cancelRequested),attemptedAt:new Date().toISOString()});
+    } catch {}
     job.updatedAt = Date.now();
     syncLegacySeasonProgress(job);
     throw error;
@@ -10092,6 +10119,12 @@ app.post("/api/news/seasons/job/:jobId/cancel", (req, res) => {
   }
   job.cancelRequested = true;
   job.controller.abort();
+  // Persist the user intent before returning. A restart during cancellation
+  // must never automatically restart the operation the user just stopped.
+  try {
+    const state = readSeasonScanState();
+    if (state.jobId === job.jobId && state.status === "running") writeSeasonScanState({...state,status:"cancelled",cancelled:true,attemptedAt:new Date().toISOString()});
+  } catch (error) { console.warn("[season-scan] Cancellation state unavailable:",error.code||"ALM_CANCEL_WRITE"); }
   job.status = "cancelling";
   job.current = "Annulation demandée : les requêtes en cours se terminent...";
   job.updatedAt = Date.now();
@@ -12118,7 +12151,7 @@ const newsRefresh = require("./lib/news-refresh").createNewsRefresh({
 
 const maintenance=require('./lib/maintenance').createMaintenance({directory:DATA_DIR,network:()=>require('./lib/os-maintenance').networkStatus(),handlers:{
  news:async()=>{await db.whenReady();await importLegacyNewsCacheOnce();const r=await newsRefresh.start({allowFallback:false,skipNetworkFallback:true,preferredLang:readConfig().language||'fr'});return r.successfulSources>0?{ok:true}:{ok:false,error:r.error||'ALM_MAINTENANCE_RSS'};},
- seasons:async()=>{await db.whenReady();if(!readAnimes().length)return {ok:true,skipped:true,reason:'empty-library'};const active=_seasonScanJobs[_activeSeasonScanJobId];if(active&&!seasonScanTerminal(active.status))return {ok:true,skipped:true,reason:'already-running'};const job=newSeasonScanJob(true);_seasonScanJobs[job.jobId]=job;_activeSeasonScanJobId=job.jobId;try{const r=await executeSeasonScan(job);if(job.status!=='done')return {ok:false,error:'ALM_MAINTENANCE_SEASONS'};return await require('./lib/maintenance').refreshSeasonAiring(r,releaseWatch);}finally{if(_activeSeasonScanJobId===job.jobId)_activeSeasonScanJobId='';}},
+ seasons:async()=>{await db.whenReady();if(!readAnimes().length)return {ok:true,skipped:true,reason:'empty-library'};const active=_seasonScanJobs[_activeSeasonScanJobId];if(active&&!seasonScanTerminal(active.status))return {ok:true,skipped:true,reason:'already-running'};const cooldown=aniListFetch.cooldown();if(cooldown)return {ok:true,skipped:true,reason:'provider-cooldown',retryAt:cooldown.retryAt};const job=newSeasonScanJob(true);_seasonScanJobs[job.jobId]=job;_activeSeasonScanJobId=job.jobId;try{const r=await executeSeasonScan(job);if(job.status!=='done')return {ok:false,error:'ALM_MAINTENANCE_SEASONS',retryAt:job.retryAt};return await require('./lib/maintenance').refreshSeasonAiring(r,releaseWatch);}finally{if(_activeSeasonScanJobId===job.jobId)_activeSeasonScanJobId='';}},
  catalog:async()=>{await db.whenReady();if(metadataAutonomousJob)return {ok:true,skipped:true,reason:'already-running'};const remote=isMetadataRemoteConfigured()?await almMetadataRemoteSync({startup:true,force:true}):null;if(remote?.ok&&!remote.skipped)return remote;return runMetadataAutonomousUpdate({force:true,wait:true});},
  application:async({settings})=>maintenanceUpdate(settings)
 }});

@@ -2970,26 +2970,40 @@ async function seasonJobFetchV221(url, options = {}) {
     return {ok:response.ok,status:response.status,body:response.ok ? await response.json() : null};
   } finally { clearTimeout(timeout); }
 }
-async function recoverSeasonScanV221() {
+async function recoverSeasonScanV221({resume=false}={}) {
   const cached = await seasonJobFetchV221("/api/news/results").catch(() => null);
   if (Array.isArray(cached?.body?.news)) _seasonNewsData = cached.body.news;
   rememberSeasonScanMetaV2({...cached?.body,status:"interrupted"});
+  if (resume && cached?.body?.scanState?.status === "running" && !cached.body.scanState.cancelled) {
+    const started = await seasonJobFetchV221("/api/news/seasons/job",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({force:false})}).catch(()=>null);
+    if(started?.ok && started.body?.jobId) {
+      _seasonScanJobId=String(started.body.jobId);
+      updateSeasonProgress({status:"running",phase:"prepare",current:"Reprise des données déjà vérifiées après redémarrage du moteur.",done:0,total:0},"scan");
+      return true;
+    }
+  }
   updateSeasonProgress({status:"partial",current:"Le moteur a été redémarré ou la recherche a été interrompue. Les résultats existants sont conservés. Relance la recherche pour reprendre.",done:0,total:0}, "scan");
   _seasonScanJobId = "";
   const pageVisible = !document.getElementById("seasonNewsPage")?.classList.contains("hidden");
   if (Array.isArray(_seasonNewsData)) renderSeasonNewsPage({activate:pageVisible});
+  return false;
 }
 
 async function pollSeasonScanJob(jobId) {
   _seasonScanJobId = String(jobId || "");
   const cancel = document.getElementById("seasonProgressCancel");
   if (cancel) { cancel.disabled = false; cancel.textContent = "Annuler"; }
-  let failures = 0;
+  let failures = 0, resumedAfterRestart = false;
 
   while (_seasonScanJobId) {
     try {
       const response = await seasonJobFetchV221(`/api/news/seasons/job/${encodeURIComponent(_seasonScanJobId)}`);
-      if (response.status === 404) { await recoverSeasonScanV221(); break; }
+      if (response.status === 404) {
+        const resume = !resumedAfterRestart && !cancel?.disabled;
+        resumedAfterRestart = true;
+        if (await recoverSeasonScanV221({resume})) { failures = 0; continue; }
+        break;
+      }
       if (!response.ok) throw new Error("Progression indisponible");
       const job = response.body;
       failures = 0;
@@ -3056,11 +3070,13 @@ async function loadSeasonNews(force = false) {
       }
 
       const cached = await seasonJobFetchV221("/api/news/results").then(r => r.body).catch(() => null);
-      if (Array.isArray(cached?.news) && (cached.news.length || cached.cacheValid || ["partial","cancelled","running"].includes(cached?.scanState?.status))) {
+      if (Array.isArray(cached?.news) && (cached.news.length || cached.cacheValid || ["partial","cancelled","running","error"].includes(cached?.scanState?.status))) {
         _seasonNewsData = cached.news;
         rememberSeasonScanMetaV2(cached);
         renderSeasonNewsPage();
-        return;
+        // A persisted running job without an active engine job was interrupted.
+        // Restart only that job, never one the user cancelled or a terminal partial result.
+        if (cached.scanState?.status !== "running" || cached.scanState?.cancelled) return;
       }
     }
 
