@@ -33,7 +33,10 @@ const runtime=JSON.parse(probe.stdout.trim());
 assert.equal(runtime.electron,pkg.devDependencies.electron);
 // Electron 45.6.2: internal compatibility check, not release approval.
 assert.equal(runtime.node,'24.23.0');
-if(!floor(runtime.node)) console.warn('ALM_RUNTIME_RELEASE_HOLD: embedded Node security update pending');
+if(!floor(runtime.node)){
+ if(process.env.ALM_DISTRIBUTION_VALIDATION==='1')throw Error('ALM_RUNTIME_RELEASE_HOLD: embedded Node security update pending');
+ console.warn('ALM_RUNTIME_RELEASE_HOLD: embedded Node security update pending');
+}
 assert.equal(runtime.chrome,'156.0.8078.129');
 const inventory=[];
 function scan(file){

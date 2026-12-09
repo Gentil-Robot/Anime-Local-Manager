@@ -10,7 +10,7 @@ const read=(file,fallback)=>{try{return JSON.parse(fs.readFileSync(file,'utf8'))
 function validNode(version=process.versions.node){
  const match=/^(\d+)\.(\d+)\.(\d+)$/.exec(version);if(!match)return false;
  const [major,minor,patch]=match.slice(1).map(Number);
- return major===22&&(minor>23||minor===23&&patch>=5)||major===24&&(minor>22||minor===22&&patch>=3);
+ return (major===22||major===24)&&minor>=24;
 }
 function signingPolicy(env=process.env){return {requested:!!(env.CSC_LINK||env.WIN_CSC_LINK||env.CSC_NAME||env.WIN_CSC_NAME),required:env.ALM_REQUIRE_SIGNED_RELEASE==='1',publisher:env.ALM_SIGNER_SUBJECT||''};}
 function auditSummary(value,scope){const counts=value?.metadata?.vulnerabilities,levels=['info','low','moderate','high','critical'];if(!counts||value.error||![...levels,'total'].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||counts.total!==levels.reduce((sum,k)=>sum+counts[k],0))throw Error('Audit '+scope+' indisponible : '+(value?.error?.message||'réponse invalide'));return {scope,status:'checked',...counts};}
@@ -89,7 +89,7 @@ function prepareDistributionCandidate(root,stage,options){
  return {status:'approved-staging',...context,originalMetadataSha256,stagedMetadataSha256:U.fileHash(metadataFile),stagedManifestSha256:U.fileHash(sourceFile)};
 }
 async function releaseWindows({root=path.resolve(__dirname,'..'),resume=false,installerSmoke=false,verifyOnly=false,verbose=false,signal,platform=process.platform,run=U.runCommand,verify=verifyProject,smoke,inspect=checkArtifacts,consoleOutput=console.log,now=Date.now,workspaceOptions}={}){
- if(!validNode())throw Error('Node.js corrigé requis : 22.23.5+ (branche 22) ou 24.22.3+ (branche 24) ; la version de construction validée est indiquée dans .node-version.');
+ if(!validNode())throw Error('Node.js corrigé requis : 22.24.0+ (branche 22) ou 24.24.0+ (branche 24) ; la version de construction validée est indiquée dans .node-version.');
  if(platform!=='win32'&&!verifyOnly)throw Error('Cette publication requiert Windows pour tester le livrable réel. Utiliser GitHub Actions ou la VM Windows.');
  if(process.env.ELECTRON_OVERRIDE_DIST_PATH)throw Error('ELECTRON_OVERRIDE_DIST_PATH doit être retiré pour vérifier le moteur Electron verrouillé du projet.');
  const sourceStart=now();
@@ -144,6 +144,11 @@ async function releaseWindows({root=path.resolve(__dirname,'..'),resume=false,in
    if(resume&&previous?.status==='passed'&&previous.key===key&&previous.dependencyDigest===dependencyDigest&&previous.report&&U.verifiedFile(previous.report)){report.verification=read(previous.report.path);log.say('Tests déjà réussis pour ces mêmes sources et outils.');return;}
    const file=path.join(runDir,'verification.json');try{report.verification=await verify({root,reportFile:file,logFile:path.join(runDir,'verification.log'),verbose,signal,consoleOutput});}finally{for(const name of ['verification.log','verification.json']){const origin=path.join(runDir,name);if(fs.existsSync(origin))fs.copyFileSync(origin,path.join(root,'logs',name));}}checkpoint.steps.verification={status:'passed',key,dependencyDigest,report:{path:file,bytes:fs.statSync(file).size,sha256:U.fileHash(file)}};
   });
+  // Public staging must verify the installed runtime, not just the build Node.
+  if(distribution){
+   const runtimeReview=await execute(process.execPath,[path.join(root,'scripts/test-v220-runtime-security.cjs')],root,{timeoutMs:120000,env:{...process.env,ALM_DISTRIBUTION_VALIDATION:'1'}});
+   if(runtimeReview.code!==0)throw Error('ALM_RUNTIME_DISTRIBUTION_BLOCKED: '+runtimeReview.output.slice(-1500));
+  }
   // Only after the unchanged source has passed dependency audits and all tests.
   if(distribution){report.distribution=prepareDistributionCandidate(root,stage,{platform,installerSmoke,resume});save();log.say('Identité de distribution validée uniquement dans la copie de compilation.');}
   await step('metadata',async()=>{const result=await execute(process.execPath,[path.join(stage,'scripts/prepare-metadata-release.js')],stage,{timeoutMs:120000});if(result.code!==0)throw Error('Catalogue embarqué non vérifié. '+result.output.slice(-1000));const manifest=read(path.join(stage,'data/database/metadata-manifest.json'));const snapshot=path.join(stage,'data/database/metadata-full.sql.gz');report.metadata={bytes:fs.statSync(snapshot).size,sha256:U.fileHash(snapshot),manifest};});

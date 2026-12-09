@@ -89,4 +89,7 @@ try{
 const windowsRelease=read('scripts/release-windows.js');
 assert(windowsRelease.indexOf("await step('audit'")<windowsRelease.indexOf("await step('verification'"));
 assert(windowsRelease.indexOf("await step('verification'")<windowsRelease.indexOf('if(distribution){report.distribution=prepareDistributionCandidate'));
+assert(windowsRelease.includes('ALM_RUNTIME_DISTRIBUTION_BLOCKED'));
+assert(windowsRelease.indexOf('ALM_RUNTIME_DISTRIBUTION_BLOCKED')<windowsRelease.indexOf('if(distribution){report.distribution=prepareDistributionCandidate'));
+assert(read('scripts/test-v220-runtime-security.cjs').includes("if(process.env.ALM_DISTRIBUTION_VALIDATION==='1')throw Error('ALM_RUNTIME_RELEASE_HOLD"));
 console.log('OK release isolation: read-only CI, branch-limited validation, no automatic publication, isolated preview and verified distribution staging.');

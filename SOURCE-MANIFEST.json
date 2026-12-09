@@ -627,8 +627,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 11618,
-      "sha256": "56e84f6dea324f3c2c619a31c20efb670d5ab6c3e6066259b03c1bc1692efd36"
+      "bytes": 12786,
+      "sha256": "06cba1408ef50bc5c2467ec1de2c4cdcbc89af8dc1b66211e987139aa4ba7cb7"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3037,8 +3037,8 @@
     },
     {
       "path": "scripts/release-windows.js",
-      "bytes": 23337,
-      "sha256": "fbfafd431bbbcea6058723652561e8e7ea39832a0f0cc661be220ba9c1d22ed2"
+      "bytes": 23692,
+      "sha256": "e7e8717c3207d29c8576383baaf1595eeb5ced61d1003da5a09cd321e691903c"
     },
     {
       "path": "scripts/release-workspace.js",
@@ -3058,7 +3058,7 @@
     {
       "path": "scripts/resolve-v221-dependencies.cjs",
       "bytes": 5695,
-      "sha256": "f7803768522780957eb163c2ba4f02ba24d9bce2a08a5e5f31340caaa520ccef"
+      "sha256": "de54c2580a83ae63c65c65ba708dc507ea7f15de4bb5e873c769a831eee6279e"
     },
     {
       "path": "scripts/retro-banner.html",
@@ -3512,8 +3512,8 @@
     },
     {
       "path": "scripts/test-beta58-release.js",
-      "bytes": 12613,
-      "sha256": "d12298a13b96d770e88585f6fb9bdd5dcc77faaa5fd079d9b10fc237a74b65fe"
+      "bytes": 12643,
+      "sha256": "9f685d3a19d7dc679ffb1289cd4672b89d3b1ce92aabd953d11d0ab8dc1d5a8b"
     },
     {
       "path": "scripts/test-beta58-smoke.js",
@@ -4282,8 +4282,8 @@
     },
     {
       "path": "scripts/test-v220-release-isolation.cjs",
-      "bytes": 8067,
-      "sha256": "9560201c6fafeede76f5d6e66255d2baa0e34c44794a8431e440e12f5fceab7f"
+      "bytes": 8451,
+      "sha256": "38dead3949b49085dc1dbb72b225e6e48b9f828689741876e54edc49b31e741d"
     },
     {
       "path": "scripts/test-v220-review.cjs",
@@ -4292,8 +4292,8 @@
     },
     {
       "path": "scripts/test-v220-runtime-security.cjs",
-      "bytes": 3895,
-      "sha256": "916dca972963334c45b8f6488485ec579934ec1e4afd5c2df28154839a35731f"
+      "bytes": 4029,
+      "sha256": "d2c2c3277ea142f6a480853f510cdae7fdbeea75c5e0235e1043c88f0fe38cf8"
     },
     {
       "path": "scripts/test-v220-sequel-watchlist.cjs",
