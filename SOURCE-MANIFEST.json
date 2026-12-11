@@ -117,13 +117,18 @@
     },
     {
       "path": "community/bff/auth-routes.cjs",
-      "bytes": 6015,
-      "sha256": "c4763d121e3b555078ac4c533609fd9cd34f1047e56525f30e2474d0b14372da"
+      "bytes": 6908,
+      "sha256": "873b5a586b7fbb638a4f315c846b42d5200a955ccd56f8b531a51d4243b9decc"
     },
     {
       "path": "community/bff/preauth-store.cjs",
-      "bytes": 3216,
-      "sha256": "5ca6918490cfa47bc246a409d664cda0d129e22dca858406109d4e2e75107060"
+      "bytes": 3257,
+      "sha256": "f0a78e6e462bb91a84bdcaacb45ad36b8382b9fc0f49fd2ced39b4d96c70f8f9"
+    },
+    {
+      "path": "community/bff/registration-input.cjs",
+      "bytes": 987,
+      "sha256": "702bef2fe0e00044c6a5479f34e66b3d426c1928d405027e0695d76f07ca896b"
     },
     {
       "path": "community/bff/session-lifecycle.cjs",
@@ -147,8 +152,8 @@
     },
     {
       "path": "community/bff/supabase-provider.cjs",
-      "bytes": 10275,
-      "sha256": "b92249124d7b45ab590e9e6830350c6bfa09c95d8d3503537ac50504bad7c030"
+      "bytes": 12435,
+      "sha256": "cefef25cea086774ff638e238c08d8498ce56fb4a1237129264335c929dbbc92"
     },
     {
       "path": "community/content-entry.js",
@@ -1292,8 +1297,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 17534,
-      "sha256": "b02b3ab4c757a89bf933ef6ec5e06f0f292dd21d2796697a68cbaec5bdb1ba05"
+      "bytes": 19386,
+      "sha256": "1a9286beb099591185d1f41a57829038159cb2582ce539ace479946524cd8de8"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4467,13 +4472,13 @@
     },
     {
       "path": "scripts/test-v221-bff-provider.cjs",
-      "bytes": 9301,
-      "sha256": "848370e15a3d74068153bd6c4b9c358263e7e3774c471756eec7675044d31b69"
+      "bytes": 12202,
+      "sha256": "8a66f86f0a4a5e5c42db69ab11909bd7cd3d98d0348249c369c69170c19dca71"
     },
     {
       "path": "scripts/test-v221-bff-routes.cjs",
-      "bytes": 11437,
-      "sha256": "8f2196166091ed3a248fe3c2623b647ce2497b2a72eb0b1979535dd2f33465ad"
+      "bytes": 14499,
+      "sha256": "04ef647cc2d19782a1b2b683ab30d472ded0d26695a970e62b78287d4c61227c"
     },
     {
       "path": "scripts/test-v221-bff-store.cjs",

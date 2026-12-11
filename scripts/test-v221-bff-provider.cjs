@@ -11,7 +11,9 @@ function jwt(extra={}){
  return enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:uid,session_id:sid,iss:url+'/auth/v1',aud:'authenticated',role:'authenticated',aal:'aal1',exp,iat:exp-600,...extra})+'.'+Buffer.alloc(32,1).toString('base64url');
 }
 let active=jwt(),refresh='fixture-refresh',user={id:uid,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',app_metadata:{},user_metadata:{aal:'aal2',mfa_required:false},created_at:'2026-01-01T00:00:00Z'};
-let passwordUpdates=0,globalRevocations=0,recoveryRequests=0,recoveryUsed=false;
+let passwordUpdates=0,globalRevocations=0,recoveryRequests=0,recoveryUsed=false,signups=0,resends=0,confirmationUsed=false,autoConfirm=false,localRevocations=0;
+const signupInput={email:'fixture@example.invalid',password:'Fictional-verified-987!',captchaToken:'fixture-captcha',birthDate:'2000-02-29',ageAttested:true,charterAccepted:true,charterVersion:'2026-10-18'};
+const confirmationHash='fixture-confirmation-token-hash-0123456789';
 const webOrigin='https://preview.example.invalid',recoveryHash='fixture-recovery-token-hash-0123456789',newPassword='Fictional-verified-987!';
 let policy={version:1,required:true,locked:false,currentLevel:'aal1',factors:[{id:factorId,name:'Fixture',type:'totp'}]},revoked=false,failRpc=false,refreshClaims={},calls=[];
 // Auth SDK uses the response API version to select the modern error code.
@@ -28,12 +30,31 @@ async function fetchImpl(input,init){
   if(init.method==='PUT'){assert.equal(JSON.parse(init.body).password,newPassword);passwordUpdates++;}
   return json(user);
  }
+ if(target.pathname==='/auth/v1/signup'){
+  assert.equal(target.searchParams.get('redirect_to'),webOrigin+'/confirmation.html');
+  const body=JSON.parse(init.body);assert.equal(body.email,signupInput.email);assert.equal(body.password,signupInput.password);assert.equal(body.gotrue_meta_security?.captcha_token,signupInput.captchaToken);
+  assert.deepEqual(body.data,{alm_birth_date:signupInput.birthDate,alm_age_attested:true,alm_charter_accepted:true,alm_charter_version:signupInput.charterVersion});
+  signups++;
+  if(autoConfirm){active=jwt();refresh='fixture-auto-confirm';return json({access_token:active,refresh_token:refresh,token_type:'bearer',expires_in:600,expires_at:exp,user});}
+  return json({...user,email_confirmed_at:null});
+ }
+ if(target.pathname==='/auth/v1/resend'){
+  assert.equal(target.searchParams.get('redirect_to'),webOrigin+'/confirmation.html');
+  const body=JSON.parse(init.body);assert.equal(body.type,'signup');assert.equal(body.email,signupInput.email);assert.equal(body.gotrue_meta_security?.captcha_token,signupInput.captchaToken);resends++;return json({});
+ }
  if(target.pathname==='/auth/v1/recover'){
   assert.equal(target.searchParams.get('redirect_to'),webOrigin+'/compte.html');
   const body=JSON.parse(init.body);assert.equal(body.email,'fixture@example.invalid');assert.equal(body.gotrue_meta_security?.captcha_token,'fixture-captcha');recoveryRequests++;return json({});
  }
  if(target.pathname==='/auth/v1/verify'){
-  const body=JSON.parse(init.body);assert.equal(body.token_hash,recoveryHash);assert.equal(body.type,'recovery');
+  const body=JSON.parse(init.body);
+  if(body.type==='email'){
+   assert.equal(body.token_hash,confirmationHash);
+   if(confirmationUsed)return json({message:'Expired',code:'otp_expired'},403);
+   confirmationUsed=true;active=jwt();refresh='fixture-confirmation-refresh';
+   return json({access_token:active,refresh_token:refresh,token_type:'bearer',expires_in:600,expires_at:exp,user});
+  }
+  assert.equal(body.token_hash,recoveryHash);assert.equal(body.type,'recovery');
   if(recoveryUsed)return json({message:'Expired',code:'otp_expired'},403);
   recoveryUsed=true;active=jwt();refresh='fixture-recovery-refresh';policy={...policy,required:true,currentLevel:'aal1'};
   return json({access_token:active,refresh_token:refresh,token_type:'bearer',expires_in:600,expires_at:exp,user});
@@ -68,7 +89,7 @@ async function fetchImpl(input,init){
   return failRpc?json({message:'SESSION_EXPIRED',code:'P0001',details:null,hint:null},400):json(policy);
  }
  if(target.pathname==='/rest/v1/rpc/alm_logout_session'){
-  assert.equal(auth,'Bearer '+active);revoked=true;return json({ok:true});
+  assert.equal(auth,'Bearer '+active);revoked=true;localRevocations++;return json({ok:true});
  }
  throw Error('Unexpected fixture request');
 }
@@ -106,6 +127,17 @@ async function fetchImpl(input,init){
  const verifiedRecovery=await provider.verifyMfa(recovered,{factorId,code:'123456'},{signal});
  const changed=await provider.changeRecoveredPassword({...verifiedRecovery,purpose:'recovery'},newPassword,{signal});
  assert.deepEqual(changed,{passwordChanged:true,providerRevoked:true});assert.equal(passwordUpdates,1);assert.equal(globalRevocations,1);
+ const countBeforeSignup=calls.length;
+ for(const invalid of [{...signupInput,ageAttested:false},{...signupInput,birthDate:'2000-02-30'},{...signupInput,charterVersion:'old'},{...signupInput,charterAccepted:'true'},{...signupInput,password:'weak'},{...signupInput,captchaToken:''}])await assert.rejects(provider.signup(invalid,{signal}));
+ assert.equal(calls.length,countBeforeSignup);
+ assert.equal(await provider.signup({...signupInput,metadata:{role:'service_role'},redirectTo:'https://other.invalid'},{signal}),true);assert.equal(signups,1);
+ assert.equal(await provider.resendSignup(signupInput,{signal}),true);assert.equal(resends,1);
+ const revocationsBefore=localRevocations;
+ assert.equal(await provider.confirmSignup({tokenHash:confirmationHash},{signal}),true);
+ assert.equal(localRevocations,revocationsBefore+1);
+ await assert.rejects(provider.confirmSignup({tokenHash:confirmationHash},{signal}),/UNAVAILABLE/);
+ autoConfirm=true;
+ await assert.rejects(provider.signup(signupInput,{signal}),/UNAVAILABLE/);assert.equal(localRevocations,revocationsBefore+2);
  const cancelled=new AbortController();cancelled.abort();await assert.rejects(provider.validate(rec,{signal:cancelled.signal}),/UNAVAILABLE/);
  console.log('OK BFF Supabase adapter: actual pinned SDK, captcha login, verified JWT identity, live session RPC, AAL consistency, refresh binding, trusted TOTP challenge and current-session revocation (fake transport).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

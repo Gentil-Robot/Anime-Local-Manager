@@ -3,8 +3,9 @@
 // endpoints, service-role key, global Auth client or arbitrary RPC proxy.
 const {createClient}=require('@supabase/supabase-js');
 const S=require('../../public/community-security');
+const R=require('./registration-input.cjs');
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/auth/v1/recover','/auth/v1/verify','/auth/v1/logout','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
+const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/auth/v1/recover','/auth/v1/signup','/auth/v1/resend','/auth/v1/verify','/auth/v1/logout','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
 const fail=code=>{throw Error(code);};
 function token(value){if(typeof value!=='string'||!value||Buffer.byteLength(value)>16384||/[\x00-\x20\x7f]/.test(value))fail('ALM_BFF_AUTH_INPUT');return value;}
 function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalThis.fetch,now=Date.now}={}){
@@ -53,6 +54,48 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
   try{
    const sdk=client(signal);
    return await fromAuth(sdk,result(await sdk.auth.signInWithPassword({email:input.email,password:input.password,options:{captchaToken:input.captchaToken}})));
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function signup(input,{signal}={}){
+  const registration=R.registration(input);
+  if(!webOrigin)fail('ALM_BFF_AUTH_CONFIG');
+  try{
+   const sdk=client(signal);
+   const data=result(await sdk.auth.signUp({email:registration.email,password:registration.password,options:{data:registration.data,emailRedirectTo:webOrigin+'/confirmation.html',captchaToken:registration.captchaToken}}));
+   // Email confirmation must be enabled. An unexpectedly issued session
+   // is never persisted in the BFF, or disclosed to the browser.
+   if(data.session){
+    const tokens=await fromAuth(sdk,data);
+    await revoke(tokens,{signal});
+    fail('ALM_BFF_AUTH_UNAVAILABLE');
+   }
+   return true;
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function resendSignup(input,{signal}={}){
+  const {email,captchaToken}=R.emailCaptcha(input);
+  if(!webOrigin)fail('ALM_BFF_AUTH_CONFIG');
+  try{
+   const sdk=client(signal);
+   const answer=await sdk.auth.resend({type:'signup',email,options:{emailRedirectTo:webOrigin+'/confirmation.html',captchaToken}});
+   if(answer?.error)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   return true;
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function confirmSignup(input,{signal}={}){
+  if(typeof input?.tokenHash!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(input.tokenHash))fail('ALM_BFF_AUTH_INPUT');
+  try{
+   const sdk=client(signal);
+   // The current SDK uses type=email for hashed email confirmations.
+   // Regardless of the verified token subtype, this action cannot establish
+   // a BFF session, alter a password or access community data.
+   const data=result(await sdk.auth.verifyOtp({token_hash:input.tokenHash,type:'email'}));
+   const tokens=await fromAuth(sdk,data);
+   const user=result(await sdk.auth.getUser(tokens.accessToken)).user;
+   const confirmed=user?.id===tokens.userId&&!!user.email_confirmed_at;
+   const providerRevoked=await revoke(tokens,{signal});
+   if(!confirmed||!providerRevoked)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   return true;
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
  async function requestRecovery(input,{signal}={}){
@@ -141,6 +184,6 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
    return result(await sdk.rpc('alm_logout_session',{})).ok===true;
   }catch{return false;}
  }
- return Object.freeze({login,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,revoke});
+ return Object.freeze({login,signup,resendSignup,confirmSignup,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,revoke});
 }
 module.exports={createSupabaseProvider};

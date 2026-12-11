@@ -3,8 +3,9 @@
 // operations are accepted. No caller-supplied URLs, RPC names, or tokens.
 const B=require('./session-security.cjs');
 const S=require('../../public/community-security');
+const R=require('./registration-input.cjs');
 const MAX_BODY=16*1024;
-const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery'});
+const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery','/signup':'signup','/signup/resend':'resendSignup','/signup/confirm':'confirmSignup'});
 const reject=(status,code)=>({status,headers:B.noStoreHeaders(),body:{ok:false,code}});
 function parseBody(req,keys){
  if(!Buffer.isBuffer(req.rawBody)||req.rawBody.length<2||req.rawBody.length>MAX_BODY)throw Error('ALM_BFF_BODY');
@@ -16,7 +17,7 @@ function parseBody(req,keys){
  return value;
 }
 function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
- if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
+ if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  function ok(response){return {status:200,...response};}
  async function handle(req,context){
@@ -26,10 +27,12 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
   try{B.assertSameOriginJson(req,origin);}catch{return reject(403,'ALM_BFF_REQUEST');}
   let body,id,nonce;
   try{
-   const fields={login:['email','password','captchaToken'],verifyMfa:['factorId','code'],requestRecovery:['email','captchaToken'],verifyRecovery:['tokenHash'],finishRecovery:['password']};
+   const fields={login:['email','password','captchaToken'],verifyMfa:['factorId','code'],requestRecovery:['email','captchaToken'],verifyRecovery:['tokenHash'],finishRecovery:['password'],signup:['email','password','captchaToken','birthDate','ageAttested','charterAccepted','charterVersion'],resendSignup:['email','captchaToken'],confirmSignup:['tokenHash']};
    body=parseBody(req,fields[action]||[]);
+   if(action==='signup')R.registration(body);
+   if(action==='resendSignup')R.emailCaptcha(body);
    if(action==='requestRecovery'&&(!S.email(body.email)||typeof body.captchaToken!=='string'||!body.captchaToken||body.captchaToken.length>2048))return reject(400,'ALM_BFF_REQUEST');
-   if(action==='verifyRecovery'&&(typeof body.tokenHash!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(body.tokenHash)))return reject(400,'ALM_BFF_REQUEST');
+   if(['verifyRecovery','confirmSignup'].includes(action)&&(typeof body.tokenHash!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(body.tokenHash)))return reject(400,'ALM_BFF_REQUEST');
    if(action==='finishRecovery'&&(typeof body.password!=='string'||!S.password(body.password)))return reject(400,'ALM_BFF_REQUEST');
    if(action==='verifyMfa'&&(typeof body.factorId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.factorId)||typeof body.code!=='string'||!/^\d{6}$/.test(body.code)))return reject(400,'ALM_BFF_REQUEST');
    id=B.readSessionCookie(req.headers.cookie);
@@ -46,18 +49,23 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
     if(!await preauth.issue(fresh))return reject(503,'ALM_BFF_UNAVAILABLE');
     return ok({headers:{...B.noStoreHeaders(),'Set-Cookie':B.preauthCookie(fresh)},body:{ok:true,hasSession:false,csrfToken:B.preauthCsrf(fresh,csrfSecret)}});
    }
-   if(['login','requestRecovery','verifyRecovery'].includes(action)){
+   if(['login','requestRecovery','verifyRecovery','signup','resendSignup','confirmSignup'].includes(action)){
     // Explicit logout before another login. A lost/replaced cookie needs a
     // reviewed recovery protocol before deployment, not a blind clear-cookie.
     if(id)return reject(409,'ALM_BFF_SESSION_PRESENT');
     if(!nonce||!B.validCsrf(nonce,req.headers['x-alm-csrf'],csrfSecret,true))return reject(403,'ALM_BFF_CSRF');
     if(!await preauth.consume(nonce))return reject(403,'ALM_BFF_CSRF');
-    if(action==='requestRecovery'){
+    if(['requestRecovery','signup','resendSignup'].includes(action)){
      // Uniform accepted response, not an assertion that an account exists
      // or that delivery succeeded. The real provider applies captcha and
      // its own email throttles; never leak account-specific errors.
-     try{await provider.requestRecovery(body,{signal:AbortSignal.timeout(10000)});}catch{}
+     try{await provider[action](body,{signal:AbortSignal.timeout(10000)});}catch{}
      return ok({headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearPreauthCookie()},body:{ok:true,accepted:true}});
+    }
+    if(action==='confirmSignup'){
+     try{if(await provider.confirmSignup(body,{signal:AbortSignal.timeout(10000)})!==true)return reject(401,'ALM_BFF_AUTH_FAILED');}
+     catch{return reject(401,'ALM_BFF_AUTH_FAILED');}
+     return ok({headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearPreauthCookie()},body:{ok:true,confirmed:true,loginRequired:true}});
     }
     let credentials;
     try{credentials=await provider[action](body,{signal:AbortSignal.timeout(10000)});}catch{return reject(401,'ALM_BFF_AUTH_FAILED');}

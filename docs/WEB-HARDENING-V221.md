@@ -290,3 +290,33 @@ unchanged production browser. Verify real recovery/MFA/global revocation
 with isolated accounts and test invalid/expired/replayed links. Sources:
 Supabase resetPasswordForEmail, verifyOtp, admin.signOut and email template
 guides, reviewed on 11 December 2026.
+
+
+## Registration and email confirmation candidate
+
+The new server-only registration-input module reuses the exact ALM password,
+age declaration and charter-version helpers. Only those four metadata
+fields are forwarded to Auth; user-supplied authorization metadata and
+redirects cannot enter the request. The existing private age and charter
+triggers remain authoritative; no authorization from editable user_metadata.
+Signup and resend require captcha, a one-use preauth nonce, exact Origin,
+bounded POST JSON and independent five-attempt/five-minute ingress limits.
+The redirect is fixed to the configured HTTPS origin's confirmation.html.
+The generic accepted response is not proof of account creation or delivery.
+Unexpected autoconfirm sessions are never persisted; revocation is attempted
+and email confirmation must be explicitly checked in isolated Auth settings.
+The confirmation route uses the SDK's documented email token_hash exchange,
+requires a confirmed user and verified current-session revocation, and
+returns only confirmed/loginRequired. It cannot issue a BFF session or
+promote any verified email token into community access. The caller must
+sign in normally after confirmation, preserving MFA. Expired/replayed
+tokens fail. The GET path is deliberately not a verification endpoint.
+
+As with password recovery, existing live templates and legacy clients
+are unchanged. A future explicit POST confirmation page and compatible
+template transition must be validated on isolated Auth; these offline
+fixtures do not establish hosted token subtype behavior or timing
+indistinguishability. References: Supabase signUp, resend, verifyOtp,
+password-based auth and email template documentation reviewed 11 Dec 2026.
+The changelog markdown endpoint was inaccessible. No migration, live
+email, real account or production deployment performed.
