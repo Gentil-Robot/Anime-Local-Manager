@@ -5,7 +5,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
 const {randomUUID}=require('node:crypto'),{JSDOM}=require('jsdom'),{PGlite}=require('@electric-sql/pglite');
 const B=require('../community/bff/session-security.cjs'),{createSessionStore}=require('../community/bff/session-store.cjs'),{createPreauthStore}=require('../community/bff/preauth-store.cjs'),{createSessionLifecycle}=require('../community/bff/session-lifecycle.cjs'),{createAuthRoutes}=require('../community/bff/auth-routes.cjs'),{createHttpHandler}=require('../community/bff/http-handler.cjs'),{prepare}=require('./prepare-bff-preview.cjs');
-const M=require('../public/community-model'),S=require('../public/community-security');
+const M=require('../public/community-model');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'alm-bff-e2e-')),db=new PGlite();let server,dom;
@@ -28,7 +28,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   const base='http://127.0.0.1:'+server.address().port,jar=new Map();let queue=Promise.resolve(),wire=[];
   function makeWindow(url){
    const page=new JSDOM('<!doctype html><body><section id="webLanding"></section><section id="webActivation" hidden></section><section id="communityPage"></section><section id="webRecovery" hidden></section></body>',{url,runScripts:'outside-only'});
-   const w=page.window;w.ALM_COMMUNITY_MODEL=M;w.ALM_COMMUNITY_SECURITY=S;w.ALM_COMMUNITY_T=k=>k;w.ALM_DESIGN={language:()=> 'fr'};
+   const w=page.window;w.eval(fs.readFileSync(path.join(__dirname,'../public/community-model.js'),'utf8'));w.eval(fs.readFileSync(path.join(__dirname,'../public/community-security.js'),'utf8'));w.ALM_COMMUNITY_T=k=>k;w.ALM_DESIGN={language:()=> 'fr'};
    Object.defineProperty(w.navigator,'locks',{value:{request(_name,_opts,fn){const work=queue.then(()=>fn({name:'alm-bff-auth-v1'}));queue=work.catch(()=>{});return work;}}});
    w.fetch=async(route,init={})=>{
     if(route==='/community-config.json'){assert(!w.location.hash);return new Response(JSON.stringify(cfg),{headers:{'content-type':'application/json'}});}
