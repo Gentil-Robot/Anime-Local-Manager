@@ -11,6 +11,16 @@
       "sha256": "2d746ab9f7e6e70f054779baf6dbd9980a1a9bb130810d699fa760f13fc3f762"
     },
     {
+      "path": ".github/workflows/graphify-smoke.yml",
+      "bytes": 3695,
+      "sha256": "ddff1e5aae83a30fd631e65b654fa8a268415ca97fcfdddbf395db1a8c62a1f9"
+    },
+    {
+      "path": ".github/workflows/npm-security-candidate.yml",
+      "bytes": 3669,
+      "sha256": "a1cee267f85a1c421a32091b87ca9169af3651e918bc4f817822075745881cb2"
+    },
+    {
       "path": ".github/workflows/source-review.yml",
       "bytes": 11578,
       "sha256": "337bc4325218170aa43b8d5ec2a53e1176ffb02c150f9d7322a24afe05d4df32"
@@ -26,6 +36,11 @@
       "sha256": "ac6e9f880c7cf6dafc96037fbecbe0a3fc3d84c0983c6d37490c0a61a565cd7d"
     },
     {
+      "path": ".graphifyignore",
+      "bytes": 686,
+      "sha256": "5cddf0a26166c4bb1b9404026720e84600877e3ea87f813a4a9abc753607c180"
+    },
+    {
       "path": ".node-version",
       "bytes": 8,
       "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
@@ -34,6 +49,11 @@
       "path": ".nvmrc",
       "bytes": 8,
       "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 1332,
+      "sha256": "8d4c0a042d509b2734d5c351e7df332e9688ea119927ea986831325d17824ed2"
     },
     {
       "path": "build/icons/1024x1024.png",
@@ -596,6 +616,11 @@
       "sha256": "9315554077f7fe8efd820292bfa1bca4b095e7abbae950f70c11cc6ff8604aec"
     },
     {
+      "path": "docs/GRAPHIFY.md",
+      "bytes": 4152,
+      "sha256": "4a1bfe06b7bd900dafa4acf5452bbc1730b7ce50220ac5a425f0c06caf3dc8b0"
+    },
+    {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
       "bytes": 4475,
       "sha256": "5eda6a7fab72685d12f52e7f5399a5035c98af94a993094c2ae8a7a3e1610cb5"
@@ -684,6 +709,11 @@
       "path": "docs/security/rollback_blocked_profile_privacy_20261111.sql",
       "bytes": 1030,
       "sha256": "d58530bfce40ae71ff2f6eb98341278ca00bdf84232a498aa7e73d536cdc7030"
+    },
+    {
+      "path": "docs/SECURITY-NPM-2026-12-11.md",
+      "bytes": 2967,
+      "sha256": "c78a7c04c4d88cbc5780fb48db9004c82f497f971e9bf70488b23e8e0643cf66"
     },
     {
       "path": "docs/SIGNPATH-OPEN-SOURCE.md",
@@ -1667,13 +1697,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 173443,
-      "sha256": "c88a98e59267860d91e02b5daeebc34af362664a22c7dd0dd2efb57818061a16"
+      "bytes": 171637,
+      "sha256": "fa6b4fc630e2d8f187e03a4be0141a456a1d4864249d6fae06b13250165c8605"
     },
     {
       "path": "package.json",
-      "bytes": 13414,
-      "sha256": "9a996aa2fec9c318f15621fc4032b39a1c3bbff6d96c5d89373160318052ab27"
+      "bytes": 13454,
+      "sha256": "144b34fb34675c5d6e26381a824915bb79837b3bccee54b2f8427d885e4814c4"
     },
     {
       "path": "preload.js",
@@ -2876,6 +2906,16 @@
       "sha256": "5f142af3dfa9f708987a16a35df32920924601a9d0f1330539aefc5964889a62"
     },
     {
+      "path": "scripts/graphify-constraints.txt",
+      "bytes": 912,
+      "sha256": "2e6179bef4a8d487fc2d70ca7fa699e18dd212b0ce4c4674dd8249d3d9ef6df3"
+    },
+    {
+      "path": "scripts/graphify-local.cjs",
+      "bytes": 3994,
+      "sha256": "0b9dd4b011c1c8abf016a9f52daa6c6b377a5906a062c6fc2bb4a84e4c1db58d"
+    },
+    {
       "path": "scripts/measure-beta82-social-recommend.cjs",
       "bytes": 1499,
       "sha256": "590c820520ed19c73ec4ddd2f131c9e74f98e1897623ebeaf621572c74671d8c"
@@ -3872,8 +3912,8 @@
     },
     {
       "path": "scripts/test-beta82-build-security.cjs",
-      "bytes": 2711,
-      "sha256": "f02e43761b9a1970599d27ba8db24754bd84a17cb2849eb705a148e1f1479199"
+      "bytes": 3729,
+      "sha256": "c9dc0377bc5742da24c8e3a3cce8afa56d4592b6f23d1270456d0897f729cc06"
     },
     {
       "path": "scripts/test-beta82-build.cjs",

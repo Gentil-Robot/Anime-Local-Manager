@@ -1,0 +1,85 @@
+name: ALM - npm security candidate (no publication)
+on:
+  pull_request:
+    branches: ['release/**']
+    paths:
+      - '.github/workflows/npm-security-candidate.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/test-beta82-build-security.cjs'
+permissions:
+  contents: read
+jobs:
+  native-candidate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/v2.2.1-graphify-local'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Initialize isolated build caches
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_CACHE=$env:RUNNER_TEMP/alm-electron" -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_BUILDER_CACHE=$env:RUNNER_TEMP/alm-builder" -Encoding utf8
+      - name: Confirm exact registry integrity for patched packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          foreach ($loc in @('node_modules/electron-builder','node_modules/tar','node_modules/ws','node_modules/node-gyp/node_modules/undici','node_modules/cross-spawn')) {
+            $entry = $lock.packages[$loc]
+            $name = ($loc -split '/node_modules/|^node_modules/')[-1]
+            $registry = npm view "$name@$($entry.version)" dist --json --registry=https://registry.npmjs.org/
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $dist = ($registry -join "`n") | ConvertFrom-Json
+            if ($entry.integrity -cne $dist.integrity -or $entry.resolved -cne $dist.tarball) { throw "Registry mismatch: $name" }
+          }
+          node scripts/test-beta82-build-security.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install audited locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm audit --omit=dev --audit-level=low
+          npm audit --audit-level=high
+      - name: Linux disposable runner prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libfuse2t64 libgtk-3-0t64 libnss3 libgbm1 libasound2t64
+      - name: Native ALM runtime and MFA tests (Windows)
+        if: runner.os == 'Windows'
+        run: node scripts/verify-native.cjs
+      - name: Native runtime checks (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a node scripts/test-v220-runtime-security.cjs
+          xvfb-run -a node scripts/verify-native.cjs
+      - name: Build isolated VM preview without publication
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+        run: node scripts/build-v220-vm-preview.cjs
+      - name: Verify native installer in disposable Windows runner
+        if: runner.os == 'Windows'
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          ALM_INSTALLER_TEST_DISPOSABLE: '1'
+        run: node scripts/v220-smoke-preview.cjs
+      - name: Verify native Linux preview in disposable runner
+        if: runner.os == 'Linux'
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: xvfb-run -a node scripts/v220-smoke-linux.cjs
