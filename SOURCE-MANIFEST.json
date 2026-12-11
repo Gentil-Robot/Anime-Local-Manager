@@ -11,6 +11,11 @@
       "sha256": "2d746ab9f7e6e70f054779baf6dbd9980a1a9bb130810d699fa760f13fc3f762"
     },
     {
+      "path": ".github/workflows/graphify-smoke.yml",
+      "bytes": 2386,
+      "sha256": "a0cb7de17925902639880a96792bfb5a6dd0cdc09ac7a47e9c448535a6ebd118"
+    },
+    {
       "path": ".github/workflows/source-review.yml",
       "bytes": 11578,
       "sha256": "337bc4325218170aa43b8d5ec2a53e1176ffb02c150f9d7322a24afe05d4df32"
@@ -26,6 +31,11 @@
       "sha256": "ac6e9f880c7cf6dafc96037fbecbe0a3fc3d84c0983c6d37490c0a61a565cd7d"
     },
     {
+      "path": ".graphifyignore",
+      "bytes": 686,
+      "sha256": "5cddf0a26166c4bb1b9404026720e84600877e3ea87f813a4a9abc753607c180"
+    },
+    {
       "path": ".node-version",
       "bytes": 8,
       "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
@@ -34,6 +44,11 @@
       "path": ".nvmrc",
       "bytes": 8,
       "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 1332,
+      "sha256": "8d4c0a042d509b2734d5c351e7df332e9688ea119927ea986831325d17824ed2"
     },
     {
       "path": "build/icons/1024x1024.png",
@@ -594,6 +609,11 @@
       "path": "docs/ELECTRON-45.3.1-RECETTE-2026-11-12.md",
       "bytes": 7283,
       "sha256": "9315554077f7fe8efd820292bfa1bca4b095e7abbae950f70c11cc6ff8604aec"
+    },
+    {
+      "path": "docs/GRAPHIFY.md",
+      "bytes": 3658,
+      "sha256": "eee14a64b809a9441ca8f1bd92de8fc2e0dfe52b2f47436a8195e0a5b5f25136"
     },
     {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
@@ -2874,6 +2894,11 @@
       "path": "scripts/fixtures/tvmaze-captured-20261009.json",
       "bytes": 29521,
       "sha256": "5f142af3dfa9f708987a16a35df32920924601a9d0f1330539aefc5964889a62"
+    },
+    {
+      "path": "scripts/graphify-local.cjs",
+      "bytes": 3310,
+      "sha256": "b70ec0a8bf9ddd7d8663de57fce41661d5819c1f437178acf782ec77b5a0f06f"
     },
     {
       "path": "scripts/measure-beta82-social-recommend.cjs",

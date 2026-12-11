@@ -1,0 +1,51 @@
+name: ALM - Graphify local (pilote)
+on:
+  pull_request:
+    branches: ['release/**']
+    paths:
+      - '.graphifyignore'
+      - 'AGENTS.md'
+      - 'docs/GRAPHIFY.md'
+      - 'scripts/graphify-local.cjs'
+      - '.github/workflows/graphify-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: Install pinned wheel in disposable environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/alm-graphify"
+          source "$RUNNER_TEMP/alm-graphify/bin/activate"
+          python -m pip download --only-binary=:all: --no-deps --dest "$RUNNER_TEMP" graphifyy==0.9.129
+          wheel="$RUNNER_TEMP/graphifyy-0.9.129-py3-none-any.whl"
+          printf '%s  %s\n' b69f013759072f0d74b3465e414e73bfbb7513cc6977e98e3dcd98612736bfc6 "$wheel" | sha256sum --check
+          python -m pip install --only-binary=:all: "$wheel[sql]"
+          python -m pip check
+          echo "$RUNNER_TEMP/alm-graphify/bin" >> "$GITHUB_PATH"
+      - name: Validate the local wrapper and build code-only graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/graphify-local.cjs
+          node -e "const a=require('node:assert/strict');const e=require('./scripts/graphify-local.cjs').childEnv({PATH:'/bin',OPENAI_API_KEY:'dummy',GRAPHIFY_BACKEND:'openai',GRAPHIFY_QUERY_LOG:'other'});a.equal(e.GRAPHIFY_BACKEND,'none');a.equal(e.GRAPHIFY_QUERY_LOG_DISABLE,'1');a.equal(e.OPENAI_API_KEY,undefined);a.equal(e.GRAPHIFY_QUERY_LOG,undefined)"
+          node scripts/graphify-local.cjs build
+          git check-ignore .release-work/graphify/graphify-out/graph.json
+          git diff --exit-code
+      - name: Check query and report without publishing output
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/graphify-local.cjs query "ipcMain ipcRenderer contextBridge" > "$RUNNER_TEMP/alm-graphify-query.txt"
+          test -s "$RUNNER_TEMP/alm-graphify-query.txt"
+          node scripts/graphify-local.cjs cycles > "$RUNNER_TEMP/alm-graphify-cycles.txt"
+          git diff --exit-code
