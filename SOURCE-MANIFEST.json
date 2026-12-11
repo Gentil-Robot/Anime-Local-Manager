@@ -122,8 +122,8 @@
     },
     {
       "path": "community/bff/preauth-store.cjs",
-      "bytes": 2924,
-      "sha256": "9c5296836a73c133d1040d1f57e0c6e93a44b2a49b916537e210ee76693f9420"
+      "bytes": 3150,
+      "sha256": "1f34b7958b507bf7084586ab3e7270bda10c8c8aa346f7725d3bce207d749d46"
     },
     {
       "path": "community/bff/session-lifecycle.cjs",
@@ -1292,8 +1292,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 13400,
-      "sha256": "243dee6bd70657b11936cbaf979b8bddb05dc1dbc04f82df3cc9903094640fec"
+      "bytes": 13806,
+      "sha256": "85a931f74ecfad72f4107db794444f276d839de9e4b28cbe366777e8ccb98b30"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4472,8 +4472,8 @@
     },
     {
       "path": "scripts/test-v221-bff-routes.cjs",
-      "bytes": 7089,
-      "sha256": "0f36d1649784bc52ccb2f668a5b8918ec14801290fb65bbe2c5cdfc4e6a2936a"
+      "bytes": 7299,
+      "sha256": "a5474c1fd63279a028b3425b093af0d3183f7d2afe43b060a1d4a2560a9b823b"
     },
     {
       "path": "scripts/test-v221-bff-store.cjs",

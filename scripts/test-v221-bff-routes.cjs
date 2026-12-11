@@ -62,7 +62,9 @@ const cookiePart=value=>value.split(';')[0];
   assert(await preauth.allow('login','fixture-parallel-rate'));
   const expired=B.newSessionId();assert(await preauth.issue(expired));
   await db.exec('reset role');await db.query('update alm_bff_private.preauth_nonces set expires_at=1 where nonce_hash=$1',[B.sessionKey(expired)]);await db.exec('set role alm_bff_runtime');
+  await assert.rejects(db.query('update alm_bff_private.preauth_nonces set expires_at=1'),/permission denied/);
   assert.equal(await preauth.consume(expired),false);const cleaned=await preauth.cleanup(1);assert.equal(cleaned.nonces,1);assert.equal(cleaned.rates,1);
+  assert(await preauth.allow('login','fixture-parallel-rate')); // Renewed bucket remains usable.
   console.log('OK BFF auth routes: private one-use nonce, exact Origin, bounded JSON, CSRF domain separation, no bearer input/output, replay rejection, shared rate limits and cleanup (offline).');
  }finally{await db.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

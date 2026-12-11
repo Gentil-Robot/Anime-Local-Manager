@@ -29,7 +29,10 @@ function createPreauthStore(executor,rateKey){
  }
  async function cleanup(limit=100){
   if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('ALM_BFF_PREAUTH_INPUT');
-  const purge=async(table,id,expiry)=>(await rows('with expired as (select '+id+' from '+table+' where '+expiry+'<='+CLOCK+' order by '+expiry+','+id+' limit $1 for update skip locked) delete from '+table+' t using expired e where t.'+id+'=e.'+id+' returning t.'+id,[limit])).length;
+  // Nonces intentionally grant no UPDATE privilege, which FOR UPDATE
+  // would require. The bounded DELETE rechecks expiry on the target row
+  // so a rate window renewed concurrently is not removed by stale selection.
+  const purge=async(table,id,expiry)=>(await rows('with expired as (select '+id+' from '+table+' where '+expiry+'<='+CLOCK+' order by '+expiry+','+id+' limit $1) delete from '+table+' t using expired e where t.'+id+'=e.'+id+' and t.'+expiry+'<='+CLOCK+' returning t.'+id,[limit])).length;
   return {nonces:await purge(NONCES,'nonce_hash','expires_at'),rates:await purge(RATE,'bucket_hash','window_until')};
  }
  return Object.freeze({issue,consume,allow,cleanup});

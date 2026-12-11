@@ -220,3 +220,10 @@ trusted ingress/body streaming and cleanup; finish signup/confirmation,
 recovery, MFA enrollment/reauthentication and community routes. The
 database schema remains a PGlite review fixture, not an applied migration.
 No changes to production, existing web UI or browser bundle.
+
+The initial offline route CI exposed a cleanup/privilege conflict: the nonce
+role intentionally lacks UPDATE, which SELECT FOR UPDATE requires. Cleanup
+now uses bounded DELETE with a target-row expiry recheck, preserving least
+privilege. The fixture explicitly proves nonce UPDATE is denied. A real
+deployment must configure database statement and lock timeouts; no live
+schema changes have been applied.
