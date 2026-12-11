@@ -6,7 +6,7 @@ assert.equal(process.platform,'linux');
 assert.equal(process.env.ALM_VM_PREVIEW_BUILD,'1');
 assert.equal(process.env.GITHUB_ACTIONS,'true');
 const reportFile=path.join(dist,'LINUX-VM-TEST-REPORT.json'),report=JSON.parse(fs.readFileSync(reportFile,'utf8')),pkg=require('../package.json');
-assert.equal(report.version,'2.2.0');assert.equal(report.notForProduction,true);
+assert.equal(report.version,process.env.ALM_VM_PREVIEW_TARGET||'2.2.0');assert.equal(pkg.version,report.version);assert.equal(report.notForProduction,true);
 assert.equal(report.packageName,'anime-local-manager-vm-test');
 const expectedCount=Number(require('../data/database/metadata-manifest.json').full.rows);
 // The build Node pin and Electron embedded Node are deliberately independent.
@@ -24,8 +24,8 @@ async function main(){
  assert(app&&deb);
  const debFile=path.join(dist,deb.filename);
  assert.equal(command('dpkg-deb',['--field',debFile,'Package']),report.packageName);
- assert.equal(command('dpkg-deb',['--field',debFile,'Version']),'2.2.0');
- const proofOptions={version:'2.2.0',expectedCount,electron:pkg.devDependencies.electron};
+ assert.equal(command('dpkg-deb',['--field',debFile,'Version']),report.version);
+ const proofOptions={version:report.version,expectedCount,electron:pkg.devDependencies.electron};
  const {testApp}=require('./smoke-windows');
  // Launch the actual AppImage in extract-and-run mode, no system FUSE mount.
  results.appImage=await testApp(path.join(dist,app.filename),proofOptions);

@@ -8,6 +8,7 @@ on:
       - 'docs/GRAPHIFY.md'
       - 'scripts/graphify-local.cjs'
       - 'scripts/graphify-constraints.txt'
+      - 'scripts/review-graphify.cjs'
       - '.github/workflows/graphify-smoke.yml'
 permissions:
   contents: read
@@ -63,4 +64,11 @@ jobs:
           node scripts/graphify-local.cjs query "ipcMain ipcRenderer contextBridge" > "$RUNNER_TEMP/alm-graphify-query.txt"
           test -s "$RUNNER_TEMP/alm-graphify-query.txt"
           node scripts/graphify-local.cjs cycles > "$RUNNER_TEMP/alm-graphify-cycles.txt"
+          node scripts/review-graphify.cjs
+          node -e "const fs=require('node:fs');console.log(fs.readFileSync(process.env.RUNNER_TEMP+'/alm-graphify-cycles.txt','utf8').slice(0,12000))"
+          for q in 'SQLite library tasks recovery' 'Electron preload IPC validation' 'AniList MAL provider cooldown' 'Supabase MFA session security'; do
+            node scripts/graphify-local.cjs query "$q" > "$RUNNER_TEMP/alm-graphify-query.txt"
+            test -s "$RUNNER_TEMP/alm-graphify-query.txt"
+            node -e "console.log(require('node:fs').readFileSync(process.env.RUNNER_TEMP+'/alm-graphify-query.txt','utf8').slice(0,5000))"
+          done
           git diff --exit-code

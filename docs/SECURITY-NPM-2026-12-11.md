@@ -18,3 +18,7 @@ Les 11 entrées npm modérées concernent les dépendances d'outillage, principa
 Les nouvelles recettes vérifient les empreintes npm, les sources et toutes les suites habituelles, puis les builds et les tests natifs sur Windows/Linux jetables. Aucun déploiement ni publication. Le saut de version majeure de tar exige cette validation. Ne pas fusionner avant recette complète ; coordonner la fusion avec la PR #11 (saisons), notamment le manifeste de sources.
 
 La première recette native 48780244900 a échoué avant de démarrer un job. La configuration des caches a été déplacée dans une étape exécutée après l'attribution du runner (RUNNER_TEMP / GITHUB_ENV) ; cela évite de référencer runner.temp dans le contexte env du job. Les sources applicatives et le lockfile validé restent inchangés. Validation native Windows/Linux encore obligatoire.
+
+## Intégration V2.2.1
+
+PR #12 : 194/194 suites et recette native Windows/Linux réussies sur f7b554c. La branche d'intégration conserve les versions plus récentes de la PR #11 (Node de build 24.24.0, Electron 45.7.0, Supabase SDK 2.120.0, sql.js 1.17.0, undici 7.30.5 / 6.29.2). Seuls tar 8.1.7 et ws 8.23.2 sont repris dans son lockfile, après comparaison de la structure complète des entrées. Le contrôle registre, l'installation npm ci et la recette native combinée sont indispensables. Le verrou de distribution Node embarqué reste actif ; VM isolée uniquement, pas de publication.

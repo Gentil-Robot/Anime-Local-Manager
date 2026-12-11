@@ -12,13 +12,13 @@
     },
     {
       "path": ".github/workflows/graphify-smoke.yml",
-      "bytes": 3695,
-      "sha256": "ddff1e5aae83a30fd631e65b654fa8a268415ca97fcfdddbf395db1a8c62a1f9"
+      "bytes": 4387,
+      "sha256": "a7107948ceef87199f7bfbc26395af7aa289240fb136fe7f51599385bdbd1320"
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 25752,
-      "sha256": "87b990a3c3cc17565e3ae30853392dc7610a5a9e11d0fc65d3fce3d86ecd6640"
+      "bytes": 26157,
+      "sha256": "0ad5c164cbaa9c2510dedf4b5b55eb7ea43aefdcbf8884247cacd861a5b7898c"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -647,8 +647,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 14219,
-      "sha256": "bd20c15de4ef1a42d70761f36d84a553e97fa37599f6bcd9fce3b620d8d061a8"
+      "bytes": 16087,
+      "sha256": "44823ac3ddfb3a75928be60971c25f7cedb3ec1ea2bfb5aa95e51ab0321b21a2"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -712,8 +712,8 @@
     },
     {
       "path": "docs/SECURITY-NPM-2026-12-11.md",
-      "bytes": 2967,
-      "sha256": "c78a7c04c4d88cbc5780fb48db9004c82f497f971e9bf70488b23e8e0643cf66"
+      "bytes": 3564,
+      "sha256": "3cdc6b8156a6cf9e3246d89c11936980356340d342f11a90e2ab3184fbc51081"
     },
     {
       "path": "docs/SIGNPATH-OPEN-SOURCE.md",
@@ -2827,8 +2827,8 @@
     },
     {
       "path": "scripts/build-v220-vm-preview.cjs",
-      "bytes": 6859,
-      "sha256": "0bb8ca12b29735b39ef68de89d451210277aaf0af2f7c1c3c4058d4b9cbc5f83"
+      "bytes": 7384,
+      "sha256": "6ac0b3638bd694b9d50e0de551436a8af925106bbe3acbed9c1c821618e3f396"
     },
     {
       "path": "scripts/build-windows-retry.js",
@@ -3047,8 +3047,8 @@
     },
     {
       "path": "scripts/previous-release-upgrade.cjs",
-      "bytes": 6699,
-      "sha256": "f817e2ce7f7020aaa4d2cdea75a8654eb1a34106d0d9d5f41d93215cf758e400"
+      "bytes": 7256,
+      "sha256": "329f39c2ea65df057d4e5932d47fd8f4365d202f84d1975ca5b179472be89cde"
     },
     {
       "path": "scripts/probe-windows-update-helper.cjs",
@@ -3099,6 +3099,11 @@
       "path": "scripts/retro-banner.html",
       "bytes": 2676,
       "sha256": "d7a8aacc7e64cd05e313b24a0f4d34201cb56f8a1b2f30d1c069cf5f4d84fca2"
+    },
+    {
+      "path": "scripts/review-graphify.cjs",
+      "bytes": 2272,
+      "sha256": "329dea1dd3e7d0d15b054f1a6766b410778c4ca0d7e69e25f6f44de2d6a5b9e3"
     },
     {
       "path": "scripts/runtime-cleanup.js",
@@ -4402,13 +4407,13 @@
     },
     {
       "path": "scripts/v220-smoke-linux.cjs",
-      "bytes": 3523,
-      "sha256": "7fe0d65d167c81d7280b47efe5487333cdcf8f8910099abb8d81735ef8ff0093"
+      "bytes": 3613,
+      "sha256": "a3420f5ab853740138789ba98a82a758daafdc8b84eeaaa22dfaadcf041ffc89"
     },
     {
       "path": "scripts/v220-smoke-preview.cjs",
-      "bytes": 2068,
-      "sha256": "308ad23f27805a701dbce1fca75b58970f511261d8e1b8353ce75a015c7084fd"
+      "bytes": 2118,
+      "sha256": "70d7517ac2c16ab74259a6ce873240d9fb8042dfb44359ea06b504bb0c44b2b5"
     },
     {
       "path": "scripts/verification-plan.json",

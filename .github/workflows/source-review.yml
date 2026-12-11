@@ -391,6 +391,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/test-beta39-http.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-beta50-http.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/test-v220-detail-navigation.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/test-v220-sources-ui.cjs
@@ -430,9 +432,10 @@ jobs:
           restore-keys: alm-v220-preview-${{ runner.os }}-
       - name: Dépendances verrouillées
         run: npm ci
-      - name: Compiler le candidat interne (identité VM 2.2.0 isolée)
+      - name: Compiler le candidat interne (identité VM 2.2.1 isolée)
         env:
           ALM_VM_PREVIEW_BUILD: '1'
+          ALM_VM_PREVIEW_TARGET: '2.2.1'
           ELECTRON_CACHE: ${{ runner.temp }}/alm-downloads/electron
           ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-downloads/builder
         run: |
@@ -441,16 +444,18 @@ jobs:
       - name: Tester le vrai installateur NSIS sur ce runner jetable
         env:
           ALM_VM_PREVIEW_BUILD: '1'
+          ALM_VM_PREVIEW_TARGET: '2.2.1'
           ALM_INSTALLER_TEST_DISPOSABLE: '1'
         run: |
           node scripts/v220-smoke-preview.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Rapport de compatibilite uniquement, aucun installateur distribue
+      - name: Artefact de recette VM uniquement (jamais une release publique)
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ALM-V221-Windows-Review-${{ github.sha }}
+          name: ALM-2.2.1-Windows-VM-TEST-${{ github.sha }}
           path: |
+            dist/Anime-Local-Manager-2.2.1-VM-TEST-x64.exe
             dist/VM-TEST-REPORT.json
           if-no-files-found: error
           compression-level: 0
@@ -478,20 +483,24 @@ jobs:
       - name: Verify actual runtime and build isolated AppImage and DEB
         env:
           ALM_VM_PREVIEW_BUILD: '1'
+          ALM_VM_PREVIEW_TARGET: '2.2.1'
         run: |
           node scripts/test-v220-runtime-security.cjs
           node scripts/build-v220-vm-preview.cjs
       - name: Check Linux artifacts and run native isolated smoke
         env:
           ALM_VM_PREVIEW_BUILD: '1'
+          ALM_VM_PREVIEW_TARGET: '2.2.1'
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           xvfb-run -a node scripts/v220-smoke-linux.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:
-          name: ALM-V221-Linux-Review-${{ github.sha }}
+          name: ALM-2.2.1-Linux-VM-TEST-${{ github.sha }}
           path: |
+            dist/*2.2.1-VM-TEST*.AppImage
+            dist/*2.2.1-VM-TEST*.deb
             dist/LINUX-VM-TEST-REPORT.json
           if-no-files-found: error
           compression-level: 0
