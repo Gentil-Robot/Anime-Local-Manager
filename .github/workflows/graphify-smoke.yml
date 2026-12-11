@@ -7,6 +7,7 @@ on:
       - 'AGENTS.md'
       - 'docs/GRAPHIFY.md'
       - 'scripts/graphify-local.cjs'
+      - 'scripts/graphify-constraints.txt'
       - '.github/workflows/graphify-smoke.yml'
 permissions:
   contents: read
@@ -29,9 +30,21 @@ jobs:
           python -m pip download --only-binary=:all: --no-deps --dest "$RUNNER_TEMP" graphifyy==0.9.129
           wheel="$RUNNER_TEMP/graphifyy-0.9.129-py3-none-any.whl"
           printf '%s  %s\n' b69f013759072f0d74b3465e414e73bfbb7513cc6977e98e3dcd98612736bfc6 "$wheel" | sha256sum --check
-          python -m pip install --only-binary=:all: "$wheel[sql]"
+          python -m pip install --only-binary=:all: -c scripts/graphify-constraints.txt "$wheel[sql]"
           python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/alm-graphify-installed.txt"
           echo "$RUNNER_TEMP/alm-graphify/bin" >> "$GITHUB_PATH"
+      - name: Audit resolved Python dependencies in a separate environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/alm-pip-audit"
+          source "$RUNNER_TEMP/alm-pip-audit/bin/activate"
+          python -m pip download --only-binary=:all: --no-deps --dest "$RUNNER_TEMP" pip-audit==2.10.1
+          wheel="$RUNNER_TEMP/pip_audit-2.10.1-py3-none-any.whl"
+          printf '%s  %s\n' 99ef3f600a317c1945f1e89e227ef26e1c2d618429b8bd3fa6f4f7c440c4611a "$wheel" | sha256sum --check
+          python -m pip install --only-binary=:all: "$wheel"
+          python -m pip_audit --strict --no-deps --disable-pip --progress-spinner off -r "$RUNNER_TEMP/alm-graphify-installed.txt"
       - name: Validate the local wrapper and build code-only graph
         shell: bash
         run: |
@@ -39,9 +52,10 @@ jobs:
           node --check scripts/graphify-local.cjs
           node -e "const a=require('node:assert/strict');const e=require('./scripts/graphify-local.cjs').childEnv({PATH:'/bin',OPENAI_API_KEY:'dummy',GRAPHIFY_BACKEND:'openai',GRAPHIFY_QUERY_LOG:'other'});a.equal(e.GRAPHIFY_BACKEND,'none');a.equal(e.GRAPHIFY_QUERY_LOG_DISABLE,'1');a.equal(e.OPENAI_API_KEY,undefined);a.equal(e.GRAPHIFY_QUERY_LOG,undefined)"
           node scripts/graphify-local.cjs build
-          node -e "const a=require('node:assert/strict');const fs=require('node:fs');const out='.release-work/graphify/graphify-out/';const g=JSON.parse(fs.readFileSync(out+'graph.json','utf8'));const analysis=JSON.parse(fs.readFileSync(out+'.graphify_analysis.json','utf8'));a.equal(g.graph.graphify_version,'0.9.129');a.equal(analysis.tokens.input,0);a.equal(analysis.tokens.output,0);a.ok(fs.statSync(out+'GRAPH_REPORT.md').size>0)"
+          node -e "const a=require('node:assert/strict');const fs=require('node:fs');const out='.release-work/graphify/graphify-out/';const g=JSON.parse(fs.readFileSync(out+'graph.json','utf8'));a.equal(g.graph.graphify_version,'0.9.129');a.ok(fs.statSync(out+'GRAPH_REPORT.md').size>0)"
           git check-ignore .release-work/graphify/graphify-out/graph.json
           git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
       - name: Check query and report without publishing output
         shell: bash
         run: |

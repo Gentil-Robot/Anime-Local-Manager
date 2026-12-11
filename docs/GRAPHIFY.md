@@ -11,11 +11,11 @@ Outil facultatif pour les développeurs, distinct d'Electron, Node et des dépen
 Sur le poste de développement Windows/Linux/macOS, avec Python 3.11.5 à 3.14 et uv :
 
 ```sh
-uv tool install "graphifyy[sql]==0.9.129"
+uv tool install --constraint scripts/graphify-constraints.txt "graphifyy[sql]==0.9.129"
 uv tool update-shell
 ```
 
-Ouvrir un nouveau terminal si nécessaire. L'extra SQL permet d'examiner les migrations présentes dans le dépôt, sans connexion à une base de données. Le paquet principal est épinglé, pas encore l'ensemble des dépendances Python transitives : auditer ces dernières avant une adoption généralisée.
+Ouvrir un nouveau terminal si nécessaire. L'extra SQL permet d'examiner les migrations présentes dans le dépôt, sans connexion à une base de données. Exécuter l'installation depuis le clone ALM. Les versions Python transitives observées sur Linux sont désormais épinglées dans scripts/graphify-constraints.txt ; les empreintes des roues transitives et la compatibilité Windows/macOS restent à valider. Le CI audite l'environnement résolu via pip-audit dans un venv distinct avant l'extraction.
 
 Depuis le clone ALM (après vérification des sources) :
 
@@ -44,4 +44,4 @@ En particulier, les événements Electron et DOM, SQL embarqué dans des chaîne
 
 ## Recette du pilote
 
-Le workflow de PR vérifie l'empreinte publiée du wheel principal, construit un graphe sur un checkout jetable du code public, et vérifie que les sources suivies restent inchangées. Aucun graphe ni journal de requête n'est publié comme artefact. Un résultat positif ne constitue pas un audit complet des dépendances ou de l'extracteur. Ne pas fusionner le pilote avant la validation de cette recette et des contrôles ALM existants.
+Le workflow de PR vérifie l'empreinte publiée du wheel principal, audite les versions Python installées, contrôle les compteurs LLM à zéro immédiatement après l'extraction (avant cluster-only) et construit un graphe sur un checkout jetable du code public, et vérifie que les sources suivies restent inchangées. Aucun graphe ni journal de requête n'est publié comme artefact. Un résultat positif ne constitue pas un audit complet des dépendances ou de l'extracteur. Ne pas fusionner le pilote avant la validation de cette recette et des contrôles ALM existants.

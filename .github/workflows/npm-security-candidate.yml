@@ -1,0 +1,73 @@
+name: ALM - npm security candidate (no publication)
+on:
+  pull_request:
+    branches: ['release/**']
+    paths:
+      - '.github/workflows/npm-security-candidate.yml'
+      - 'package.json'
+      - 'package-lock.json'
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/v2.2.1-graphify-local'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Resolve exact candidate with stable v26 builder
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm view electron-builder@26.18.1 dist --json --registry=https://registry.npmjs.org/
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm view tar@8.1.7 dist --json --registry=https://registry.npmjs.org/
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm view ws@8.23.2 dist --json --registry=https://registry.npmjs.org/
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm pkg set overrides.tar=8.1.7 overrides.ws=8.23.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact electron-builder@26.18.1 --no-audit --no-fund --registry=https://registry.npmjs.org/
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node -e "const a=require('node:assert/strict'),c=require('node:child_process'),f=require('node:fs');const old=JSON.parse(c.execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'})),cur=require('./package-lock.json');const prod=l=>Object.fromEntries(Object.entries(l.packages).filter(([k,v])=>k&&!v.dev));a.deepEqual(prod(cur),prod(old));const p=require('./package.json');a.equal(p.devDependencies['electron-builder'],'26.18.1');for(const [k,v] of Object.entries(cur.packages)){if(k.endsWith('/tar')||k.endsWith('/ws')){a.equal(v.version,k.endsWith('/tar')?'8.1.7':'8.23.2');a.equal(v.dev,true)}}a.equal(cur.packages['node_modules/cross-spawn'].version,'7.1.2');a.equal(cur.packages['node_modules/cross-spawn'].dev,true)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Audit candidate (never lower existing gates)
+        run: |
+          npm audit --omit=dev --audit-level=low
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm audit --audit-level=high --json > "$env:RUNNER_TEMP/npm-candidate-audit.json"
+          $auditExit = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP/npm-candidate-audit.json"
+          if ($auditExit -ne 0) { exit $auditExit }
+      - name: Validate candidate install and ALM tests
+        run: |
+          node -e "const f=require('node:fs'),c=require('node:crypto'),m=require('./SOURCE-MANIFEST.json');for(const p of ['package.json','package-lock.json']){const b=f.readFileSync(p),e=m.files.find(x=>x.path===p);e.bytes=b.length;e.sha256=c.createHash('sha256').update(b).digest('hex')}f.writeFileSync('SOURCE-MANIFEST.json',JSON.stringify(m,null,2)+'\n')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/check-source-files.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/audit-publication.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-project.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Save review-only candidate lock and audit (not a release)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ALM-npm-security-candidate
+          path: |
+            package.json
+            package-lock.json
+            ${{ runner.temp }}/npm-candidate-audit.json
+          if-no-files-found: warn
+          retention-days: 7

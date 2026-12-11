@@ -55,6 +55,12 @@ function run(argv) {
   if (command === 'build' && args.length === 0) {
     // The pinned CLI accepts 'none' only through GRAPHIFY_BACKEND, not --backend.
     invoke(['extract', '.', '--code-only', '--max-workers', '4']);
+    // Capture the extract-time accounting before cluster-only replaces analysis.
+    const analysis = JSON.parse(fs.readFileSync(path.join(ROOT, OUT, '.graphify_analysis.json'), 'utf8'));
+    if (analysis.tokens?.input !== 0 || analysis.tokens?.output !== 0) {
+      throw Error('Expected zero input and output LLM tokens in extraction');
+    }
+    console.log('ALM Graphify extraction: 0 input / 0 output LLM tokens.');
     // Extract writes the graph and analysis; generate the report separately,
     // explicitly disabling semantic community labels.
     invoke(['cluster-only', '.', '--graph', GRAPH, '--no-label']);

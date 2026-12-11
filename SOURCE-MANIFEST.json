@@ -12,8 +12,13 @@
     },
     {
       "path": ".github/workflows/graphify-smoke.yml",
-      "bytes": 2822,
-      "sha256": "b23ec5e9d48e83b4988a4238369447a03e3fa6d3bb2288de46512493e8538ff5"
+      "bytes": 3630,
+      "sha256": "fdf2bc91a6e8c0387bcebdaee3b6e48190006c228dd329e2812e7c7b229c7c21"
+    },
+    {
+      "path": ".github/workflows/npm-security-candidate.yml",
+      "bytes": 4211,
+      "sha256": "51c48016f144dd66e0cfdd17f7bfbee86c5abaef3ae6a34f68017f84e80fd374"
     },
     {
       "path": ".github/workflows/source-review.yml",
@@ -612,8 +617,8 @@
     },
     {
       "path": "docs/GRAPHIFY.md",
-      "bytes": 3771,
-      "sha256": "bec5232fb4d65897afab0b100cfabf64f3b6d33b3a3221ff0d2ca940d0ed41ec"
+      "bytes": 4152,
+      "sha256": "4a1bfe06b7bd900dafa4acf5452bbc1730b7ce50220ac5a425f0c06caf3dc8b0"
     },
     {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
@@ -2896,9 +2901,14 @@
       "sha256": "5f142af3dfa9f708987a16a35df32920924601a9d0f1330539aefc5964889a62"
     },
     {
+      "path": "scripts/graphify-constraints.txt",
+      "bytes": 912,
+      "sha256": "2e6179bef4a8d487fc2d70ca7fa699e18dd212b0ce4c4674dd8249d3d9ef6df3"
+    },
+    {
       "path": "scripts/graphify-local.cjs",
-      "bytes": 3572,
-      "sha256": "d84b335a1006c609c88bd2034999704c998714459b1b47691bd12d4b51716448"
+      "bytes": 3994,
+      "sha256": "0b9dd4b011c1c8abf016a9f52daa6c6b377a5906a062c6fc2bb4a84e4c1db58d"
     },
     {
       "path": "scripts/measure-beta82-social-recommend.cjs",
