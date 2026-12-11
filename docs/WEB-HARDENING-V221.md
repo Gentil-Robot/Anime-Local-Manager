@@ -72,3 +72,50 @@ Test fixation, CSRF, replay, logout, revocation, expired tokens, cross-account
 access, parallel refresh and one-time recovery. Prove no auth token appears
 in JavaScript-readable storage or response bodies before claiming HttpOnly
 completion. The current candidate does not implement this BFF.
+
+
+## BFF foundation (offline only)
+
+The server-only module `community/bff/session-security.cjs` now provides the
+opaque 256-bit session identifier, SHA-256 lookup key, strict cookie parser,
+Secure/HttpOnly/SameSite=Lax host-only cookie, exact configured HTTPS Origin
+check for POST/JSON, session-bound CSRF HMAC, no-store response headers, and
+AES-256-GCM encrypted token records. A record is bound to the opaque cookie
+hash and key ID via authenticated additional data; a separate CSRF key is
+required. Server-generated identifiers must be rotated on login and privilege
+changes. Candidate policy: eight-hour maximum and thirty-minute inactivity;
+the provider JWT expiry remains separate from local session expiry. Previous
+vault keys can decrypt for explicit re-encryption during key rotation.
+
+This is not yet a BFF endpoint, a database migration, or a deployable service.
+The browser SDK and existing web auth remain unchanged. No token is sent to
+a real service by the offline tests. The foundation is outside the static
+site and desktop packaging allowlists; the existing deployment staging
+continues to reject new API files.
+
+Remaining integration gates:
+1. Durable, shared server-side session store, encrypted records only, unique
+   session hash, atomic version checks and lease/fencing for refresh/logout
+   and identity transitions, bounded cleanup, fail-closed errors; no memory-only
+   session map on serverless workers. A private store must not be exposed via
+   browser anon/authenticated APIs.
+2. Pre-login CSRF bootstrap (opaque, short-lived, separate server-side state),
+   rotate on successful sign-in; use strict request-body limits and exact
+   configured origin. No arbitrary RPC/table/URL proxy.
+3. Per-request Supabase client, validated user and provider session identity
+   before sealing; authorized reads/RPC under the user's JWT and existing RLS,
+   never service-role data queries. Check revocation and AAL on sensitive
+   operations. Store pending MFA/recovery state server-side; never expose tokens.
+4. Serialize refresh and MFA transitions across instances, handle failure and
+   logout without resurrecting revoked sessions. PKCE or verified token-hash
+   callbacks replace implicit URL-fragment tokens. Preserve captcha, age,
+   charter and all current account/recovery functions.
+5. Connect frontend only after the backend flows and staging allowlist are
+   reviewed. Remove browser bearer storage, rebuild the bundle and tighten
+   CSP. Test real isolated browser flows, no cache leakage or token disclosure.
+   Do not deploy or change live Supabase policies in this foundation commit.
+
+Reference: https://supabase.com/docs/guides/auth/sessions and
+https://supabase.com/docs/guides/auth/server-side/advanced-guide
+(checked 11 December 2026; the markdown changelog endpoint was unavailable,
+breaking-change index and auth documentation reviewed instead).

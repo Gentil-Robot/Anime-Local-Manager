@@ -26,6 +26,7 @@
     "scripts/test-v210-update-channels.cjs",
     "scripts/test-v210-password-recovery.cjs",
     "scripts/test-v221-web-hardening.cjs",
+    "scripts/test-v221-bff-foundation.cjs",
     "scripts/test-source-files.js",
     "scripts/test-v200-http-errors.cjs",
     "scripts/test-v200-engine-main.cjs",

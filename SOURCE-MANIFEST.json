@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 1419,
-      "sha256": "25298d144c1e7f862f02e25ccfb380690c3f5eb8697bb2749e6550cb76c583ea"
+      "bytes": 1474,
+      "sha256": "000e5070d095397bfcad3199d72b30b3911213a1ae3b66712920e85e8300655e"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -114,6 +114,11 @@
       "path": "community/auth-security.js",
       "bytes": 10972,
       "sha256": "8d5d64d754434b2da442c23e655b7740f0d896643c1cc9013d7be2521cc040c6"
+    },
+    {
+      "path": "community/bff/session-security.cjs",
+      "bytes": 7500,
+      "sha256": "c2bc8ca8f3861721e5ae22700c091056f9582423ce5d5f01dcd23f51bc7649ff"
     },
     {
       "path": "community/content-entry.js",
@@ -1257,8 +1262,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 4660,
-      "sha256": "4e2fb512daa9b801c9a107683d645d95921445e5ccb9e325de2d4611f23468d7"
+      "bytes": 7550,
+      "sha256": "a020acaa913b778d01e2b9216a0a1f49bec492497915bc80cd27b2662eba9489"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4421,6 +4426,11 @@
       "sha256": "cc6114151a5fed8a832a73c2d2508fc74b888d24ff336cb4f8a92792053004d8"
     },
     {
+      "path": "scripts/test-v221-bff-foundation.cjs",
+      "bytes": 5287,
+      "sha256": "3df3b14828a2a64689ef8f27ddc71d12e84effc508cf9baf958c9822b5aa1d1b"
+    },
+    {
       "path": "scripts/test-v221-season-cooldown.cjs",
       "bytes": 13231,
       "sha256": "75bfbe6d9f84f1cdc91c249a7433c7f47b6e5e6ebcb34f076c95333631cdac63"
@@ -4447,8 +4457,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 7984,
-      "sha256": "13e356e9b7cc82fd2a70dabd4d7153ae57d76dd7f89e1ece01afaa307a14d105"
+      "bytes": 8028,
+      "sha256": "acbd6d17f343ec2ee542c5a9eb8b00ff91ce394fbed9a07e443efd7fe5495b81"
     },
     {
       "path": "scripts/verify-native.cjs",
