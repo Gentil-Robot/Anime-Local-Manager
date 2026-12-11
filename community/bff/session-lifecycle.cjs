@@ -28,7 +28,7 @@ function body(record,proof){
  return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'||proof.mfaRequired?proof.factors:[]};
 }
 function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeoutMs=10000}){
- if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','changeRecoveredPassword','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
+ if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon','discardUnavailable'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','changeRecoveredPassword','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  async function bounded(action){
   const controller=new AbortController();let timer;
@@ -121,6 +121,13 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(typeof password!=='string'||!S.password(password))fail('ALM_BFF_LIFECYCLE_INPUT');
   return runSession(id,null,password);
  }
+ async function resetSession(id){
+  // This is an explicit re-login action, not an automatic response to
+  // a failed status check. The cooperating browser must hold its
+  // origin-wide auth lock from bootstrap through response consumption.
+  if(!await store.discardUnavailable(id))fail('ALM_BFF_SESSION_UNAVAILABLE');
+  return {headers:{...B.noStoreHeaders(),'Set-Cookie':[B.clearCookie(),B.clearPreauthCookie()]},body:{ok:true,reset:true,loginRequired:true}};
+ }
  async function logout(id){
   // Route caller must check exact Origin and session-bound CSRF first.
   // Local deletion must succeed before returning a clear-cookie response.
@@ -136,6 +143,6 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};
  }
- return Object.freeze({establish,status,verifyMfa,finishRecovery,logout});
+ return Object.freeze({establish,status,verifyMfa,finishRecovery,resetSession,logout});
 }
 module.exports={createSessionLifecycle};

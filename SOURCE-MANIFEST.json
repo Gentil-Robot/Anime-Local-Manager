@@ -117,13 +117,18 @@
     },
     {
       "path": "community/bff/auth-routes.cjs",
-      "bytes": 6908,
-      "sha256": "873b5a586b7fbb638a4f315c846b42d5200a955ccd56f8b531a51d4243b9decc"
+      "bytes": 6955,
+      "sha256": "5e8971c6d3848dc34bf6072ccedcb2b69e8cbc681fd4d74c500e2e50eae034ef"
+    },
+    {
+      "path": "community/bff/browser-auth-transport.cjs",
+      "bytes": 4111,
+      "sha256": "2e7809589dc1e6dc751ba3fd03c1486e7a348b1d06c339e3466efe44d48cb528"
     },
     {
       "path": "community/bff/preauth-store.cjs",
-      "bytes": 3257,
-      "sha256": "f0a78e6e462bb91a84bdcaacb45ad36b8382b9fc0f49fd2ced39b4d96c70f8f9"
+      "bytes": 3273,
+      "sha256": "fd89d8ae8cbcee952e3e75389cd88fe71a664d10b02c85d1e4d78418e953ebc0"
     },
     {
       "path": "community/bff/registration-input.cjs",
@@ -132,8 +137,8 @@
     },
     {
       "path": "community/bff/session-lifecycle.cjs",
-      "bytes": 9599,
-      "sha256": "7343eb5db4db8f618ba09e38645ddd71881bd195c311fd2f0191827d7595220c"
+      "bytes": 10100,
+      "sha256": "25bdcdbb9fdd711c9724d2adb2225a114ff24b7cd0bda1adc5a27c2dc54c147e"
     },
     {
       "path": "community/bff/session-security.cjs",
@@ -142,8 +147,8 @@
     },
     {
       "path": "community/bff/session-store.cjs",
-      "bytes": 5594,
-      "sha256": "9f5eca1573ed037d4e767799bcd76999e3e2891abe5b5c33a2844cc7e36a1fad"
+      "bytes": 6136,
+      "sha256": "1d4254e4e3eaece9227d3a5f9748ee9c9688d5af98f0e57c23d620b9480135ee"
     },
     {
       "path": "community/bff/session-store.review.sql",
@@ -1297,8 +1302,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 19386,
-      "sha256": "1a9286beb099591185d1f41a57829038159cb2582ce539ace479946524cd8de8"
+      "bytes": 20852,
+      "sha256": "e9fb39477358aa4b90e5a9de47a2607590fb1a17bac2273fadc207e314b9c3fe"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4477,8 +4482,8 @@
     },
     {
       "path": "scripts/test-v221-bff-routes.cjs",
-      "bytes": 14499,
-      "sha256": "04ef647cc2d19782a1b2b683ab30d472ded0d26695a970e62b78287d4c61227c"
+      "bytes": 18628,
+      "sha256": "8324cad3e167ab68c453032873d4699d5cb1b044f454988f4db7db64720fd8a2"
     },
     {
       "path": "scripts/test-v221-bff-store.cjs",

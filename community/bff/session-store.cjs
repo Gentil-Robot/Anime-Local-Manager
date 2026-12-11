@@ -71,11 +71,19 @@ function createSessionStore(executor){
   const [leaseId,revision]=fence(lease);
   return (await rows('delete from '+TABLE+' where session_hash=$1 and lease_id=$2 and revision=$3 returning session_hash',[sessionKey(id),leaseId,revision])).length===1;
  }
+ async function discardUnavailable(id){
+  // Never delete a live row or a live lease. Expired/ambiguous leases
+  // cannot be reused, and their fenced commits cannot resurrect a row.
+  const key=sessionKey(id);
+  const removed=await rows('delete from '+TABLE+' where session_hash=$1 and (absolute_until<='+CLOCK+' or idle_until<='+CLOCK+' or lease_until<='+CLOCK+') returning session_hash',[key]);
+  if(removed.length)return true;
+  return (await rows('select 1 from '+TABLE+' where session_hash=$1',[key])).length===0;
+ }
  async function cleanup(limit=100){
   if(!Number.isSafeInteger(limit)||limit<1||limit>100)invalid();
   const result=await rows('with expired as (select session_hash from '+TABLE+' where absolute_until<='+CLOCK+' or idle_until<='+CLOCK+' or lease_until<='+CLOCK+' order by absolute_until,session_hash limit $1 for update skip locked) delete from '+TABLE+' s using expired e where s.session_hash=e.session_hash returning s.session_hash',[limit]);
   return result.length;
  }
- return Object.freeze({insert,acquire,commit,rotate,revoke,abandon,cleanup});
+ return Object.freeze({insert,acquire,commit,rotate,revoke,abandon,discardUnavailable,cleanup});
 }
 module.exports={createSessionStore,LEASE_MS};

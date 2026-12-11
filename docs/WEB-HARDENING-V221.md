@@ -320,3 +320,28 @@ indistinguishability. References: Supabase signUp, resend, verifyOtp,
 password-based auth and email template documentation reviewed 11 Dec 2026.
 The changelog markdown endpoint was inaccessible. No migration, live
 email, real account or production deployment performed.
+
+
+## Explicit expired-session reset and cross-tab transport
+
+A failed status request never clears a cookie automatically. The candidate
+POST /session/reset requires the current cookie's CSRF and same-origin
+checks, and can discard only an expired/ambiguous record or a missing
+record. A live row or live lease returns conflict without Set-Cookie.
+An explicit re-login action clears the unusable browser cookie; it is
+not proof of provider revocation. A new password login remains required.
+
+The non-deployed browser-auth-transport uses an origin-wide exclusive
+Web Lock across bootstrap and the subsequent allowlisted JSON request,
+including response consumption. It obtains a fresh cookie-bound CSRF
+after locking, does not store or expose it to UI callers, does not send
+bearer headers, and does not auto-retry mutations or reset on 409. All
+cooperating tabs must use this same transport before activation; no
+unsafe per-tab fallback for browsers without Web Locks. This is a
+candidate browser compatibility restriction, not a change to the live
+site. Tests use two simulated tabs, shared cookie jar and delayed
+responses with the real local router/store. Real browser lock lifecycle,
+navigation/disconnection, deployment ingress, and cookie processing
+still require isolated browser end-to-end testing. A non-cooperating
+client is not made safe by Web Locks; server-side identity, leases and
+CSRF remain mandatory. Reference: MDN Web Locks API, 11 December 2026.

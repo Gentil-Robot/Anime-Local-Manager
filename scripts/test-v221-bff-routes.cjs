@@ -4,6 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const B=require('../community/bff/session-security.cjs'),{createSessionStore}=require('../community/bff/session-store.cjs'),{createPreauthStore}=require('../community/bff/preauth-store.cjs'),{createSessionLifecycle}=require('../community/bff/session-lifecycle.cjs'),{createAuthRoutes,MAX_BODY}=require('../community/bff/auth-routes.cjs');
+const {createBrowserAuthTransport}=require('../community/bff/browser-auth-transport.cjs');
 const origin='https://preview.example.invalid',csrfKey=Buffer.alloc(32,8);
 const clientIdentity='fixture-ingress-client';
 const request=(path,body={},headers={})=>({path,method:'POST',headers:{origin,'content-type':'application/json','sec-fetch-site':'same-origin',...headers},rawBody:Buffer.from(JSON.stringify(body))});
@@ -100,6 +101,51 @@ const cookiePart=value=>value.split(';')[0];
   const replay=await call(request('/bootstrap')),replayHeaders={cookie:cookiePart(replay.headers['Set-Cookie']),'x-alm-csrf':replay.body.csrfToken};
   assert.equal((await call(request('/signup/confirm',link,replayHeaders))).status,401);
   assert.equal(confirmations,1);
+  // Simulate cooperating tabs using the same cookie jar and origin-wide
+  // lock. This does not claim a real browser or hosted HTTP integration.
+  const jar=new Map(),wire=[];let queue=Promise.resolve(),activeLocks=0,peakLocks=0;
+  const locks={request(name,options,fn){
+   assert.equal(name,'alm-bff-auth-v1');assert.deepEqual(options,{mode:'exclusive'});
+   const task=queue.then(async()=>{activeLocks++;peakLocks=Math.max(peakLocks,activeLocks);try{return await fn({name,mode:'exclusive'});}finally{activeLocks--;}});
+   queue=task.catch(()=>{});return task;
+  }};
+  const setCookies=values=>{
+   for(const value of (Array.isArray(values)?values:values?[values]:[])){
+    const pair=cookiePart(value),i=pair.indexOf('='),name=pair.slice(0,i);
+    if(pair.slice(i+1)===''||value.includes('Max-Age=0;'))jar.delete(name);else jar.set(name,pair.slice(i+1));
+   }
+  };
+  const fetchImpl=async(url,init)=>{
+   assert.equal(activeLocks,1);assert(url.startsWith('/api/bff/'));
+   assert.equal(init.method,'POST');assert.equal(init.credentials,'same-origin');assert.equal(init.mode,'same-origin');assert.equal(init.redirect,'error');assert.equal(init.cache,'no-store');assert.equal(init.referrerPolicy,'no-referrer');assert(!Object.keys(init.headers).some(k=>k.toLowerCase()==='authorization'));
+   const route=url.slice('/api/bff'.length),cookie=[...jar].map(([k,v])=>k+'='+v).join('; ');
+   wire.push(route);
+   const answer=await api.handle({path:route,method:'POST',headers:{origin,'content-type':'application/json','sec-fetch-site':'same-origin',cookie,'x-alm-csrf':init.headers['X-ALM-CSRF']},rawBody:Buffer.from(init.body)},{clientIdentity:'fixture-cross-tab'});
+   // Simulate a delayed response/cookie application; the lock must still
+   // be owned until the full response has been consumed.
+   return {status:answer.status,headers:{get:()=> 'application/json; charset=utf-8'},async text(){await new Promise(r=>setImmediate(r));assert.equal(activeLocks,1);setCookies(answer.headers['Set-Cookie']);return JSON.stringify(answer.body);}};
+  };
+  assert.throws(()=>createBrowserAuthTransport({fetchImpl}),/UNSUPPORTED/);
+  const tabA=createBrowserAuthTransport({locks,fetchImpl}),tabB=createBrowserAuthTransport({locks,fetchImpl});
+  await assert.rejects(tabA.call('https://other.invalid'),/INPUT/);
+  required=true;
+  const signedIn=await tabA.call('login',login);assert.equal(signedIn.status,200);assert(!signedIn.body.connected);assert(!Object.hasOwn(signedIn.body,'csrfToken'));
+  const busyId=jar.get(B.COOKIE),busy=await store.acquire(busyId);assert(busy);
+  const busyReset=await tabB.call('resetSession');assert.equal(busyReset.status,409);assert.equal(jar.get(B.COOKIE),busyId);
+  assert(await store.commit(busyId,busy,busy.sealed,busy.idleUntil));
+  const liveReset=await tabB.call('resetSession');assert.equal(liveReset.status,409);assert.equal(jar.get(B.COOKIE),busyId);
+  const [verified,afterMfa]=await Promise.all([tabA.call('verifyMfa',{factorId,code:'123456'}),tabB.call('status')]);
+  assert(verified.body.mfaAccepted);assert(afterMfa.body.connected);assert.notEqual(jar.get(B.COOKIE),busyId);
+  assert.equal(peakLocks,1);assert.deepEqual(wire.slice(-4),['/bootstrap','/mfa/verify','/bootstrap','/status']);
+  const expiredId=jar.get(B.COOKIE);
+  await db.exec('reset role');await db.query('update alm_bff_private.session_records set idle_until=1 where session_hash=$1',[B.sessionKey(expiredId)]);await db.exec('set role alm_bff_runtime');
+  assert.equal((await tabA.call('status')).status,409);assert.equal(jar.get(B.COOKIE),expiredId,'Status cannot implicitly clear cookies');
+  const resetCookie=await tabB.call('resetSession');assert.equal(resetCookie.status,200);assert(resetCookie.body.reset);assert(!jar.has(B.COOKIE));
+  assert.equal(await store.acquire(expiredId),null);
+  assert.equal((await tabA.call('login',login)).status,200);
+  assert.equal((await tabB.call('logout')).status,200);
+  assert(!jar.has(B.COOKIE));
+  assert.deepEqual((await tabA.call('status')).body,{connected:false,loginRequired:true});
   // Shared rate window permits only 10 login attempts per ingress identity.
   const allowed=await Promise.all(Array.from({length:15},()=>preauth.allow('login','fixture-parallel-rate')));
   assert.equal(allowed.filter(Boolean).length,10);assert(await preauth.allow('login','fixture-different-client'));

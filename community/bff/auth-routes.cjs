@@ -5,7 +5,7 @@ const B=require('./session-security.cjs');
 const S=require('../../public/community-security');
 const R=require('./registration-input.cjs');
 const MAX_BODY=16*1024;
-const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery','/signup':'signup','/signup/resend':'resendSignup','/signup/confirm':'confirmSignup'});
+const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery','/signup':'signup','/signup/resend':'resendSignup','/signup/confirm':'confirmSignup','/session/reset':'resetSession'});
 const reject=(status,code)=>({status,headers:B.noStoreHeaders(),body:{ok:false,code}});
 function parseBody(req,keys){
  if(!Buffer.isBuffer(req.rawBody)||req.rawBody.length<2||req.rawBody.length>MAX_BODY)throw Error('ALM_BFF_BODY');
@@ -17,7 +17,7 @@ function parseBody(req,keys){
  return value;
 }
 function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
- if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
+ if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','resetSession','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  function ok(response){return {status:200,...response};}
  async function handle(req,context){
