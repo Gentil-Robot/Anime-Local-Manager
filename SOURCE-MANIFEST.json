@@ -12,13 +12,13 @@
     },
     {
       "path": ".github/workflows/graphify-smoke.yml",
-      "bytes": 3630,
-      "sha256": "fdf2bc91a6e8c0387bcebdaee3b6e48190006c228dd329e2812e7c7b229c7c21"
+      "bytes": 3695,
+      "sha256": "ddff1e5aae83a30fd631e65b654fa8a268415ca97fcfdddbf395db1a8c62a1f9"
     },
     {
       "path": ".github/workflows/npm-security-candidate.yml",
-      "bytes": 4211,
-      "sha256": "51c48016f144dd66e0cfdd17f7bfbee86c5abaef3ae6a34f68017f84e80fd374"
+      "bytes": 4412,
+      "sha256": "b433c87c3f3a9e9eedc1a998945257082aaf576e9eb991b2b7e75658267da494"
     },
     {
       "path": ".github/workflows/source-review.yml",

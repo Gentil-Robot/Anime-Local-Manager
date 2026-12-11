@@ -32,7 +32,7 @@ jobs:
           printf '%s  %s\n' b69f013759072f0d74b3465e414e73bfbb7513cc6977e98e3dcd98612736bfc6 "$wheel" | sha256sum --check
           python -m pip install --only-binary=:all: -c scripts/graphify-constraints.txt "$wheel[sql]"
           python -m pip check
-          python -m pip freeze > "$RUNNER_TEMP/alm-graphify-installed.txt"
+          python -m pip list --format=freeze --exclude pip --exclude setuptools --exclude wheel > "$RUNNER_TEMP/alm-graphify-installed.txt"
           echo "$RUNNER_TEMP/alm-graphify/bin" >> "$GITHUB_PATH"
       - name: Audit resolved Python dependencies in a separate environment
         shell: bash

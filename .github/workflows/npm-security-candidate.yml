@@ -40,6 +40,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node -e "const a=require('node:assert/strict'),c=require('node:child_process'),f=require('node:fs');const old=JSON.parse(c.execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'})),cur=require('./package-lock.json');const prod=l=>Object.fromEntries(Object.entries(l.packages).filter(([k,v])=>k&&!v.dev));a.deepEqual(prod(cur),prod(old));const p=require('./package.json');a.equal(p.devDependencies['electron-builder'],'26.18.1');for(const [k,v] of Object.entries(cur.packages)){if(k.endsWith('/tar')||k.endsWith('/ws')){a.equal(v.version,k.endsWith('/tar')?'8.1.7':'8.23.2');a.equal(v.dev,true)}}a.equal(cur.packages['node_modules/cross-spawn'].version,'7.1.2');a.equal(cur.packages['node_modules/cross-spawn'].dev,true)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Review public dependency lock delta
+        run: |
+          git --no-pager diff --no-ext-diff -- package.json package-lock.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Audit candidate (never lower existing gates)
         run: |
           npm audit --omit=dev --audit-level=low
