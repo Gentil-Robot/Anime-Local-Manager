@@ -542,8 +542,8 @@
     },
     {
       "path": "db.js",
-      "bytes": 79034,
-      "sha256": "d7ad353b2633d9d850fa441c36f4c0ad5e4498d49b93ff83a307078b18994c92"
+      "bytes": 79746,
+      "sha256": "ab9f25737d4ee7cec3975f3a8895a299140027beec4fca584f1977b1f284c63e"
     },
     {
       "path": "docs/AUDIT-V220-DOUBLE-REVUE-20261130.md",
@@ -647,8 +647,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 18101,
-      "sha256": "6da2e3557249213895a0066f7ac0f70731a25bb5c7bf21cd55e79edee2ac9f6f"
+      "bytes": 19088,
+      "sha256": "95fcfa52d52454e3d1804ba88a5f2695428cdf6e3f188198aa9d8b59718a06a6"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1622,8 +1622,8 @@
     },
     {
       "path": "lib/sqlite-disk.js",
-      "bytes": 5013,
-      "sha256": "b2094e04aca1c36ad15fd7c725b7d390be7236a9de2b16f5e880f22bd35653f8"
+      "bytes": 5072,
+      "sha256": "1ff3e0c80e5b6a03a5b3453bb1dd374d123235bc1e1743aa9760b7b675d62cb9"
     },
     {
       "path": "lib/storage-maintenance.js",
@@ -3907,8 +3907,8 @@
     },
     {
       "path": "scripts/test-beta80-performance.cjs",
-      "bytes": 3132,
-      "sha256": "2f76e1b8880f43448beeda9cae334426ec6ccdb25bc581a90874ad648766fed8"
+      "bytes": 5310,
+      "sha256": "808d4758fcb6789ede8baa59ca82bfcfca757531a6fc43379df2babc57b02f95"
     },
     {
       "path": "scripts/test-beta81-common.cjs",
