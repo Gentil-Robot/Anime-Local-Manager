@@ -28,7 +28,7 @@ let time=Date.parse('2026-12-11T12:00:00Z');
 const oldKey=Buffer.alloc(32,1),newKey=Buffer.alloc(32,2);
 const previous=B.createVault({activeKeyId:'k1',keys:new Map([['k1',oldKey]]),now:()=>time});
 const vault=B.createVault({activeKeyId:'k2',keys:new Map([['k1',oldKey],['k2',newKey]]),now:()=>time});
-const record={schema:1,userId:'00000000-0000-4000-8000-000000000001',providerSessionId:'00000000-0000-4000-8000-000000000002',accessToken:'fixture-not-a-real-jwt',refreshToken:'fixture-not-a-real-refresh-token',accessExpiresAt:time+900000,createdAt:time,lastSeenAt:time,absoluteExpiresAt:time+B.MAX_AGE_MS};
+const record={schema:1,assurance:'aal1',purpose:'normal',userId:'00000000-0000-4000-8000-000000000001',providerSessionId:'00000000-0000-4000-8000-000000000002',accessToken:'fixture-not-a-real-jwt',refreshToken:'fixture-not-a-real-refresh-token',accessExpiresAt:time+900000,createdAt:time,lastSeenAt:time,absoluteExpiresAt:time+B.MAX_AGE_MS};
 const sealed=previous.seal(id,record),sealed2=previous.seal(id,record);
 assert.notEqual(sealed,sealed2);assert(!sealed.includes(record.accessToken));assert(!sealed.includes(record.refreshToken));assert(!sealed.includes(record.userId));
 assert.deepEqual(vault.open(id,sealed),{record,needsRotation:true});

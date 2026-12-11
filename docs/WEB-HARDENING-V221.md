@@ -145,3 +145,25 @@ over: ambiguous provider refresh results require new authentication rather
 than risking refresh-token replay. Cleanup is bounded to 100 rows per call
 and must be scheduled on an approved server-side path. These SQL and
 cryptographic primitives are not yet connected to an HTTP auth handler.
+
+
+## Offline session lifecycle
+
+`session-lifecycle.cjs` composes the vault and store with an injected
+trusted Auth provider. It establishes a fresh ID after server-side verified
+authentication, checks provider user and session identity, uses one fenced
+refresh at a time, and rotates the opaque cookie on assurance changes.
+Only an explicitly projected body (identity ID, MFA state, recovery flag,
+CSRF token) is returned; the cookie is a separate response header.
+Recovery records have a ten-minute maximum and are never connected for
+ordinary community use. Ambiguous refresh/identity errors invalidate the
+fenced record, and a late worker cannot resurrect a logged-out session.
+A provider failure after local logout is reported explicitly as
+providerRevoked=false. A production adapter must handle that condition
+and must not report global revocation. No browser token acceptance.
+
+The provider implementation is deliberately not yet wired: the adapter must
+verify identity with Auth and the existing alm_security_state RPC, check
+trusted session/AAL claims, preserve captcha/MFA/recovery, and enforce
+server-side route policy. No real Auth request is made by this module's
+test. The web client is unchanged; no production BFF completion is claimed.

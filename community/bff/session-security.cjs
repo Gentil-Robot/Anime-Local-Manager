@@ -74,14 +74,16 @@ function assertMutation(req,{origin,id,csrfKey}){
 }
 function noStoreHeaders(){return {'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store','Pragma':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};}
 function validateSession(value,now,{checkExpiry=true}={}){
- const required=['schema','userId','providerSessionId','accessToken','refreshToken','accessExpiresAt','createdAt','lastSeenAt','absoluteExpiresAt'];
+ const required=['schema','userId','providerSessionId','accessToken','refreshToken','accessExpiresAt','createdAt','lastSeenAt','absoluteExpiresAt','assurance','purpose'];
  if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).length!==required.length||required.some(k=>!Object.hasOwn(value,k))||value.schema!==1)fail('ALM_BFF_RECORD');
+ if(!['aal1','aal2'].includes(value.assurance)||!['normal','recovery'].includes(value.purpose))fail('ALM_BFF_RECORD');
  if(!UUID.test(value.userId)||typeof value.userId!=='string'||!UUID.test(value.providerSessionId)||typeof value.providerSessionId!=='string')fail('ALM_BFF_RECORD');
  for(const k of ['accessToken','refreshToken'])if(typeof value[k]!=='string'||!value[k]||Buffer.byteLength(value[k])>MAX_TOKEN_BYTES||/[\x00-\x20\x7f]/.test(value[k]))fail('ALM_BFF_RECORD');
  for(const k of ['accessExpiresAt','createdAt','lastSeenAt','absoluteExpiresAt'])if(!Number.isSafeInteger(value[k])||value[k]<1)fail('ALM_BFF_RECORD');
  if(value.lastSeenAt<value.createdAt||value.absoluteExpiresAt<=value.createdAt||value.absoluteExpiresAt-value.createdAt>MAX_AGE_MS||value.lastSeenAt>value.absoluteExpiresAt||value.createdAt>now+30000||value.lastSeenAt>now+30000)fail('ALM_BFF_RECORD');
  // Access JWT expiry is deliberately separate: an expired JWT can be refreshed
  // under the store's exclusive lease while the BFF session itself is alive.
+ if(value.purpose==='recovery'&&value.absoluteExpiresAt-value.createdAt>10*60000)fail('ALM_BFF_RECORD');
  if(checkExpiry&&(now>=value.absoluteExpiresAt||now-value.lastSeenAt>=IDLE_MS))fail('ALM_BFF_EXPIRED');
  return value;
 }

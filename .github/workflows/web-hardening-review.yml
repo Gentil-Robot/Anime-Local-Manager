@@ -25,6 +25,7 @@ jobs:
       - run: node scripts/test-v221-bff-foundation.cjs
       - run: npm ci --ignore-scripts
       - run: node scripts/test-v221-bff-store.cjs
+      - run: node scripts/test-v221-bff-lifecycle.cjs
       - run: npm run build:community
       - run: node --check community/site/web-client.js
       - run: node scripts/test-v221-web-hardening.cjs

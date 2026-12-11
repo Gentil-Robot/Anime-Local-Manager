@@ -18,7 +18,7 @@ const B=require('../community/bff/session-security.cjs'),{createSessionStore}=re
   await owner();
   const vault=B.createVault({activeKeyId:'fixture',keys:new Map([['fixture',Buffer.alloc(32,7)]])});
   const time=Date.now(),absolute=time+3600000,idle=time+600000;
-  const record={schema:1,userId:'00000000-0000-4000-8000-000000000001',providerSessionId:'00000000-0000-4000-8000-000000000002',accessToken:'fixture-access',refreshToken:'fixture-refresh',accessExpiresAt:time+300000,createdAt:time,lastSeenAt:time,absoluteExpiresAt:absolute};
+  const record={schema:1,assurance:'aal1',purpose:'normal',userId:'00000000-0000-4000-8000-000000000001',providerSessionId:'00000000-0000-4000-8000-000000000002',accessToken:'fixture-access',refreshToken:'fixture-refresh',accessExpiresAt:time+300000,createdAt:time,lastSeenAt:time,absoluteExpiresAt:absolute};
   const store=createSessionStore(db),id=B.newSessionId(),next=B.newSessionId(),payload=vault.seal(id,record);
   await runtime();
   assert.equal(await store.insert(id,payload,absolute,idle),true);

@@ -1,0 +1,62 @@
+'use strict';
+// Offline lifecycle test: real encrypted store and a fake Auth provider.
+// No network or browser JWT, and no production data.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {PGlite}=require('@electric-sql/pglite');
+const B=require('../community/bff/session-security.cjs'),{createSessionStore}=require('../community/bff/session-store.cjs'),{createSessionLifecycle}=require('../community/bff/session-lifecycle.cjs');
+const idFrom=response=>B.readSessionCookie(response.headers['Set-Cookie'].split(';')[0]);
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+(async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec('create role anon;create role authenticated;create role service_role bypassrls;');
+  await db.exec(fs.readFileSync(path.join(__dirname,'../community/bff/session-store.review.sql'),'utf8'));
+  await db.exec('set role alm_bff_runtime');
+  const store=createSessionStore(db),vault=B.createVault({activeKeyId:'fixture',keys:new Map([['fixture',Buffer.alloc(32,7)]])});
+  const csrfKey=Buffer.alloc(32,8),uid='00000000-0000-4000-8000-000000000001',sid='00000000-0000-4000-8000-000000000002',other='00000000-0000-4000-8000-000000000003';
+  let assurance='aal1',required=true,refreshes=0,revocations=0,refreshGate=null,validateGate=null,wrong=false;
+  const provider={
+   async validate(record,{signal}){assert(!signal.aborted);if(validateGate){validateGate.entered.resolve();await validateGate.release.promise;}return {active:true,userId:wrong?other:record.userId,providerSessionId:record.providerSessionId,assurance,mfaRequired:required,locked:false};},
+   async refresh(record,{signal}){refreshes++;assert(!signal.aborted);if(refreshGate){refreshGate.entered.resolve();await refreshGate.release.promise;}return {...record,accessToken:'fixture-renewed-access',refreshToken:'fixture-renewed-refresh',accessExpiresAt:Date.now()+600000};},
+   async revoke(){revocations++;return true;}
+  };
+  const make=()=>createSessionLifecycle({store,vault,provider,csrfKey,timeoutMs:10000});
+  const service=make();
+  const tokens={userId:uid,providerSessionId:sid,accessToken:'fixture-original-access',refreshToken:'fixture-original-refresh',accessExpiresAt:Date.now()+30000};
+  const first=await service.establish(tokens),id=idFrom(first);
+  assert(id);assert.equal(first.body.connected,false);assert.equal(first.body.mfaRequired,true);assert(B.validCsrf(id,first.body.csrfToken,csrfKey));
+  assert(!JSON.stringify(first.body).includes('fixture-original'));assert(!JSON.stringify(first.body).includes(id));
+  refreshGate={entered:deferred(),release:deferred()};const inFlight=service.status(id);
+  await refreshGate.entered.promise;
+  await assert.rejects(make().status(id),/ALM_BFF_SESSION_UNAVAILABLE/);
+  refreshGate.release.resolve();const refreshed=await inFlight;refreshGate=null;
+  assert.equal(refreshes,1);assert(!refreshed.headers['Set-Cookie']);assert(!JSON.stringify(refreshed.body).includes('fixture-renewed'));
+  assurance='aal2';required=false;
+  const upgraded=await service.status(id),next=idFrom(upgraded);assert(next&&next!==id);assert(upgraded.body.connected);
+  assert(!B.validCsrf(next,first.body.csrfToken,csrfKey));assert(B.validCsrf(next,upgraded.body.csrfToken,csrfKey));
+  await assert.rejects(service.status(id),/ALM_BFF_SESSION_UNAVAILABLE/);
+  assert.equal((await service.status(next)).body.assurance,'aal2');
+  const recovery=await service.establish({...tokens,accessExpiresAt:Date.now()+600000},{purpose:'recovery'}),recoveryId=idFrom(recovery);
+  assert(recovery.body.recovery);assert(!recovery.body.connected);
+  assert(recovery.headers['Set-Cookie'].includes('Max-Age=600'));
+  assert(!(await service.status(recoveryId)).body.connected);
+  const closed=await service.logout(recoveryId);assert(closed.body.providerRevoked);assert.equal(revocations,1);
+  assert.equal(closed.headers['Set-Cookie'],B.clearCookie());
+  const invalid=await service.establish({...tokens,accessExpiresAt:Date.now()+600000}),invalidId=idFrom(invalid);
+  wrong=true;await assert.rejects(service.status(invalidId),/ALM_BFF_SESSION_UNAVAILABLE/);wrong=false;
+  assert.equal(await store.acquire(invalidId),null,'Provider identity mismatch removes local record');
+  // Logout during validation deletes the row. The late worker must not
+  // return an authenticated response or recreate the encrypted record.
+  validateGate={entered:deferred(),release:deferred()};const late=service.status(next);
+  await validateGate.entered.promise;
+  const logout=await make().logout(next);assert(logout.body.localRevoked);assert.equal(logout.body.providerRevoked,false);
+  validateGate.release.resolve();await assert.rejects(late,/ALM_BFF_SESSION_UNAVAILABLE/);validateGate=null;
+  assert.equal(await store.acquire(next),null);
+  const timed=await service.establish({...tokens,accessExpiresAt:Date.now()+600000}),timedId=idFrom(timed);
+  const slow={...provider,validate:async()=>new Promise(()=>{})};
+  const timeout=createSessionLifecycle({store,vault,provider:slow,csrfKey,timeoutMs:20});
+  await assert.rejects(timeout.status(timedId),/ALM_BFF_SESSION_UNAVAILABLE/);
+  assert.equal(await store.acquire(timedId),null);
+  console.log('OK BFF lifecycle: verified identity, no bearer response, exclusive refresh, MFA cookie rotation, recovery isolation, logout fencing, bounded provider timeout.');
+ }finally{await db.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
