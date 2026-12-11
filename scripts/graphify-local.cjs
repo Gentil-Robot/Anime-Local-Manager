@@ -53,7 +53,11 @@ function checkGraph() {
 function run(argv) {
   const [command, ...args] = argv;
   if (command === 'build' && args.length === 0) {
-    invoke(['extract', '.', '--code-only', '--backend', 'none', '--max-workers', '4']);
+    // The pinned CLI accepts 'none' only through GRAPHIFY_BACKEND, not --backend.
+    invoke(['extract', '.', '--code-only', '--max-workers', '4']);
+    // Extract writes the graph and analysis; generate the report separately,
+    // explicitly disabling semantic community labels.
+    invoke(['cluster-only', '.', '--graph', GRAPH, '--no-label']);
     const stats = checkGraph();
     console.log('ALM Graphify ' + VERSION + ': ' + stats.nodes + ' nodes, ' + stats.edges + ' edges.');
     return;

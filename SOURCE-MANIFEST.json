@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/graphify-smoke.yml",
-      "bytes": 2386,
-      "sha256": "a0cb7de17925902639880a96792bfb5a6dd0cdc09ac7a47e9c448535a6ebd118"
+      "bytes": 2822,
+      "sha256": "b23ec5e9d48e83b4988a4238369447a03e3fa6d3bb2288de46512493e8538ff5"
     },
     {
       "path": ".github/workflows/source-review.yml",
@@ -612,8 +612,8 @@
     },
     {
       "path": "docs/GRAPHIFY.md",
-      "bytes": 3658,
-      "sha256": "eee14a64b809a9441ca8f1bd92de8fc2e0dfe52b2f47436a8195e0a5b5f25136"
+      "bytes": 3771,
+      "sha256": "bec5232fb4d65897afab0b100cfabf64f3b6d33b3a3221ff0d2ca940d0ed41ec"
     },
     {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
@@ -2897,8 +2897,8 @@
     },
     {
       "path": "scripts/graphify-local.cjs",
-      "bytes": 3310,
-      "sha256": "b70ec0a8bf9ddd7d8663de57fce41661d5819c1f437178acf782ec77b5a0f06f"
+      "bytes": 3572,
+      "sha256": "d84b335a1006c609c88bd2034999704c998714459b1b47691bd12d4b51716448"
     },
     {
       "path": "scripts/measure-beta82-social-recommend.cjs",

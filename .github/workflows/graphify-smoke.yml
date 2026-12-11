@@ -39,6 +39,7 @@ jobs:
           node --check scripts/graphify-local.cjs
           node -e "const a=require('node:assert/strict');const e=require('./scripts/graphify-local.cjs').childEnv({PATH:'/bin',OPENAI_API_KEY:'dummy',GRAPHIFY_BACKEND:'openai',GRAPHIFY_QUERY_LOG:'other'});a.equal(e.GRAPHIFY_BACKEND,'none');a.equal(e.GRAPHIFY_QUERY_LOG_DISABLE,'1');a.equal(e.OPENAI_API_KEY,undefined);a.equal(e.GRAPHIFY_QUERY_LOG,undefined)"
           node scripts/graphify-local.cjs build
+          node -e "const a=require('node:assert/strict');const fs=require('node:fs');const out='.release-work/graphify/graphify-out/';const g=JSON.parse(fs.readFileSync(out+'graph.json','utf8'));const analysis=JSON.parse(fs.readFileSync(out+'.graphify_analysis.json','utf8'));a.equal(g.graph.graphify_version,'0.9.129');a.equal(analysis.tokens.input,0);a.equal(analysis.tokens.output,0);a.ok(fs.statSync(out+'GRAPH_REPORT.md').size>0)"
           git check-ignore .release-work/graphify/graphify-out/graph.json
           git diff --exit-code
       - name: Check query and report without publishing output

@@ -30,7 +30,7 @@ Utiliser le nom exact d'un symbole trouvé dans les sources pour les commandes e
 
 ## Politique de confidentialité
 
-Le wrapper force le mode code uniquement, désactive les backends LLM et la journalisation des requêtes, ne transmet pas les variables de secrets usuelles au processus et n'autorise pas de commandes cloud ou de connexion à une base. .graphifyignore limite le périmètre et exclut le catalogue, les médias, les configurations sensibles, les rapports et les fixtures. Les règles ne sont pas un scanner exhaustif de secrets : travailler sur un clone de développement sans données personnelles et ne jamais indexer un dossier utilisateur. La première installation du paquet nécessite un accès au registre Python ; les analyses sont locales. Aucun hook Git ou agent global n'est installé.
+Le wrapper force le mode code uniquement (`--code-only`, `GRAPHIFY_BACKEND=none` via l'environnement), génère le rapport avec `cluster-only --no-label`, désactive les backends LLM et la journalisation des requêtes, ne transmet pas les variables de secrets usuelles au processus et n'autorise pas de commandes cloud ou de connexion à une base. .graphifyignore limite le périmètre et exclut le catalogue, les médias, les configurations sensibles, les rapports et les fixtures. Les règles ne sont pas un scanner exhaustif de secrets : travailler sur un clone de développement sans données personnelles et ne jamais indexer un dossier utilisateur. La première installation du paquet nécessite un accès au registre Python ; les analyses sont locales. Aucun hook Git ou agent global n'est installé.
 
 ## Boucle de travail des agents
 
