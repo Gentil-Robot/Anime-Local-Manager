@@ -92,6 +92,37 @@ const newJob=()=>({controller:new AbortController(),networkRequests:0,phase:'rel
   assert.equal(state.tasks.seasons.phase,'skipped');assert.equal(state.tasks.seasons.lastSuccess,'');assert.equal(Date.parse(state.tasks.seasons.nextRetry),clock+3600000);
   await maint.stop();
  }finally{fs.rmSync(cacheDir,{recursive:true,force:true});}
+ // Compare eviction against the previous linear implementation using a
+ // bounded Unicode fixture; count full-cache serializations, not wall time.
+ const budgetDir=fs.mkdtempSync(path.join(os.tmpdir(),'alm221-checkpoint-budget-'));
+ try{
+  const target=path.join(budgetDir,'cache.json'),budget=4096,clock=base;
+  const rows=new Map(Array.from({length:128},(_,i)=>[String(i+1),[{relation:'Sequel',entry:[{mal_id:i+1000,type:'anime',name:'é漢字'.repeat(48)+i}]}]]));
+  const reference=[...rows].map(([id,relations])=>[id,{checkedAt:clock,relations}]);
+  while(reference.length&&Buffer.byteLength(JSON.stringify({schema:1,entries:reference},null,2))>budget)reference.shift();
+  assert(reference.length>0&&reference.length<rows.size/4);
+  const checkpoint=createSeasonRelationCheckpoint(target,{now:()=>clock,maxBytes:budget});
+  const stringify=JSON.stringify;let passes=0;
+  try{
+   JSON.stringify=function(value,...args){if(value?.schema===1&&Array.isArray(value.entries))passes++;return stringify.call(this,value,...args);};
+   checkpoint.putBatch(rows);
+  }finally{JSON.stringify=stringify;}
+  const stored=fs.readFileSync(target,'utf8');
+  assert.equal(stored,JSON.stringify({schema:1,entries:reference},null,2));
+  assert(Buffer.byteLength(stored)<=budget);
+  assert(passes<=Math.ceil(Math.log2(rows.size))+3,'Too many full-cache serializations: '+passes);
+  assert.equal(checkpoint.get(1,60000),null);
+  const restarted=createSeasonRelationCheckpoint(target,{now:()=>clock,maxBytes:budget});
+  assert.deepEqual(restarted.get(128,60000),checkpoint.get(128,60000));
+  const exact=Buffer.byteLength(stored);
+  const exactTarget=path.join(budgetDir,'exact.json');
+  createSeasonRelationCheckpoint(exactTarget,{now:()=>clock,maxBytes:exact}).putBatch(rows);
+  assert.equal(fs.readFileSync(exactTarget,'utf8'),stored);
+  const emptyTarget=path.join(budgetDir,'empty.json');
+  createSeasonRelationCheckpoint(emptyTarget,{now:()=>clock,maxBytes:32}).putBatch(rows);
+  assert.deepEqual(JSON.parse(fs.readFileSync(emptyTarget,'utf8')).entries,[]);
+  console.log('ALM_CHECKPOINT_BUDGET='+JSON.stringify({rows:rows.size,retained:reference.length,bytes:Buffer.byteLength(stored),serializationPasses:passes,linearReferencePasses:rows.size-reference.length+2}));
+ }finally{fs.rmSync(budgetDir,{recursive:true,force:true});}
  let pacedClock=base,starts=[];
  const paced=createAniListFetch({now:()=>pacedClock,fetchImpl:async()=>{starts.push(pacedClock);return new Response('{}');}});
  paced.configurePacing({delay:async(ms,signal)=>{assert(!signal.aborted);pacedClock+=ms;}});

@@ -9,6 +9,16 @@ on:
       - 'scripts/graphify-local.cjs'
       - 'scripts/graphify-constraints.txt'
       - 'scripts/review-graphify.cjs'
+      - 'scripts/**'
+      - 'main.js'
+      - 'preload.js'
+      - 'server.js'
+      - 'db.js'
+      - 'lib/**'
+      - 'public/**'
+      - 'community/**'
+      - 'supabase/**'
+      - 'package.json'
       - '.github/workflows/graphify-smoke.yml'
 permissions:
   contents: read
@@ -22,6 +32,9 @@ jobs:
         with:
           persist-credentials: false
           lfs: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
       - name: Install pinned wheel in disposable environment
         shell: bash
         run: |
@@ -66,9 +79,29 @@ jobs:
           node scripts/graphify-local.cjs cycles > "$RUNNER_TEMP/alm-graphify-cycles.txt"
           node scripts/review-graphify.cjs
           node -e "const fs=require('node:fs');console.log(fs.readFileSync(process.env.RUNNER_TEMP+'/alm-graphify-cycles.txt','utf8').slice(0,12000))"
-          for q in 'SQLite library tasks recovery' 'Electron preload IPC validation' 'AniList MAL provider cooldown' 'Supabase MFA session security'; do
-            node scripts/graphify-local.cjs query "$q" > "$RUNNER_TEMP/alm-graphify-query.txt"
-            test -s "$RUNNER_TEMP/alm-graphify-query.txt"
-            node -e "console.log(require('node:fs').readFileSync(process.env.RUNNER_TEMP+'/alm-graphify-query.txt','utf8').slice(0,5000))"
-          done
+          node scripts/test-graphify-impact.cjs
+          node scripts/graphify-questions.cjs
           git diff --exit-code
+      - name: Checkout the validated application baseline (no LFS download)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 13264c1c70e365a0c4dd9eb35ed332fdfbdbc1fe
+          path: .release-work/graphify-baseline
+          persist-credentials: false
+          lfs: false
+      - name: Build baseline with the same pinned offline extractor
+        working-directory: .release-work/graphify-baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/graphify-local.cjs build
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
+      - name: Compare baseline and candidate graph evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/graphify-impact.cjs .release-work/graphify-baseline .
+          git check-ignore .release-work/graphify-baseline
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"

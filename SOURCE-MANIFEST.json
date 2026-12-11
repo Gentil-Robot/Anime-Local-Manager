@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/graphify-smoke.yml",
-      "bytes": 4387,
-      "sha256": "a7107948ceef87199f7bfbc26395af7aa289240fb136fe7f51599385bdbd1320"
+      "bytes": 5372,
+      "sha256": "d65a3f997f078dc76c83d31e8ecb2fc23e34864870649c5bbca81eb509168b97"
     },
     {
       "path": ".github/workflows/source-review.yml",
@@ -47,8 +47,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 1332,
-      "sha256": "8d4c0a042d509b2734d5c351e7df332e9688ea119927ea986831325d17824ed2"
+      "bytes": 1761,
+      "sha256": "4953f67e10932af4985d94a670f8fe20f0e45791fa9259f2f522c909b8ce45cf"
     },
     {
       "path": "build/icons/1024x1024.png",
@@ -612,8 +612,8 @@
     },
     {
       "path": "docs/GRAPHIFY.md",
-      "bytes": 4152,
-      "sha256": "4a1bfe06b7bd900dafa4acf5452bbc1730b7ce50220ac5a425f0c06caf3dc8b0"
+      "bytes": 5546,
+      "sha256": "45cced251e06b09664f6a999e1683d2b0c2370799e78d65f35287a9c8f0e756a"
     },
     {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
@@ -647,8 +647,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 17301,
-      "sha256": "f92330fa66ffbc4c1ef787a97a33b92efed8d269913b62b8199ba1796fa68646"
+      "bytes": 18101,
+      "sha256": "6da2e3557249213895a0066f7ac0f70731a25bb5c7bf21cd55e79edee2ac9f6f"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -1592,8 +1592,8 @@
     },
     {
       "path": "lib/season-relations-checkpoint.js",
-      "bytes": 2392,
-      "sha256": "7296e8900bd8ab7f5592536349c84df183578e4247783028971a8d92d0b596c9"
+      "bytes": 2901,
+      "sha256": "db45a2db9606a55f6af5c1e88dac18d13b012b182f98ab8497d2071c2ced0cdd"
     },
     {
       "path": "lib/season-scan-control.js",
@@ -2921,9 +2921,24 @@
       "sha256": "2e6179bef4a8d487fc2d70ca7fa699e18dd212b0ce4c4674dd8249d3d9ef6df3"
     },
     {
+      "path": "scripts/graphify-impact.cjs",
+      "bytes": 4579,
+      "sha256": "7f8674a10d99eba837c361c048437169876df6c816dd5aeaaacb0936690dda7d"
+    },
+    {
       "path": "scripts/graphify-local.cjs",
       "bytes": 3994,
       "sha256": "0b9dd4b011c1c8abf016a9f52daa6c6b377a5906a062c6fc2bb4a84e4c1db58d"
+    },
+    {
+      "path": "scripts/graphify-questions.cjs",
+      "bytes": 1542,
+      "sha256": "f2554cb13e4c4dd804d6bd7454fdae72f31d1e6f98f8577507c79a87676a45fb"
+    },
+    {
+      "path": "scripts/graphify-questions.json",
+      "bytes": 570,
+      "sha256": "0819449c995f48907df6c3c5fc72d424e2f92f945cf5dd0f3d9907db804c9430"
     },
     {
       "path": "scripts/measure-beta82-social-recommend.cjs",
@@ -4096,6 +4111,11 @@
       "sha256": "5624c47de9fc925cd09fdac1b7f8de57a2c414f62ba126a0f1dff065709bf12b"
     },
     {
+      "path": "scripts/test-graphify-impact.cjs",
+      "bytes": 2883,
+      "sha256": "bda8c85a9a21f8be7957bfd9e850ae13171681eda97d6248f6fe5f38de4ac92e"
+    },
+    {
       "path": "scripts/test-karaoke-timeline.js",
       "bytes": 2446,
       "sha256": "eab03af24a1da8c8138df6d6fac52dbdf6820cd2767c9223ebd57a93d82a2581"
@@ -4397,8 +4417,8 @@
     },
     {
       "path": "scripts/test-v221-season-cooldown.cjs",
-      "bytes": 13231,
-      "sha256": "75bfbe6d9f84f1cdc91c249a7433c7f47b6e5e6ebcb34f076c95333631cdac63"
+      "bytes": 15549,
+      "sha256": "17ec6ad1f488f9d783720212214a51b0deb4c032f7734f3a1e435d45bc3679d3"
     },
     {
       "path": "scripts/test-windows-update-handoff.cjs",
