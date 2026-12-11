@@ -18,9 +18,6 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-24.04]
     timeout-minutes: 90
-    env:
-      ELECTRON_CACHE: ${{ runner.temp }}/alm-electron
-      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-builder
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -30,6 +27,11 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Initialize isolated build caches
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_CACHE=$env:RUNNER_TEMP/alm-electron" -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "ELECTRON_BUILDER_CACHE=$env:RUNNER_TEMP/alm-builder" -Encoding utf8
       - name: Confirm exact registry integrity for patched packages
         shell: pwsh
         run: |

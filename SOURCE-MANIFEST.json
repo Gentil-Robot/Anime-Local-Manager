@@ -17,8 +17,8 @@
     },
     {
       "path": ".github/workflows/npm-security-candidate.yml",
-      "bytes": 3478,
-      "sha256": "c10151770f4af6da2346b26c90320c0d96bd0cd3fc47f461aa259e68869fe62d"
+      "bytes": 3669,
+      "sha256": "a1cee267f85a1c421a32091b87ca9169af3651e918bc4f817822075745881cb2"
     },
     {
       "path": ".github/workflows/source-review.yml",
@@ -712,8 +712,8 @@
     },
     {
       "path": "docs/SECURITY-NPM-2026-12-11.md",
-      "bytes": 2279,
-      "sha256": "bdcfd8a42c0704377c20d6927c9fdd25336db5c1e6be15a9df8573782c9d2e1e"
+      "bytes": 2967,
+      "sha256": "c78a7c04c4d88cbc5780fb48db9004c82f497f971e9bf70488b23e8e0643cf66"
     },
     {
       "path": "docs/SIGNPATH-OPEN-SOURCE.md",
