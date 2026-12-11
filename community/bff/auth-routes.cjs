@@ -2,8 +2,9 @@
 // Offline router, deliberately not mounted in Vercel. Only exact auth
 // operations are accepted. No caller-supplied URLs, RPC names, or tokens.
 const B=require('./session-security.cjs');
+const S=require('../../public/community-security');
 const MAX_BODY=16*1024;
-const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa'});
+const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery'});
 const reject=(status,code)=>({status,headers:B.noStoreHeaders(),body:{ok:false,code}});
 function parseBody(req,keys){
  if(!Buffer.isBuffer(req.rawBody)||req.rawBody.length<2||req.rawBody.length>MAX_BODY)throw Error('ALM_BFF_BODY');
@@ -15,7 +16,7 @@ function parseBody(req,keys){
  return value;
 }
 function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
- if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
+ if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  function ok(response){return {status:200,...response};}
  async function handle(req,context){
@@ -25,7 +26,11 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
   try{B.assertSameOriginJson(req,origin);}catch{return reject(403,'ALM_BFF_REQUEST');}
   let body,id,nonce;
   try{
-   body=parseBody(req,action==='login'?['email','password','captchaToken']:action==='verifyMfa'?['factorId','code']:[]);
+   const fields={login:['email','password','captchaToken'],verifyMfa:['factorId','code'],requestRecovery:['email','captchaToken'],verifyRecovery:['tokenHash'],finishRecovery:['password']};
+   body=parseBody(req,fields[action]||[]);
+   if(action==='requestRecovery'&&(!S.email(body.email)||typeof body.captchaToken!=='string'||!body.captchaToken||body.captchaToken.length>2048))return reject(400,'ALM_BFF_REQUEST');
+   if(action==='verifyRecovery'&&(typeof body.tokenHash!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(body.tokenHash)))return reject(400,'ALM_BFF_REQUEST');
+   if(action==='finishRecovery'&&(typeof body.password!=='string'||!S.password(body.password)))return reject(400,'ALM_BFF_REQUEST');
    if(action==='verifyMfa'&&(typeof body.factorId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.factorId)||typeof body.code!=='string'||!/^\d{6}$/.test(body.code)))return reject(400,'ALM_BFF_REQUEST');
    id=B.readSessionCookie(req.headers.cookie);
    nonce=B.readPreauthCookie(req.headers.cookie);
@@ -41,16 +46,23 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
     if(!await preauth.issue(fresh))return reject(503,'ALM_BFF_UNAVAILABLE');
     return ok({headers:{...B.noStoreHeaders(),'Set-Cookie':B.preauthCookie(fresh)},body:{ok:true,hasSession:false,csrfToken:B.preauthCsrf(fresh,csrfSecret)}});
    }
-   if(action==='login'){
+   if(['login','requestRecovery','verifyRecovery'].includes(action)){
     // Explicit logout before another login. A lost/replaced cookie needs a
     // reviewed recovery protocol before deployment, not a blind clear-cookie.
     if(id)return reject(409,'ALM_BFF_SESSION_PRESENT');
     if(!nonce||!B.validCsrf(nonce,req.headers['x-alm-csrf'],csrfSecret,true))return reject(403,'ALM_BFF_CSRF');
     if(!await preauth.consume(nonce))return reject(403,'ALM_BFF_CSRF');
+    if(action==='requestRecovery'){
+     // Uniform accepted response, not an assertion that an account exists
+     // or that delivery succeeded. The real provider applies captcha and
+     // its own email throttles; never leak account-specific errors.
+     try{await provider.requestRecovery(body,{signal:AbortSignal.timeout(10000)});}catch{}
+     return ok({headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearPreauthCookie()},body:{ok:true,accepted:true}});
+    }
     let credentials;
-    try{credentials=await provider.login(body,{signal:AbortSignal.timeout(10000)});}catch{return reject(401,'ALM_BFF_AUTH_FAILED');}
+    try{credentials=await provider[action](body,{signal:AbortSignal.timeout(10000)});}catch{return reject(401,'ALM_BFF_AUTH_FAILED');}
     try{
-     const response=await lifecycle.establish(credentials);
+     const response=await lifecycle.establish(credentials,{purpose:action==='verifyRecovery'?'recovery':'normal'});
      return ok({...response,headers:{...response.headers,'Set-Cookie':[response.headers['Set-Cookie'],B.clearPreauthCookie()]}});
     }catch{
      try{await provider.revoke(credentials,{signal:AbortSignal.timeout(5000)});}catch{}
@@ -59,7 +71,7 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
    }
    if(!id)return reject(401,'ALM_BFF_LOGIN_REQUIRED');
    try{B.assertMutation(req,{origin,id,csrfKey:csrfSecret});}catch{return reject(403,'ALM_BFF_CSRF');}
-   try{return ok(action==='verifyMfa'?await lifecycle.verifyMfa(id,body):await lifecycle[action](id));}catch{return reject(409,'ALM_BFF_SESSION_UNAVAILABLE');}
+   try{return ok(action==='verifyMfa'?await lifecycle.verifyMfa(id,body):action==='finishRecovery'?await lifecycle.finishRecovery(id,body.password):await lifecycle[action](id));}catch{return reject(409,'ALM_BFF_SESSION_UNAVAILABLE');}
   }catch{return reject(503,'ALM_BFF_UNAVAILABLE');}
  }
  return Object.freeze({handle});

@@ -2,13 +2,18 @@
 // Server-only adapter for the pinned SDK. No browser storage, user-supplied
 // endpoints, service-role key, global Auth client or arbitrary RPC proxy.
 const {createClient}=require('@supabase/supabase-js');
+const S=require('../../public/community-security');
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
+const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/auth/v1/recover','/auth/v1/verify','/auth/v1/logout','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
 const fail=code=>{throw Error(code);};
 function token(value){if(typeof value!=='string'||!value||Buffer.byteLength(value)>16384||/[\x00-\x20\x7f]/.test(value))fail('ALM_BFF_AUTH_INPUT');return value;}
-function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,now=Date.now}={}){
+function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalThis.fetch,now=Date.now}={}){
  if(typeof url!=='string'||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||typeof publishableKey!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)||typeof fetchImpl!=='function'||typeof now!=='function')fail('ALM_BFF_AUTH_CONFIG');
- function client(signal,accessToken,mfaFactor=null){
+ if(webOrigin!==undefined){
+  let origin;try{origin=new URL(webOrigin);}catch{fail('ALM_BFF_AUTH_CONFIG');}
+  if(origin.protocol!=='https:'||origin.origin!==webOrigin||origin.port||origin.username||origin.password)fail('ALM_BFF_AUTH_CONFIG');
+ }
+ function client(signal,accessToken,mfaFactor=null,noRefresh=false){
   if(!signal||signal.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
   const headers=accessToken?{Authorization:'Bearer '+token(accessToken)}:{};
   return createClient(url,publishableKey,{
@@ -18,7 +23,7 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
     const factorPath=mfaFactor&&['challenge','verify'].some(action=>target.pathname==='/auth/v1/factors/'+mfaFactor+'/'+action);
     // A seeded MFA client may never implicitly refresh outside the fenced
     // lifecycle. Its allowed factor endpoints are bound to one trusted ID.
-    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath)||(mfaFactor&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
+    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath)||((mfaFactor||noRefresh)&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
     const combined=init.signal?AbortSignal.any([signal,init.signal]):signal;
     if(combined.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
     return fetchImpl(input,{...init,signal:combined,redirect:'error',cache:'no-store'});
@@ -48,6 +53,22 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
   try{
    const sdk=client(signal);
    return await fromAuth(sdk,result(await sdk.auth.signInWithPassword({email:input.email,password:input.password,options:{captchaToken:input.captchaToken}})));
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function requestRecovery(input,{signal}={}){
+  if(!webOrigin||!S.email(input?.email)||typeof input.captchaToken!=='string'||!input.captchaToken||input.captchaToken.length>2048)fail('ALM_BFF_AUTH_INPUT');
+  try{
+   const sdk=client(signal);
+   const answer=await sdk.auth.resetPasswordForEmail(input.email,{redirectTo:webOrigin+'/compte.html',captchaToken:input.captchaToken});
+   if(answer?.error)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   return true;
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function verifyRecovery(input,{signal}={}){
+  if(typeof input?.tokenHash!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(input.tokenHash))fail('ALM_BFF_AUTH_INPUT');
+  try{
+   const sdk=client(signal);
+   return await fromAuth(sdk,result(await sdk.auth.verifyOtp({token_hash:input.tokenHash,type:'recovery'})));
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
  async function validate(record,{signal}={}){
@@ -94,6 +115,23 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
    return {userId:c.sub,providerSessionId:c.session_id,accessToken,refreshToken,accessExpiresAt:c.exp*1000};
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
+ async function changeRecoveredPassword(record,password,{signal}={}){
+  if(record.purpose!=='recovery'||typeof password!=='string'||!S.password(password))fail('ALM_BFF_AUTH_INPUT');
+  try{
+   const proof=await validate(record,{signal});
+   if(proof.mfaRequired||proof.locked||record.accessExpiresAt<=now()+30000)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   const sdk=client(signal,undefined,null,true);
+   const seeded=result(await sdk.auth.setSession({access_token:token(record.accessToken),refresh_token:token(record.refreshToken)}));
+   if(seeded.session?.access_token!==record.accessToken||seeded.session?.refresh_token!==record.refreshToken)fail('ALM_BFF_PROVIDER_IDENTITY');
+   const user=result(await sdk.auth.updateUser({password})).user;
+   if(user?.id!==record.userId)fail('ALM_BFF_PROVIDER_IDENTITY');
+   // Explicit global revocation for password recovery only, using the
+   // recovering user's JWT. Do not mask an unconfirmed provider result.
+   let providerRevoked=false;
+   try{const signedOut=await sdk.auth.admin.signOut(record.accessToken,'global');providerRevoked=signedOut?.error===null;}catch{}
+   return {passwordChanged:true,providerRevoked};
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
  async function revoke(record,{signal}={}){
   // Existing ALM RPC deletes only the authenticated provider session; no
   // global signOut or admin API. Report confirmation only on explicit success.
@@ -103,6 +141,6 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
    return result(await sdk.rpc('alm_logout_session',{})).ok===true;
   }catch{return false;}
  }
- return Object.freeze({login,validate,refresh,verifyMfa,revoke});
+ return Object.freeze({login,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,revoke});
 }
 module.exports={createSupabaseProvider};

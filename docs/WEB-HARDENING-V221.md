@@ -256,3 +256,37 @@ The first MFA SDK fixture omitted the Auth response API-version header.
 The SDK's modern structured `code` parsing depends on that header (legacy
 responses use `error_code`). The fixture now models the actual versioned
 response. Runtime error handling remains fail closed and unchanged.
+
+
+## Password recovery candidate
+
+The existing password policy is reused from public/community-security.js.
+The server-only provider has explicit resetPasswordForEmail and verifyOtp
+(type fixed to recovery) calls. Redirect is fixed to the configured HTTPS
+origin's compte.html, never a request-supplied URL. The POST-only recovery
+request consumes a preauth nonce and has captcha, shared ingress limits
+and a uniform accepted response (not proof of account existence or mail
+delivery). The separate verified-token route accepts only a bounded
+one-time token hash and creates a ten-minute recovery-purpose session.
+An existing normal session cannot be converted into a recovery session.
+MFA still uses only trusted factors; verifying it rotates the cookie but
+never changes the recovery purpose or permits normal community access.
+The password endpoint verifies the live policy and consumes the fenced
+local record before calling updateUser, preventing replay after an
+ambiguous result. Confirmed password change and global provider revocation
+are separate response fields. Global sign-out is restricted to this
+password-recovery flow and uses only the recovering user's JWT. All
+transport and database fixtures are fictional.
+
+The live email templates still use ConfirmationURL; they are shared with
+existing desktop/web flows and have NOT been changed. Before activating
+the candidate, coordinate a backward-compatible email transition on an
+isolated Auth environment: an explicit user-confirmed POST from the
+recovery page using TokenHash (not a bearer JWT in the URL); no automatic
+GET consumption, no token logging, no email tracking, fixed redirect
+allowlist, strip the fragment before other requests, retain desktop and
+old-link compatibility. Never activate a new template against the
+unchanged production browser. Verify real recovery/MFA/global revocation
+with isolated accounts and test invalid/expired/replayed links. Sources:
+Supabase resetPasswordForEmail, verifyOtp, admin.signOut and email template
+guides, reviewed on 11 December 2026.

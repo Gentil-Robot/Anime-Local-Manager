@@ -5,7 +5,7 @@ const {createHmac}=require('node:crypto');
 const {sessionKey,PREAUTH_AGE}=require('./session-security.cjs');
 const NONCES='alm_bff_private.preauth_nonces',RATE='alm_bff_private.auth_rate_windows';
 const CLOCK='floor(extract(epoch from clock_timestamp())*1000)::bigint';
-const WINDOW=5*60000,LIMITS=Object.freeze({bootstrap:30,login:10,status:120,logout:30,verifyMfa:10});
+const WINDOW=5*60000,LIMITS=Object.freeze({bootstrap:30,login:10,status:120,logout:30,verifyMfa:10,requestRecovery:5,verifyRecovery:10,finishRecovery:5});
 function createPreauthStore(executor,rateKey){
  if(!executor||typeof executor.query!=='function'||!Buffer.isBuffer(rateKey)||rateKey.length!==32)throw Error('ALM_BFF_PREAUTH_CONFIG');
  const key=Buffer.from(rateKey);

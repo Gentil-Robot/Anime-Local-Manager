@@ -20,6 +20,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {
    async validate(record,{signal}){assert(!signal.aborted);if(validateGate){validateGate.entered.resolve();await validateGate.release.promise;}return {active:true,userId:wrong?other:record.userId,providerSessionId:record.providerSessionId,assurance,mfaRequired:required,locked:false,factors};},
    async refresh(record,{signal}){refreshes++;assert(!signal.aborted);if(refreshGate){refreshGate.entered.resolve();await refreshGate.release.promise;}return {...record,accessToken:'fixture-renewed-access',refreshToken:'fixture-renewed-refresh',accessExpiresAt:Date.now()+600000};},
    async verifyMfa(record,input){assert.equal(input.factorId,factorId);if(input.code!=='123456')return null;assurance='aal2';required=false;return {...record,accessToken:'fixture-mfa-access',refreshToken:'fixture-mfa-refresh'};},
+   async changeRecoveredPassword(record,password){assert.equal(record.purpose,'recovery');assert.equal(password,'Fictional-verified-987!');return {passwordChanged:true,providerRevoked:true};},
    async revoke(){revocations++;return true;}
   };
   const make=()=>createSessionLifecycle({store,vault,provider,csrfKey,timeoutMs:10000});
@@ -60,6 +61,21 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {
   await assert.rejects(make().logout(next),/ALM_BFF_SESSION_UNAVAILABLE/);
   const logout=await make().logout(replacement);assert(logout.body.localRevoked);assert(logout.body.providerRevoked);
   assert.equal(await store.acquire(next),null);assert.equal(await store.acquire(replacement),null);
+  // A normal session cannot turn into a recovery session by posting a
+  // password. A provider-verified recovery record may complete only once.
+  const resetPassword='Fictional-verified-987!';
+  const ordinary=await service.establish({...tokens,accessExpiresAt:Date.now()+600000}),ordinaryId=idFrom(ordinary);
+  assert.equal((await service.finishRecovery(ordinaryId,resetPassword)).body.code,'ALM_BFF_RECOVERY_REQUIRED');
+  await service.logout(ordinaryId);
+  assurance='aal1';required=true;
+  const recoveryPending=await service.establish({...tokens,accessExpiresAt:Date.now()+600000},{purpose:'recovery'}),pendingId=idFrom(recoveryPending);
+  assert(recoveryPending.body.recovery);assert(!recoveryPending.body.connected);assert.deepEqual(recoveryPending.body.factors,factors);
+  assert.equal((await service.finishRecovery(pendingId,resetPassword)).body.code,'ALM_BFF_MFA_REQUIRED');
+  const recoveredMfa=await service.verifyMfa(pendingId,{factorId,code:'123456'}),recoveredId=idFrom(recoveredMfa);
+  assert(recoveredMfa.body.mfaAccepted);assert(recoveredMfa.body.recovery);assert(!recoveredMfa.body.connected);
+  const completed=await service.finishRecovery(recoveredId,resetPassword);
+  assert.deepEqual(completed.body,{ok:true,connected:false,passwordChanged:true,providerRevoked:true});assert.equal(completed.headers['Set-Cookie'],B.clearCookie());
+  await assert.rejects(service.finishRecovery(recoveredId,resetPassword),/UNAVAILABLE/);
   const timed=await service.establish({...tokens,accessExpiresAt:Date.now()+600000}),timedId=idFrom(timed);
   const slow={...provider,validate:async()=>new Promise(()=>{})};
   const timeout=createSessionLifecycle({store,vault,provider:slow,csrfKey,timeoutMs:20});

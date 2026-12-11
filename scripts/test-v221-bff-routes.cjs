@@ -24,8 +24,8 @@ const cookiePart=value=>value.split(';')[0];
   const uid='00000000-0000-4000-8000-000000000001',sid='00000000-0000-4000-8000-000000000002';
   const creds={userId:uid,providerSessionId:sid,accessToken:'fixture-private-access',refreshToken:'fixture-private-refresh',accessExpiresAt:Date.now()+600000};
   const factorId='00000000-0000-4000-8000-000000000004',factors=[{id:factorId,name:'Fixture',type:'totp'}];
-  let logins=0,revocations=0,verifiedMfa=0,required=true;
-  const provider={async login(input){logins++;assert.equal(input.captchaToken,'fixture-captcha');return creds;},async validate(){return {active:true,userId:uid,providerSessionId:sid,assurance:required?'aal1':'aal2',mfaRequired:required,locked:false,factors};},async verifyMfa(record,input){verifiedMfa++;assert.equal(input.factorId,factorId);if(input.code!=='123456')return null;required=false;return {...record,accessToken:'fixture-private-upgraded',refreshToken:'fixture-private-upgraded-refresh'};},async refresh(){throw Error('Unexpected refresh');},async revoke(){revocations++;return true;}};
+  let logins=0,revocations=0,verifiedMfa=0,required=true,recoveryRequests=0,recoveryUsed=false,passwordChanges=0;
+  const provider={async login(input){logins++;assert.equal(input.captchaToken,'fixture-captcha');return creds;},async validate(){return {active:true,userId:uid,providerSessionId:sid,assurance:required?'aal1':'aal2',mfaRequired:required,locked:false,factors};},async verifyMfa(record,input){verifiedMfa++;assert.equal(input.factorId,factorId);if(input.code!=='123456')return null;required=false;return {...record,accessToken:'fixture-private-upgraded',refreshToken:'fixture-private-upgraded-refresh'};},async refresh(){throw Error('Unexpected refresh');},async requestRecovery(){recoveryRequests++;return true;},async verifyRecovery(input){if(recoveryUsed||input.tokenHash!=='fixture-recovery-token-hash-0123456789')throw Error('Expired');recoveryUsed=true;required=true;return creds;},async changeRecoveredPassword(record,password){assert.equal(record.purpose,'recovery');assert(!required);assert.equal(password,'Fictional-verified-987!');passwordChanges++;return {passwordChanged:true,providerRevoked:true};},async revoke(){revocations++;return true;}};
   const lifecycle=createSessionLifecycle({store,vault,provider,csrfKey});
   const api=createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle});
   const call=req=>api.handle(req,{clientIdentity});
@@ -61,6 +61,23 @@ const cookiePart=value=>value.split(';')[0];
   assert(!JSON.stringify(mfa.body).includes('fixture-private'));
   const out=await call(request('/logout',{}, {cookie:upgradedCookie,'x-alm-csrf':mfa.body.csrfToken}));assert.equal(out.status,200);assert(out.body.providerRevoked);assert.equal(out.headers['Set-Cookie'],B.clearCookie());assert.equal(revocations,1);
   const stale=await call(request('/status',{}, {cookie:sessionCookie,'x-alm-csrf':boot.body.csrfToken}));assert.equal(stale.status,409);assert(!stale.headers['Set-Cookie']);
+  // Recovery uses a new preauth nonce for each action. A verified link
+  // is never a normal session, even after completing its required MFA.
+  const pre1=await call(request('/bootstrap')),pre1Headers={cookie:cookiePart(pre1.headers['Set-Cookie']),'x-alm-csrf':pre1.body.csrfToken};
+  const requested=await call(request('/recovery/request',{email:'fixture@example.invalid',captchaToken:'fixture-captcha'},pre1Headers));
+  assert.deepEqual(requested.body,{ok:true,accepted:true});assert.equal(recoveryRequests,1);
+  const pre2=await call(request('/bootstrap')),pre2Headers={cookie:cookiePart(pre2.headers['Set-Cookie']),'x-alm-csrf':pre2.body.csrfToken};
+  assert.equal((await call(request('/recovery/verify',{tokenHash:'fixture-recovery-token-hash-0123456789',purpose:'normal'},pre2Headers))).status,400);
+  const rec=await call(request('/recovery/verify',{tokenHash:'fixture-recovery-token-hash-0123456789'},pre2Headers));
+  assert.equal(rec.status,200);assert(rec.body.recovery);assert(!rec.body.connected);assert(rec.headers['Set-Cookie'][0].includes('Max-Age=600'));
+  const recHeaders={cookie:cookiePart(rec.headers['Set-Cookie'][0]),'x-alm-csrf':rec.body.csrfToken},pw={password:'Fictional-verified-987!'};
+  assert.equal((await call(request('/recovery/password',pw,recHeaders))).body.code,'ALM_BFF_MFA_REQUIRED');assert.equal(passwordChanges,0);
+  const recMfa=await call(request('/mfa/verify',{factorId,code:'123456'},recHeaders));assert(recMfa.body.mfaAccepted);assert(recMfa.body.recovery);assert(!recMfa.body.connected);
+  const finalHeaders={cookie:cookiePart(recMfa.headers['Set-Cookie']),'x-alm-csrf':recMfa.body.csrfToken};
+  const reset=await call(request('/recovery/password',pw,finalHeaders));assert(reset.body.passwordChanged);assert(reset.body.providerRevoked);assert.equal(passwordChanges,1);
+  assert.equal((await call(request('/recovery/password',pw,finalHeaders))).status,409);assert.equal(passwordChanges,1);
+  const pre3=await call(request('/bootstrap')),pre3Headers={cookie:cookiePart(pre3.headers['Set-Cookie']),'x-alm-csrf':pre3.body.csrfToken};
+  assert.equal((await call(request('/recovery/verify',{tokenHash:'fixture-recovery-token-hash-0123456789'},pre3Headers))).status,401);
   // Shared rate window permits only 10 login attempts per ingress identity.
   const allowed=await Promise.all(Array.from({length:15},()=>preauth.allow('login','fixture-parallel-rate')));
   assert.equal(allowed.filter(Boolean).length,10);assert(await preauth.allow('login','fixture-different-client'));

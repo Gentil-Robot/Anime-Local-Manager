@@ -3,6 +3,7 @@
 // Supabase Auth identity and enforce ALM's existing session/MFA RPC policy.
 // This module is not a request router and accepts no untrusted provider object.
 const B=require('./session-security.cjs');
+const S=require('../../public/community-security');
 const RECOVERY_MS=10*60000,REFRESH_MARGIN_MS=60000;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const fail=code=>{throw Error(code);};
@@ -24,10 +25,10 @@ function verified(value,record){
 }
 function deadline(record){return Math.min(record.absoluteExpiresAt,record.lastSeenAt+B.IDLE_MS);}
 function body(record,proof){
- return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'?proof.factors:[]};
+ return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'||proof.mfaRequired?proof.factors:[]};
 }
 function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeoutMs=10000}){
- if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
+ if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','changeRecoveredPassword','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  async function bounded(action){
   const controller=new AbortController();let timer;
@@ -52,7 +53,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(!await store.insert(id,vault.seal(id,record),record.absoluteExpiresAt,deadline(record)))fail('ALM_BFF_SESSION_UNAVAILABLE');
   return response(id,record,proof,true);
  }
- async function runSession(id,mfaInput=null){
+ async function runSession(id,mfaInput=null,recoveryPassword=null){
   const lease=await store.acquire(id);
   // Missing, busy and old rotated IDs all fail without clearing a possibly
   // newer browser cookie. The HTTP adapter must handle retry/login safely.
@@ -60,7 +61,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   try{
    const opened=vault.open(id,lease.sealed),original=opened.record;
    if(original.absoluteExpiresAt!==lease.absoluteUntil||deadline(original)!==lease.idleUntil)fail('ALM_BFF_RECORD');
-   let record={...original},mfaAccepted=false;
+   let record={...original},mfaAccepted=false,recoveryResult=null,recoveryDenied=null;
    const proof=await bounded(async signal=>{
     if(record.accessExpiresAt<=now()+REFRESH_MARGIN_MS){
      const updated=credentials(await provider.refresh(record,{signal}));
@@ -68,7 +69,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
      record={...record,...updated};
     }
     let result=verified(await provider.validate(record,{signal}),record);
-    if(mfaInput&&record.purpose==='normal'&&result.mfaRequired&&!result.locked&&result.factors.some(f=>f.id===mfaInput.factorId)){
+    if(mfaInput&&result.mfaRequired&&!result.locked&&result.factors.some(f=>f.id===mfaInput.factorId)){
      const changed=await provider.verifyMfa(record,mfaInput,{signal});
      if(changed!==null){
       const updated=credentials(changed);
@@ -80,8 +81,21 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
      }
     }
     if(signal.aborted||record.accessExpiresAt<=now())fail('ALM_BFF_PROVIDER_TIMEOUT');
+    if(recoveryPassword!==null){
+     if(record.purpose!=='recovery')recoveryDenied='ALM_BFF_RECOVERY_REQUIRED';
+     else if(result.mfaRequired||result.locked)recoveryDenied='ALM_BFF_MFA_REQUIRED';
+     else{
+      // Consume the fenced recovery record before the external mutation.
+      // An ambiguous provider result must never allow a password-reset replay.
+      if(!await store.abandon(id,lease)||signal.aborted)fail('ALM_BFF_SESSION_UNAVAILABLE');
+      const changed=await provider.changeRecoveredPassword(record,recoveryPassword,{signal});
+      if(changed?.passwordChanged!==true||typeof changed.providerRevoked!=='boolean')fail('ALM_BFF_PROVIDER_IDENTITY');
+      recoveryResult={passwordChanged:true,providerRevoked:changed.providerRevoked};
+     }
+    }
     return result;
    });
+   if(recoveryResult)return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,connected:false,...recoveryResult}};
    record.lastSeenAt=now();record.assurance=proof.assurance;
    const rotate=mfaAccepted||original.assurance!==record.assurance,nextId=rotate?B.newSessionId():id;
    const encrypted=vault.seal(nextId,record),idle=deadline(record);
@@ -89,6 +103,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
    if(!saved)fail('ALM_BFF_SESSION_UNAVAILABLE');
    const reply=response(nextId,record,proof,rotate);
    if(mfaInput)reply.body.mfaAccepted=mfaAccepted;
+   if(recoveryDenied)Object.assign(reply.body,{ok:false,code:recoveryDenied});
    return reply;
   }catch{
    // A timed-out/ambiguous refresh must not be retried from an old token.
@@ -101,6 +116,10 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
  async function verifyMfa(id,input){
   if(!input||typeof input.factorId!=='string'||!UUID.test(input.factorId)||typeof input.code!=='string'||!/^\d{6}$/.test(input.code))fail('ALM_BFF_LIFECYCLE_INPUT');
   return runSession(id,{factorId:input.factorId,code:input.code});
+ }
+ async function finishRecovery(id,password){
+  if(typeof password!=='string'||!S.password(password))fail('ALM_BFF_LIFECYCLE_INPUT');
+  return runSession(id,null,password);
  }
  async function logout(id){
   // Route caller must check exact Origin and session-bound CSRF first.
@@ -117,6 +136,6 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};
  }
- return Object.freeze({establish,status,verifyMfa,logout});
+ return Object.freeze({establish,status,verifyMfa,finishRecovery,logout});
 }
 module.exports={createSessionLifecycle};
