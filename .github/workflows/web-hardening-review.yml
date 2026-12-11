@@ -1,0 +1,40 @@
+name: ALM - Web hardening review
+on:
+  pull_request:
+    branches: ['feature/v2.2.1-integration']
+    paths:
+      - 'community/**'
+      - 'scripts/*web*'
+      - '.github/workflows/web-hardening-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: node scripts/test-v221-web-hardening.cjs
+      - run: npm ci --ignore-scripts
+      - run: npm run build:community
+      - run: node --check community/site/web-client.js
+      - run: node scripts/test-v221-web-hardening.cjs
+      - run: node scripts/test-v210-password-recovery.cjs
+      - run: node scripts/test-v200-auth-security.cjs
+      - run: node scripts/test-beta78-community.cjs
+      - name: Prepare offline deployment candidate (no upload)
+        run: node scripts/prepare-web-deploy.cjs
+      - name: Rebuilt public bundle for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ALM-web-hardening-rebuilt
+          path: community/site/web-client.js
+          if-no-files-found: error
+          retention-days: 7

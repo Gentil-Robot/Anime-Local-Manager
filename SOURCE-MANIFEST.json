@@ -21,6 +21,11 @@
       "sha256": "0ad5c164cbaa9c2510dedf4b5b55eb7ea43aefdcbf8884247cacd861a5b7898c"
     },
     {
+      "path": ".github/workflows/web-hardening-review.yml",
+      "bytes": 1419,
+      "sha256": "25298d144c1e7f862f02e25ccfb380690c3f5eb8697bb2749e6550cb76c583ea"
+    },
+    {
       "path": ".github/workflows/windows-installer.yml",
       "bytes": 5638,
       "sha256": "10af0f7e5296c8e54a3dfbb8e3ec8a46ce846dd3195b9c78a530b7364a44f3d2"
@@ -129,6 +134,11 @@
       "path": "community/qr-entry.js",
       "bytes": 66,
       "sha256": "aaffbafe188b29bc107626c9e8e453582f680a999137c9d4002df2b56c144342"
+    },
+    {
+      "path": "community/site/.vercelignore",
+      "bytes": 334,
+      "sha256": "64df8a1d9d48a5575f2d8626c896343b28378d72f3c6aa4668c13c58d0cbd3e2"
     },
     {
       "path": "community/site/assets/anime-local-manager-logo.png",
@@ -332,8 +342,8 @@
     },
     {
       "path": "community/site/release-manifest.json",
-      "bytes": 8356,
-      "sha256": "d89905b7211d01a5fc9e60a08bc0eca1481a8aa101514bc2d190988895068db3"
+      "bytes": 8503,
+      "sha256": "74804134ece14fddd84e811384f081d485c42cf5a93f962634a427cdb389dfbe"
     },
     {
       "path": "community/site/release-version.js",
@@ -382,8 +392,8 @@
     },
     {
       "path": "community/site/vercel.json",
-      "bytes": 1121,
-      "sha256": "4558ebe1f59c0004af4767717a2598841512aa1898f5c1466ba7ecb8c5229d2f"
+      "bytes": 2424,
+      "sha256": "6a9d5b9ba771cb1dc0f2de5578ade035c9accb6e6b4aacd1eb30b42d58996929"
     },
     {
       "path": "community/site/watch-status.js",
@@ -392,8 +402,8 @@
     },
     {
       "path": "community/site/web-client.js",
-      "bytes": 248489,
-      "sha256": "ec3843e93018b125231152477000db1d07ba1afaaf1111d34a26c97fd96457ed"
+      "bytes": 250104,
+      "sha256": "aba9b49327f5f916808d498de3b12fd65c4cf232a3a69e281fbbbf2b6f7b67b7"
     },
     {
       "path": "community/support-diagnostics.js",
@@ -402,8 +412,8 @@
     },
     {
       "path": "community/web-client.js",
-      "bytes": 17239,
-      "sha256": "0d70fc9f8591ec2ebbc9118747731a5d39c872597c44d77684c20bde5d5b2064"
+      "bytes": 18848,
+      "sha256": "1ca5eed0f318d3f5032f3a624e9c8d64f4a987a70e84d370f54886a03d3d2a5d"
     },
     {
       "path": "community-config.json",
@@ -1244,6 +1254,11 @@
       "path": "docs/verification-v210-20261113/npm-audit-production.json",
       "bytes": 365,
       "sha256": "eb015a02dc638ca493f815dcf4b336d579c74a7fde4d8e76478dee8517904b87"
+    },
+    {
+      "path": "docs/WEB-HARDENING-V221.md",
+      "bytes": 4660,
+      "sha256": "4e2fb512daa9b801c9a107683d645d95921445e5ccb9e325de2d4611f23468d7"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -2846,6 +2861,11 @@
       "sha256": "0a3cebf42b40b7a4eacd264d01be62759ce2230162d97fe90f1c3409f929f4e9"
     },
     {
+      "path": "scripts/check-web-security.cjs",
+      "bytes": 3136,
+      "sha256": "9ad15bd366d2abf3565ccb5cdd7ad453ea682da5bab385e81cbfe18297a8058e"
+    },
+    {
       "path": "scripts/check-windows-artifacts.js",
       "bytes": 4861,
       "sha256": "1977dea29e1d61d47b27ace94910bc4a99d1f86f9d7c688de5144e822f82edfe"
@@ -3044,6 +3064,11 @@
       "path": "scripts/prepare-metadata-seed.js",
       "bytes": 7483,
       "sha256": "f3b253b5559b0e74d7476a4b9df228cc20d39c4497c9aa1f537bfc451ba63327"
+    },
+    {
+      "path": "scripts/prepare-web-deploy.cjs",
+      "bytes": 3457,
+      "sha256": "68a9b23388e73feaec54be37658d64fadd728772787f5d8f62b0b88bdf80bb7e"
     },
     {
       "path": "scripts/previous-release-upgrade.cjs",
@@ -4401,6 +4426,11 @@
       "sha256": "75bfbe6d9f84f1cdc91c249a7433c7f47b6e5e6ebcb34f076c95333631cdac63"
     },
     {
+      "path": "scripts/test-v221-web-hardening.cjs",
+      "bytes": 5778,
+      "sha256": "90d5b64882c056efaf6df1ba0258dfaa27ec9fb56df7dae881586ae52c3b362f"
+    },
+    {
       "path": "scripts/test-windows-update-handoff.cjs",
       "bytes": 3978,
       "sha256": "314d77243926b25b99bfed87c3f80440451c65d05402e6b4b8e4095081654543"
@@ -4417,8 +4447,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 7941,
-      "sha256": "99b66f6e986530a46468ac63bfc512ab5d1986bee5851a1ec365a80a0cd6bcd9"
+      "bytes": 7984,
+      "sha256": "13e356e9b7cc82fd2a70dabd4d7153ae57d76dd7f89e1ece01afaa307a14d105"
     },
     {
       "path": "scripts/verify-native.cjs",
