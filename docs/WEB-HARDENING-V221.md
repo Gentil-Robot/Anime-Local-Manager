@@ -119,3 +119,29 @@ Reference: https://supabase.com/docs/guides/auth/sessions and
 https://supabase.com/docs/guides/auth/server-side/advanced-guide
 (checked 11 December 2026; the markdown changelog endpoint was unavailable,
 breaking-change index and auth documentation reviewed instead).
+
+
+## Private PostgreSQL store review
+
+`community/bff/session-store.review.sql` is a review-only schema, NOT a
+Supabase migration. `community/bff/session-store.cjs` uses parameterized SQL
+through an injected server-only executor. The private schema grants no
+access to anon, authenticated or service_role; a dedicated NOLOGIN runtime
+role without RLS bypass can access only its encrypted session records.
+A real deployment would require a separately provisioned restricted login
+and connection, a reviewed migration, server-only environment variables,
+TLS, a bounded connection pool, and real ACL/advisor verification. No
+production database or deployment has been changed. PGlite 0.3.14 is already
+pinned as a dev dependency and is used for an offline SQL regression suite.
+
+The database clock enforces absolute/idle deadlines, and an exclusive
+30-second lease plus revision and random fencing ID protects changes.
+A refresh/MFA handler must finish provider calls comfortably inside that
+lease (including its timeout); it may not return authenticated success
+before committing its new encrypted record. Cookie rotation deletes the
+old row and inserts the new row in one atomic statement. Logout deletes
+the row; a late commit cannot reinsert it. Expired leases are not taken
+over: ambiguous provider refresh results require new authentication rather
+than risking refresh-token replay. Cleanup is bounded to 100 rows per call
+and must be scheduled on an approved server-side path. These SQL and
+cryptographic primitives are not yet connected to an HTTP auth handler.

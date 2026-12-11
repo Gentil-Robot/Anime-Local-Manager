@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 1474,
-      "sha256": "000e5070d095397bfcad3199d72b30b3911213a1ae3b66712920e85e8300655e"
+      "bytes": 1524,
+      "sha256": "916f1c7b4a15cab64a69f615a4dbc1fe5976e02f21d06eb7f7bdee672242444e"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -119,6 +119,16 @@
       "path": "community/bff/session-security.cjs",
       "bytes": 7500,
       "sha256": "c2bc8ca8f3861721e5ae22700c091056f9582423ce5d5f01dcd23f51bc7649ff"
+    },
+    {
+      "path": "community/bff/session-store.cjs",
+      "bytes": 5594,
+      "sha256": "9f5eca1573ed037d4e767799bcd76999e3e2891abe5b5c33a2844cc7e36a1fad"
+    },
+    {
+      "path": "community/bff/session-store.review.sql",
+      "bytes": 1852,
+      "sha256": "1fa093a4f33ec09bacaa8fe09fe8349f82f1fc1d00d0717d8bb6db0437d40d8b"
     },
     {
       "path": "community/content-entry.js",
@@ -1262,8 +1272,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 7550,
-      "sha256": "a020acaa913b778d01e2b9216a0a1f49bec492497915bc80cd27b2662eba9489"
+      "bytes": 9116,
+      "sha256": "8d20cdfad232446c660f52e798e1ced5128a4d838de32a7933aeee47e503b1d3"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4431,6 +4441,11 @@
       "sha256": "3df3b14828a2a64689ef8f27ddc71d12e84effc508cf9baf958c9822b5aa1d1b"
     },
     {
+      "path": "scripts/test-v221-bff-store.cjs",
+      "bytes": 5266,
+      "sha256": "a79b47d80234bf00329cd2e3aaf7217aa060c3fbcdf3793a07c94ef84461987e"
+    },
+    {
       "path": "scripts/test-v221-season-cooldown.cjs",
       "bytes": 13231,
       "sha256": "75bfbe6d9f84f1cdc91c249a7433c7f47b6e5e6ebcb34f076c95333631cdac63"
@@ -4457,8 +4472,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 8028,
-      "sha256": "acbd6d17f343ec2ee542c5a9eb8b00ff91ce394fbed9a07e443efd7fe5495b81"
+      "bytes": 8067,
+      "sha256": "c772a3093507557ca13296c71f46087630b65cd828b0678603be7bfcb806add8"
     },
     {
       "path": "scripts/verify-native.cjs",
