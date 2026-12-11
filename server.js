@@ -682,6 +682,15 @@ function writeSeasonScanState(state) {
   writeJsonAtomicSync(NEWS_SCAN_STATE_FILE, state && typeof state === "object" ? state : {});
 }
 
+// Persist cancellation even if preparation has not yet written a running state.
+function persistSeasonScanCancellation(job) {
+  const state = readSeasonScanState();
+  writeSeasonScanState({
+    ...state, schemaVersion: 1, jobId: job.jobId, status: "cancelled",
+    cancelled: true, attemptedAt: new Date().toISOString()
+  });
+}
+
 function seasonScanLibraryFingerprint(animes) {
   const stable = (Array.isArray(animes) ? animes : [])
     .filter(anime => anime?.title && ["Watching", "Completed", "On-Hold", "On Hold"].includes(String(anime.status || "")))
@@ -9657,6 +9666,23 @@ async function executeSeasonScan(job) {
     const animes = await readAnimesAsync();
     const previousScanState = readSeasonScanState();
 
+    // Cancellation may arrive while awaiting database readiness or the library.
+    // Do not overwrite that durable decision with a fresh running state.
+    if (job.cancelRequested || job.controller.signal.aborted) {
+      persistSeasonScanCancellation(job);
+      job.status = "cancelled";
+      job.phase = "cancelled";
+      job.news = readNewsResults();
+      job.found = job.news.length;
+      job.lastScanAt = String(previousScanState.completedAt || "");
+      job.current = "Analyse annulée ; les résultats précédents sont conservés";
+      job.updatedAt = Date.now();
+      syncLegacySeasonProgress(job);
+      return { ok: true, cached: false, cancelled: true, partial: true,
+        retryAt: job.retryAt, checked: 0, skipped: 0, done: 0,
+        count: job.news.length, news: job.news };
+    }
+
     if (!job.force && !job.cancelRequested) {
       const cached = readNewsResults();
       const cachedState = previousScanState;
@@ -10130,17 +10156,20 @@ app.post("/api/news/seasons/job/:jobId/cancel", (req, res) => {
   if (seasonScanTerminal(job.status)) {
     return res.json({ ok: true, status: job.status });
   }
+  if (_activeSeasonScanJobId !== job.jobId) return res.status(409).json({error:"Analyse inactive."});
   job.cancelRequested = true;
   job.controller.abort();
-  // Persist the user intent before returning. A restart during cancellation
-  // must never automatically restart the operation the user just stopped.
-  try {
-    const state = readSeasonScanState();
-    if (state.jobId === job.jobId && state.status === "running") writeSeasonScanState({...state,status:"cancelled",cancelled:true,attemptedAt:new Date().toISOString()});
-  } catch (error) { console.warn("[season-scan] Cancellation state unavailable:",error.code||"ALM_CANCEL_WRITE"); }
   job.status = "cancelling";
   job.current = "Annulation demandée : les requêtes en cours se terminent...";
   job.updatedAt = Date.now();
+  // Persist user intent before acknowledging cancellation, including during
+  // preparation (when the previous persisted state may belong to another job).
+  try {
+    persistSeasonScanCancellation(job);
+  } catch (error) {
+    console.warn("[season-scan] Cancellation state unavailable:",error.code||"ALM_CANCEL_WRITE");
+    return res.status(503).json({ok:false,error:"Annulation demandée, mais sauvegarde de l’état indisponible."});
+  }
   res.json({ ok: true, status: job.status });
 });
 

@@ -647,8 +647,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 16087,
-      "sha256": "44823ac3ddfb3a75928be60971c25f7cedb3ec1ea2bfb5aa95e51ab0321b21a2"
+      "bytes": 17301,
+      "sha256": "f92330fa66ffbc4c1ef787a97a33b92efed8d269913b62b8199ba1796fa68646"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -4397,8 +4397,8 @@
     },
     {
       "path": "scripts/test-v221-season-cooldown.cjs",
-      "bytes": 10976,
-      "sha256": "f013c5b195ffea2fbf04f027ffef9095f1cbe24031d69a96e0fe7954cfe61657"
+      "bytes": 13231,
+      "sha256": "75bfbe6d9f84f1cdc91c249a7433c7f47b6e5e6ebcb34f076c95333631cdac63"
     },
     {
       "path": "scripts/test-windows-update-handoff.cjs",
@@ -4437,8 +4437,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 633576,
-      "sha256": "c1bcc8287b985eeb7c807c05157cc3aa657a6a9ea15f4578ea5b33eed1fcc3c8"
+      "bytes": 634778,
+      "sha256": "cdcf202081a38ddfa390916c660e9e0da0aa155f0f7e2a7b333d2bea1e761cfe"
     },
     {
       "path": "start_mac_linux.sh",

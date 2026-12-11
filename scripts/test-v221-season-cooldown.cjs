@@ -56,6 +56,21 @@ const newJob=()=>({controller:new AbortController(),networkRequests:0,phase:'rel
  const ctx={_seasonScanJobId:'old',_seasonNewsData:[{malId:10}],seasonJobFetchV221:async url=>url.includes('/job/')?{status:404,ok:false}:url.endsWith('/seasons/job')?{status:503,ok:false}:{status:200,ok:true,body:{news:[{malId:10}],scanState:{status:'running'}}},document:{getElementById:()=>null},rememberSeasonScanMetaV2(){},updateSeasonProgress:j=>progress=j,renderSeasonNewsPage:()=>rendered=true};
  const poll=vm.runInNewContext(ui.slice(begin,end)+';pollSeasonScanJob',ctx);
  await poll('old');assert.equal(ctx._seasonScanJobId,'');assert.equal(progress.status,'partial');assert.equal(ctx._seasonNewsData[0].malId,10);assert(rendered);
+ // Execute the real cancellation endpoint and early scan branch. The disk
+ // still holds a previous successful scan when the new job is cancelled.
+ let persisted={jobId:'previous',status:'done',completedAt:'2026-12-01T12:00:00Z',count:1};
+ const writes=[],priorNews=[{malId:10}],early={jobId:'new',force:true,controller:new AbortController(),cancelRequested:false,status:'running',retryAt:0};
+ let handler,response,httpStatus=200,failWrite=false;
+ const cancelContext={readSeasonScanState:()=>persisted,writeSeasonScanState:state=>{if(failWrite)throw Error('fixture write failure');persisted=state;writes.push(state.status);},_seasonScanJobs:{new:early},_activeSeasonScanJobId:'new',seasonScanTerminal,app:{post:(_path,fn)=>handler=fn},db:{whenReady:async()=>{}},readAnimesAsync:async()=>[],readNewsResults:()=>priorNews,syncLegacySeasonProgress(){},console:{warn(){}}};
+ const helperStart=server.indexOf('function persistSeasonScanCancellation('),helperEnd=server.indexOf('function seasonScanLibraryFingerprint(',helperStart);
+ const routeStart=server.indexOf('app.post("/api/news/seasons/job/:jobId/cancel"'),routeEnd=server.indexOf('// Route historique',routeStart);
+ const scanStart=server.indexOf('async function executeSeasonScan('),scanEnd=server.indexOf('app.get("/api/news/seasons/progress/',scanStart);
+ const execute=vm.runInNewContext(server.slice(helperStart,helperEnd)+server.slice(routeStart,routeEnd)+server.slice(scanStart,scanEnd)+';executeSeasonScan',cancelContext);
+ const res={status:n=>{httpStatus=n;return res;},json:value=>{response=value;return res;}};
+ failWrite=true;handler({params:{jobId:'new'}},res);assert.equal(httpStatus,503);assert.equal(response.ok,false);
+ failWrite=false;httpStatus=200;handler({params:{jobId:'new'}},res);assert.equal(httpStatus,200);assert.equal(response.ok,true);
+ assert(early.controller.signal.aborted);assert.equal(persisted.jobId,'new');assert.equal(persisted.status,'cancelled');assert.equal(persisted.cancelled,true);assert.equal(persisted.completedAt,'2026-12-01T12:00:00Z');
+ const earlyResult=await execute(early);assert.equal(earlyResult.cancelled,true);assert.equal(earlyResult.news,priorNews);assert.equal(early.status,'cancelled');assert.deepEqual(writes,['cancelled','cancelled']);
  // Guard all partial/legacy-cache and cancellation paths in the actual scan.
  assert(server.includes('if (job.cancelRequested || !resolved) break;'));
  // A successfully fetched empty relation list survives a fresh engine instance;
