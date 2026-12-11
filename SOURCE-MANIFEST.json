@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 1900,
-      "sha256": "003c1986ae462249d933d2736f906b457bb8d77076eb4b8e4915e472c4a4a784"
+      "bytes": 1952,
+      "sha256": "6cd5ac4e8347070b97a75d03f8bb2f61a48a768460fb79f6e83bc6a2bc53d80e"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -184,6 +184,11 @@
       "path": "community/bff/web-api.cjs",
       "bytes": 8943,
       "sha256": "792a512582311bb270325163fa91857e38aefa3158e6bb70fd3e8d6bcb809537"
+    },
+    {
+      "path": "community/bff/web-client-entry.cjs",
+      "bytes": 5735,
+      "sha256": "a015a3569db26e6e4f6c6aa5911a27b87a419117674a7b4f094b208b9ecefa1f"
     },
     {
       "path": "community/content-entry.js",
@@ -1327,8 +1332,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 25296,
-      "sha256": "f839f1b9e7ed5debda90c226d42541b47f19d8d75757bb2c25f7190e80779f24"
+      "bytes": 26710,
+      "sha256": "461ce401fa84208dada357fcd1f37cfb92e6be9fc1f5c6e45777025a7408d15b"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -3121,6 +3126,11 @@
       "sha256": "b403de7ff6c79ce3f7bc2ef6ecb7f7f74c965f82c116e385fdde21ff008c4a56"
     },
     {
+      "path": "scripts/prepare-bff-preview.cjs",
+      "bytes": 2389,
+      "sha256": "f82f02c6776e1f56bb4543856fe0401624f9ae3c584e297b933918181cc061f3"
+    },
+    {
       "path": "scripts/prepare-metadata-build.js",
       "bytes": 8772,
       "sha256": "cc6d4dd105c6b9f2908fc887609e318baf686c49b5a9074be71a55111f3bed94"
@@ -4492,8 +4502,8 @@
     },
     {
       "path": "scripts/test-v221-bff-community.cjs",
-      "bytes": 8034,
-      "sha256": "75a4f523c9592568a042eb45a4bd53da125e8ea680b33b99d37ea58466db9387"
+      "bytes": 8471,
+      "sha256": "2be324d791686b96dae366912b11c9e4e100ac7c66898b12452ad2120686f7a6"
     },
     {
       "path": "scripts/test-v221-bff-foundation.cjs",
@@ -4504,6 +4514,11 @@
       "path": "scripts/test-v221-bff-lifecycle.cjs",
       "bytes": 8162,
       "sha256": "96a5935cf29cf6b4426dbd65a0fd75985c10aed38256db4be88f2949bec89104"
+    },
+    {
+      "path": "scripts/test-v221-bff-preview.cjs",
+      "bytes": 7597,
+      "sha256": "ee215337fbe9afdfb10e4c0c1afc29c4b61edd5b9ade9427783fd1e7c00f77ae"
     },
     {
       "path": "scripts/test-v221-bff-provider.cjs",
@@ -4557,8 +4572,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 8319,
-      "sha256": "d2108531cb16d7202c15913cb44b1c816af6ab33616cd7e5bd593c3dcc222c91"
+      "bytes": 8360,
+      "sha256": "f1951d62b19b63a93805c743528221d5094fea1f6364b642f69fa249b648134c"
     },
     {
       "path": "scripts/verify-native.cjs",

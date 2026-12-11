@@ -34,6 +34,7 @@
     "scripts/test-v221-bff-sensitive.cjs",
     "scripts/test-v221-bff-community.cjs",
     "scripts/test-v221-bff-web-api.cjs",
+    "scripts/test-v221-bff-preview.cjs",
     "scripts/test-source-files.js",
     "scripts/test-v200-http-errors.cjs",
     "scripts/test-v200-engine-main.cjs",

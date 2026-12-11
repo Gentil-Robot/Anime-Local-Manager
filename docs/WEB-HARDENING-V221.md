@@ -419,3 +419,26 @@ Trusted ingress identity and the real database executor remain explicitly
 injected; the fixture uses loopback only. These tests are not a hosted
 browser or Supabase deployment. Real ingress, template transition, bundle
 cutover, native cookie behavior and actual Auth validation remain gates.
+
+
+## Separate BFF browser preview
+
+The local-only preview builder stages existing public assets in a temporary
+directory, replaces web-client.js with the candidate BFF entry (exactly
+four browser-only modules, no Supabase SDK/server code), substitutes a
+fictional public configuration, removes the deployment configuration/API
+files, and emits restrictive test headers. Never deploy this directory.
+The production bundle and live email templates remain unchanged.
+The entry clears legacy ALM bearer storage instead of migrating it, strips
+callback tokens from the URL before requests, rejects legacy bearer callbacks,
+and consumes new fragment token hashes only after an explicit user click.
+Recovery stays purpose-restricted and requires any configured MFA.
+The isolated fixture uses JSDOM, a simulated Web Lock and cookie jar, actual
+loopback HTTP framing, encrypted PGlite records and fictional Auth/provider
+operations to exercise login/dashboard/favorite publication/logout and
+confirmation. This does not claim real browser Secure-cookie/TLS or hosted
+Auth compatibility. No hosted staging project was available (only the
+production ALM Community project was returned by list_projects).
+A real isolated Auth project or local Auth stack, a restricted PostgreSQL
+executor, trusted ingress, deployment configuration and compatible email
+templates must still be provisioned and tested before activating the BFF.

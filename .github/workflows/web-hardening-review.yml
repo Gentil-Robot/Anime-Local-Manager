@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-v221-bff-sensitive.cjs
       - run: node scripts/test-v221-bff-community.cjs
       - run: node scripts/test-v221-bff-web-api.cjs
+      - run: node scripts/test-v221-bff-preview.cjs
       - run: node scripts/test-v200-auth-security-sql.cjs
       - run: npm run build:community
       - run: node --check community/site/web-client.js

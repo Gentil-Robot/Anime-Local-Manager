@@ -51,13 +51,15 @@ const B=require('../community/bff/session-security.cjs'),{createSessionStore}=re
   let required=false,executions=0;
   const provider={async login(){return creds;},async signup(){return true;},async resendSignup(){return true;},async confirmSignup(){return true;},async requestRecovery(){return true;},async verifyRecovery(){return creds;},async validate(){return {active:true,userId:uid,providerSessionId:sid,assurance:'aal1',mfaRequired:required,locked:false,factors:[]};},async refresh(){throw Error('Unexpected refresh');},async verifyMfa(){return null;},async changeRecoveredPassword(){throw Error('Unexpected recovery');},async revoke(){return true;},async communityAction(rec,op,args,{signal}){assert.equal(rec.userId,uid);executions++;return executeCommunityAction(sdk,rec.userId,op,args,{signal});}};
   const lifecycle=createSessionLifecycle({store,vault,provider,csrfKey}),origin='https://preview.example.invalid',router=createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle});
-  const call=(route,body,session,csrf,from=origin)=>router.handle({path:route,method:'POST',headers:{origin:from,'content-type':'application/json','sec-fetch-site':'same-origin',cookie:session,'x-alm-csrf':csrf},rawBody:Buffer.from(JSON.stringify(body))},{clientIdentity:'fixture-community-ingress'});
+  const call=(route,body,session,csrf,from=origin,expected)=>router.handle({path:route,method:'POST',headers:{origin:from,'content-type':'application/json','sec-fetch-site':'same-origin',cookie:session,'x-alm-csrf':csrf,'x-alm-attempt':expected},rawBody:Buffer.from(JSON.stringify(body))},{clientIdentity:'fixture-community-ingress'});
   const normal=await lifecycle.establish(creds),cookie=normal.headers['Set-Cookie'].split(';')[0];
   const denied=await call('/community/own',{},cookie,'bad');assert.equal(denied.status,403);
   assert.equal((await call('/community/own',{ownerId:other},cookie,normal.body.csrfToken)).status,400);
   assert.equal((await call('/community/own',{},cookie,normal.body.csrfToken,'https://other.invalid')).status,403);
   assert.equal((await call('/community/rpc',{name:'alm_delete_account'},cookie,normal.body.csrfToken)).status,404);assert.equal(executions,0);
-  const data=await call('/community/own',{},cookie,normal.body.csrfToken);assert.equal(data.status,200);assert.equal(data.body.communityData.profile.id,uid);assert(!JSON.stringify(data.body).includes(token));
+  const stale=await call('/community/own',{},cookie,normal.body.csrfToken,origin,other);assert.equal(stale.body.code,'ALM_BFF_SESSION_CHANGED');assert.equal(executions,0);
+  const staleCancel=await call('/mfa/cancel',{attemptId:other},cookie,normal.body.csrfToken);assert.deepEqual(staleCancel.body,{ok:true,cancelled:false});assert(!staleCancel.headers['Set-Cookie']);
+  const data=await call('/community/own',{},cookie,normal.body.csrfToken,origin,normal.body.authAttemptId);assert.equal(data.status,200);assert.equal(data.body.communityData.profile.id,uid);assert(!JSON.stringify(data.body).includes(token));
   required=true;const mfa=await call('/community/own',{},cookie,normal.body.csrfToken);assert.equal(mfa.body.code,'ALM_BFF_REAUTH_REQUIRED');assert.equal(executions,1);
   required=false;const recovery=await lifecycle.establish(creds,{purpose:'recovery'});
   const restricted=await call('/community/own',{},recovery.headers['Set-Cookie'].split(';')[0],recovery.body.csrfToken);assert.equal(restricted.body.code,'ALM_BFF_REAUTH_REQUIRED');assert.equal(executions,1);
