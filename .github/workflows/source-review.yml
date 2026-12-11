@@ -274,7 +274,7 @@ jobs:
   # Independent V2.2.1 checks: an audit failure must not hide functional test results.
   # Same-repository PR only; no secrets, writes to refs, publication or deployment.
   v221-focused-review:
-    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'feature/v2.2.1-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && (github.head_ref == 'feature/v2.2.1-integration' || github.head_ref == 'feature/v2.2.1-combined-review') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -297,7 +297,7 @@ jobs:
   # Resolve only in this disposable workspace. The reviewed delta is the only
   # possible source of a future committed lockfile; no automatic fix or publish.
   v221-dependency-candidate:
-    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'feature/v2.2.1-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && (github.head_ref == 'feature/v2.2.1-integration' || github.head_ref == 'feature/v2.2.1-combined-review') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -330,7 +330,7 @@ jobs:
 
   # V2.2.1 internal native compatibility review; no release or installer artifact.
   v221-native-security-review:
-    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'feature/v2.2.1-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && (github.head_ref == 'feature/v2.2.1-integration' || github.head_ref == 'feature/v2.2.1-combined-review') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -406,7 +406,7 @@ jobs:
 
   v221-windows-native-review:
     # Only this PR branch, never public release or a deployment.
-    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'feature/v2.2.1-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && (github.head_ref == 'feature/v2.2.1-integration' || github.head_ref == 'feature/v2.2.1-combined-review') && github.event.pull_request.head.repo.full_name == github.repository
     needs: [verify, v221-native-security-review, v221-focused-review, v221-dependency-candidate]
     runs-on: windows-latest
     timeout-minutes: 100
@@ -462,7 +462,7 @@ jobs:
           retention-days: 7
 
   v221-linux-native-review:
-    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'feature/v2.2.1-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && (github.head_ref == 'feature/v2.2.1-integration' || github.head_ref == 'feature/v2.2.1-combined-review') && github.event.pull_request.head.repo.full_name == github.repository
     needs: [verify, v221-native-security-review, v221-focused-review, v221-dependency-candidate]
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -508,7 +508,7 @@ jobs:
 
   # Build the browser bundle from the exact committed lock; never deploy it.
   v221-web-bundle-review:
-    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && github.head_ref == 'feature/v2.2.1-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/v2.2.1' && (github.head_ref == 'feature/v2.2.1-integration' || github.head_ref == 'feature/v2.2.1-combined-review') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

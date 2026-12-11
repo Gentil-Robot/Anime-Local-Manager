@@ -12,7 +12,42 @@ const one=r=>Array.isArray(r)?r[0]:r;
 const callbackParams=new URLSearchParams(location.hash.slice(1)),callbackType=callbackParams.get('type'),callbackPresent=callbackParams.has('access_token')||callbackParams.has('error')||callbackParams.has('error_code')||new URLSearchParams(location.search).has('error')||new URLSearchParams(location.search).has('error_code');
 const callbackSearch=new URLSearchParams(location.search),callbackError=callbackParams.has('error')||callbackParams.has('error_code')||callbackSearch.has('error')||callbackSearch.has('error_code'),recoveryIntent=callbackType==='recovery'||callbackSearch.get('type')==='recovery';
 let recoveryVerified=false,recoveryCompleted=false;
-const ready=fetch('/community-config.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('ALM_NETWORK');return r.json();}).then(c=>{config=c;if(c.url&&c.publishableKey){if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(c.url)||!c.publishableKey.startsWith('sb_publishable_'))throw Error('INVALID_INPUT');client=createClient(c.url,c.publishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});access=sessionAccess(client);authSecurity=securityModule.createAuthSecurity(client,{check,changed:()=>{access.clear();dataEpoch++;ownValue=null;ownPending=null;ensurePending=null;ownAt=0;ensuredAt=0;}});client.auth.onAuthStateChange((event,session)=>{const nextOwner=session?.user?.id||null;if(event==='SIGNED_OUT'||sessionOwner&&nextOwner!==sessionOwner)setTimeout(()=>window.dispatchEvent(new CustomEvent('alm:community-session')),0);sessionOwner=nextOwner;if(['SIGNED_OUT','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event)){access.clear();dataEpoch++;ownValue=null;ownPending=null;ensurePending=null;ownAt=0;ensuredAt=0;}if(event==='SIGNED_IN')deviceRegistered=false;if(event==='SIGNED_OUT'){deviceRegistered=false;profileDraft=null;favoriteDrafts.clear();identity=null;owner=null;}if(event==='PASSWORD_RECOVERY'&&!callbackError){recoveryVerified=true;showRecoveryForm();}});}});
+function almWebSessionOptions(win,url){
+ // Keep web credentials scoped to a tab; never fall back to persistent localStorage.
+ const base='sb-'+new URL(url).hostname.split('.')[0]+'-auth-token';
+ const tabKey=base+'-alm-tab';
+ const randomId=()=>Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ // Deliberately do not migrate legacy bearer tokens. Existing web users sign in again.
+ try{const old=win.localStorage;for(const key of [base,base+'-user',base+'-code-verifier'])old.removeItem(key);}catch{}
+ let primary=null,tabId=randomId();
+ try{
+  const candidate=win.sessionStorage,stored=candidate.getItem(tabKey);
+  if(/^[a-f0-9]{32}$/.test(stored||''))tabId=stored;
+  else candidate.setItem(tabKey,tabId);
+  primary=candidate;
+ }catch{}
+ const storageKey=base+'-web-'+tabId,memory=new Map();
+ function stopUsingStorage(){
+  const previous=primary;primary=null;
+  if(previous)for(const key of [storageKey,storageKey+'-user',storageKey+'-code-verifier'])try{previous.removeItem(key);}catch{}
+ }
+ const storage={
+  getItem(key){
+   if(primary)try{const value=primary.getItem(key);if(value===null)memory.delete(key);else memory.set(key,value);return value;}catch{stopUsingStorage();}
+   return memory.get(key)??null;
+  },
+  setItem(key,value){
+   const text=String(value);memory.set(key,text);
+   if(primary)try{primary.setItem(key,text);}catch{stopUsingStorage();}
+  },
+  removeItem(key){
+   memory.delete(key);
+   if(primary)try{primary.removeItem(key);}catch{stopUsingStorage();}
+  }
+ };
+ return {autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,storageKey,storage};
+}
+const ready=fetch('/community-config.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('ALM_NETWORK');return r.json();}).then(c=>{config=c;if(c.url&&c.publishableKey){if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(c.url)||!c.publishableKey.startsWith('sb_publishable_'))throw Error('INVALID_INPUT');client=createClient(c.url,c.publishableKey,{auth:almWebSessionOptions(window,c.url)});access=sessionAccess(client);authSecurity=securityModule.createAuthSecurity(client,{check,changed:()=>{access.clear();dataEpoch++;ownValue=null;ownPending=null;ensurePending=null;ownAt=0;ensuredAt=0;}});client.auth.onAuthStateChange((event,session)=>{const nextOwner=session?.user?.id||null;if(event==='SIGNED_OUT'||sessionOwner&&nextOwner!==sessionOwner)setTimeout(()=>window.dispatchEvent(new CustomEvent('alm:community-session')),0);sessionOwner=nextOwner;if(['SIGNED_OUT','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED','MFA_CHALLENGE_VERIFIED'].includes(event)){access.clear();dataEpoch++;ownValue=null;ownPending=null;ensurePending=null;ownAt=0;ensuredAt=0;}if(event==='SIGNED_IN')deviceRegistered=false;if(event==='SIGNED_OUT'){deviceRegistered=false;profileDraft=null;favoriteDrafts.clear();identity=null;owner=null;}if(event==='PASSWORD_RECOVERY'&&!callbackError){recoveryVerified=true;showRecoveryForm();}});}});
 async function user(){await ready;if(!client)throw Error('ALM_COMMUNITY_NOT_READY');return access.current();}
 async function rpc(name,args={}){await user();return check(await client.rpc(name,args));}
 async function ensure(){const u=await user();if(identity&&owner===u.id&&Date.now()-ensuredAt<30000)return u;if(ensurePending)return ensurePending;ensurePending=loadIdentity().then(value=>{ensuredAt=Date.now();return value;}).finally(()=>{ensurePending=null;});return ensurePending;}

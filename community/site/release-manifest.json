@@ -4,6 +4,11 @@
   "baselineArchiveSha256": "350a12828dd6fb474ca0f7f07cdfa97aed713c34acd407693bda8b1553300dea",
   "files": [
     {
+      "path": ".vercelignore",
+      "bytes": 334,
+      "sha256": "64df8a1d9d48a5575f2d8626c896343b28378d72f3c6aa4668c13c58d0cbd3e2"
+    },
+    {
       "path": "assets/anime-local-manager-logo.png",
       "bytes": 207644,
       "sha256": "fa60f8ad1d57884342960e6ae26b74e050606ea479078e21eaa09fc820fcbcec"
@@ -250,8 +255,8 @@
     },
     {
       "path": "vercel.json",
-      "bytes": 1121,
-      "sha256": "4558ebe1f59c0004af4767717a2598841512aa1898f5c1466ba7ecb8c5229d2f"
+      "bytes": 2424,
+      "sha256": "6a9d5b9ba771cb1dc0f2de5578ade035c9accb6e6b4aacd1eb30b42d58996929"
     },
     {
       "path": "watch-status.js",
@@ -260,8 +265,8 @@
     },
     {
       "path": "web-client.js",
-      "bytes": 248489,
-      "sha256": "ec3843e93018b125231152477000db1d07ba1afaaf1111d34a26c97fd96457ed"
+      "bytes": 250104,
+      "sha256": "aba9b49327f5f916808d498de3b12fd65c4cf232a3a69e281fbbbf2b6f7b67b7"
     }
   ],
   "releaseId": "v220-beta-candidate-20261127",
