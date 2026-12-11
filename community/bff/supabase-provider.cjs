@@ -8,14 +8,17 @@ const fail=code=>{throw Error(code);};
 function token(value){if(typeof value!=='string'||!value||Buffer.byteLength(value)>16384||/[\x00-\x20\x7f]/.test(value))fail('ALM_BFF_AUTH_INPUT');return value;}
 function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,now=Date.now}={}){
  if(typeof url!=='string'||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||typeof publishableKey!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)||typeof fetchImpl!=='function'||typeof now!=='function')fail('ALM_BFF_AUTH_CONFIG');
- function client(signal,accessToken){
+ function client(signal,accessToken,mfaFactor=null){
   if(!signal||signal.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
   const headers=accessToken?{Authorization:'Bearer '+token(accessToken)}:{};
   return createClient(url,publishableKey,{
    auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
    global:{headers,fetch:async(input,init={})=>{
     const target=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
-    if(target.origin!==url||target.username||target.password||!PATHS.has(target.pathname))fail('ALM_BFF_AUTH_DESTINATION');
+    const factorPath=mfaFactor&&['challenge','verify'].some(action=>target.pathname==='/auth/v1/factors/'+mfaFactor+'/'+action);
+    // A seeded MFA client may never implicitly refresh outside the fenced
+    // lifecycle. Its allowed factor endpoints are bound to one trusted ID.
+    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath)||(mfaFactor&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
     const combined=init.signal?AbortSignal.any([signal,init.signal]):signal;
     if(combined.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
     return fetchImpl(input,{...init,signal:combined,redirect:'error',cache:'no-store'});
@@ -57,7 +60,12 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
    if(user?.id!==c.sub||!user.email_confirmed_at)fail('ALM_BFF_PROVIDER_IDENTITY');
    const policy=result(await sdk.rpc('alm_security_state',{}));
    if(policy.version!==1||typeof policy.required!=='boolean'||typeof policy.locked!=='boolean'||policy.currentLevel!==c.aal)fail('ALM_BFF_PROVIDER_IDENTITY');
-   return {active:true,userId:c.sub,providerSessionId:c.session_id,assurance:c.aal,mfaRequired:policy.required,locked:policy.locked};
+   if(!Array.isArray(policy.factors)||policy.factors.length>10)fail('ALM_BFF_PROVIDER_IDENTITY');
+   const factors=policy.factors.filter(f=>f?.type==='totp').map(f=>{
+    if(typeof f.id!=='string'||!UUID.test(f.id)||typeof f.name!=='string'||f.name.length>80)fail('ALM_BFF_PROVIDER_IDENTITY');
+    return {id:f.id,name:f.name,type:'totp'};
+   });
+   return {active:true,userId:c.sub,providerSessionId:c.session_id,assurance:c.aal,mfaRequired:policy.required,locked:policy.locked,factors};
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
  async function refresh(record,{signal}={}){
@@ -66,6 +74,24 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
    const next=await fromAuth(sdk,result(await sdk.auth.refreshSession({refresh_token:token(record.refreshToken)})));
    if(next.userId!==record.userId||next.providerSessionId!==record.providerSessionId)fail('ALM_BFF_PROVIDER_IDENTITY');
    return next;
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function verifyMfa(record,{factorId,code},{signal}={}){
+  if(typeof factorId!=='string'||!UUID.test(factorId)||typeof code!=='string'||!/^\d{6}$/.test(code))fail('ALM_BFF_AUTH_INPUT');
+  try{
+   const proof=await validate(record,{signal});
+   if(!proof.mfaRequired||proof.locked||!proof.factors.some(f=>f.id===factorId))return null;
+   // The lifecycle has refreshed near-expiry tokens while holding its lease.
+   // The SDK may not perform another token exchange while seeded for MFA.
+   if(record.accessExpiresAt<=now()+30000)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   const sdk=client(signal,undefined,factorId);
+   const seeded=result(await sdk.auth.setSession({access_token:token(record.accessToken),refresh_token:token(record.refreshToken)}));
+   if(seeded.session?.access_token!==record.accessToken||seeded.session?.refresh_token!==record.refreshToken)fail('ALM_BFF_PROVIDER_IDENTITY');
+   const verified=await sdk.auth.mfa.challengeAndVerify({factorId,code});
+   if(verified?.error?.code==='mfa_verification_failed')return null;
+   const data=result(verified),accessToken=token(data.access_token),refreshToken=token(data.refresh_token),c=await claims(sdk,accessToken);
+   if(c.sub!==record.userId||c.session_id!==record.providerSessionId||c.aal!=='aal2'||data.user?.id!==c.sub)fail('ALM_BFF_PROVIDER_IDENTITY');
+   return {userId:c.sub,providerSessionId:c.session_id,accessToken,refreshToken,accessExpiresAt:c.exp*1000};
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
  async function revoke(record,{signal}={}){
@@ -77,6 +103,6 @@ function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,n
    return result(await sdk.rpc('alm_logout_session',{})).ok===true;
   }catch{return false;}
  }
- return Object.freeze({login,validate,refresh,revoke});
+ return Object.freeze({login,validate,refresh,verifyMfa,revoke});
 }
 module.exports={createSupabaseProvider};

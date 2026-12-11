@@ -3,7 +3,7 @@
 // operations are accepted. No caller-supplied URLs, RPC names, or tokens.
 const B=require('./session-security.cjs');
 const MAX_BODY=16*1024;
-const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout'});
+const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa'});
 const reject=(status,code)=>({status,headers:B.noStoreHeaders(),body:{ok:false,code}});
 function parseBody(req,keys){
  if(!Buffer.isBuffer(req.rawBody)||req.rawBody.length<2||req.rawBody.length>MAX_BODY)throw Error('ALM_BFF_BODY');
@@ -15,7 +15,7 @@ function parseBody(req,keys){
  return value;
 }
 function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
- if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
+ if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  function ok(response){return {status:200,...response};}
  async function handle(req,context){
@@ -25,7 +25,8 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
   try{B.assertSameOriginJson(req,origin);}catch{return reject(403,'ALM_BFF_REQUEST');}
   let body,id,nonce;
   try{
-   body=parseBody(req,action==='login'?['email','password','captchaToken']:[]);
+   body=parseBody(req,action==='login'?['email','password','captchaToken']:action==='verifyMfa'?['factorId','code']:[]);
+   if(action==='verifyMfa'&&(typeof body.factorId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.factorId)||typeof body.code!=='string'||!/^\d{6}$/.test(body.code)))return reject(400,'ALM_BFF_REQUEST');
    id=B.readSessionCookie(req.headers.cookie);
    nonce=B.readPreauthCookie(req.headers.cookie);
   }catch{return reject(400,'ALM_BFF_REQUEST');}
@@ -58,7 +59,7 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
    }
    if(!id)return reject(401,'ALM_BFF_LOGIN_REQUIRED');
    try{B.assertMutation(req,{origin,id,csrfKey:csrfSecret});}catch{return reject(403,'ALM_BFF_CSRF');}
-   try{return ok(await lifecycle[action](id));}catch{return reject(409,'ALM_BFF_SESSION_UNAVAILABLE');}
+   try{return ok(action==='verifyMfa'?await lifecycle.verifyMfa(id,body):await lifecycle[action](id));}catch{return reject(409,'ALM_BFF_SESSION_UNAVAILABLE');}
   }catch{return reject(503,'ALM_BFF_UNAVAILABLE');}
  }
  return Object.freeze({handle});

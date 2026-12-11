@@ -227,3 +227,27 @@ now uses bounded DELETE with a target-row expiry recheck, preserving least
 privilege. The fixture explicitly proves nonce UPDATE is denied. A real
 deployment must configure database statement and lock timeouts; no live
 schema changes have been applied.
+
+
+## MFA sign-in verification (offline candidate)
+
+The existing pinned SDK validates the trusted TOTP factors returned by
+alm_security_state. Only projected factor IDs/names/types are exposed, not
+credentials or the provider session. The exact POST /mfa/verify route has
+a ten-attempt/five-minute ingress limit, bounded JSON, same-origin and
+session CSRF checks. MFA verification holds the same fenced lease as
+refresh and logout. The SDK is seeded from the encrypted server record;
+implicit refresh during the MFA operation is blocked, and only the
+selected factor's challenge and verify endpoints are allowed. A verified
+new token must preserve user and provider-session identity, reach AAL2,
+and pass the live ALM policy. Success rotates the opaque cookie and CSRF.
+A documented wrong-code error leaves the pending session usable; ambiguous
+provider failures fail closed. Recovery-purpose sessions cannot use this
+route for normal login. The real SDK and PostgreSQL test fixtures cover
+these cases without network or production data.
+
+References: Supabase Auth MFA TOTP, challengeAndVerify, verify, setSession,
+and error codes, checked 11 December 2026. Changelog markdown inaccessible.
+This is not yet a browser-integrated or deployed BFF. Enrollment/removal,
+sensitive reauthentication, signup/confirmation/recovery, safe cookie
+reset and the community routes remain separate tasks.

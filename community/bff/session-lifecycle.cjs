@@ -15,14 +15,19 @@ function credentials(value){
 }
 function verified(value,record){
  if(value?.active!==true||value.userId!==record.userId||value.providerSessionId!==record.providerSessionId||!['aal1','aal2'].includes(value.assurance)||typeof value.mfaRequired!=='boolean'||typeof value.locked!=='boolean')fail('ALM_BFF_PROVIDER_IDENTITY');
- return {assurance:value.assurance,mfaRequired:value.mfaRequired,locked:value.locked};
+ if(!Array.isArray(value.factors)||value.factors.length>10)fail('ALM_BFF_PROVIDER_IDENTITY');
+ const seen=new Set(),factors=value.factors.map(f=>{
+  if(!f||typeof f.id!=='string'||!UUID.test(f.id)||seen.has(f.id)||typeof f.name!=='string'||f.name.length>80||f.type!=='totp')fail('ALM_BFF_PROVIDER_IDENTITY');
+  seen.add(f.id);return {id:f.id,name:f.name,type:'totp'};
+ });
+ return {assurance:value.assurance,mfaRequired:value.mfaRequired,locked:value.locked,factors};
 }
 function deadline(record){return Math.min(record.absoluteExpiresAt,record.lastSeenAt+B.IDLE_MS);}
 function body(record,proof){
- return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance};
+ return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'?proof.factors:[]};
 }
 function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeoutMs=10000}){
- if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
+ if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  async function bounded(action){
   const controller=new AbortController();let timer;
@@ -47,7 +52,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(!await store.insert(id,vault.seal(id,record),record.absoluteExpiresAt,deadline(record)))fail('ALM_BFF_SESSION_UNAVAILABLE');
   return response(id,record,proof,true);
  }
- async function status(id){
+ async function runSession(id,mfaInput=null){
   const lease=await store.acquire(id);
   // Missing, busy and old rotated IDs all fail without clearing a possibly
   // newer browser cookie. The HTTP adapter must handle retry/login safely.
@@ -55,29 +60,47 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   try{
    const opened=vault.open(id,lease.sealed),original=opened.record;
    if(original.absoluteExpiresAt!==lease.absoluteUntil||deadline(original)!==lease.idleUntil)fail('ALM_BFF_RECORD');
-   let record={...original};
+   let record={...original},mfaAccepted=false;
    const proof=await bounded(async signal=>{
     if(record.accessExpiresAt<=now()+REFRESH_MARGIN_MS){
      const updated=credentials(await provider.refresh(record,{signal}));
      if(updated.userId!==record.userId||updated.providerSessionId!==record.providerSessionId||updated.accessExpiresAt<=now())fail('ALM_BFF_PROVIDER_IDENTITY');
      record={...record,...updated};
     }
-    const result=verified(await provider.validate(record,{signal}),record);
+    let result=verified(await provider.validate(record,{signal}),record);
+    if(mfaInput&&record.purpose==='normal'&&result.mfaRequired&&!result.locked&&result.factors.some(f=>f.id===mfaInput.factorId)){
+     const changed=await provider.verifyMfa(record,mfaInput,{signal});
+     if(changed!==null){
+      const updated=credentials(changed);
+      if(updated.userId!==record.userId||updated.providerSessionId!==record.providerSessionId||updated.accessExpiresAt<=now())fail('ALM_BFF_PROVIDER_IDENTITY');
+      record={...record,...updated};
+      result=verified(await provider.validate(record,{signal}),record);
+      if(result.assurance!=='aal2'||result.mfaRequired||result.locked)fail('ALM_BFF_PROVIDER_IDENTITY');
+      mfaAccepted=true;
+     }
+    }
     if(signal.aborted||record.accessExpiresAt<=now())fail('ALM_BFF_PROVIDER_TIMEOUT');
     return result;
    });
    record.lastSeenAt=now();record.assurance=proof.assurance;
-   const rotate=original.assurance!==record.assurance,nextId=rotate?B.newSessionId():id;
+   const rotate=mfaAccepted||original.assurance!==record.assurance,nextId=rotate?B.newSessionId():id;
    const encrypted=vault.seal(nextId,record),idle=deadline(record);
    const saved=rotate?await store.rotate(id,lease,nextId,encrypted,idle):await store.commit(id,lease,encrypted,idle);
    if(!saved)fail('ALM_BFF_SESSION_UNAVAILABLE');
-   return response(nextId,record,proof,rotate);
+   const reply=response(nextId,record,proof,rotate);
+   if(mfaInput)reply.body.mfaAccepted=mfaAccepted;
+   return reply;
   }catch{
    // A timed-out/ambiguous refresh must not be retried from an old token.
    // Fencing prevents removal of another worker's replacement session.
    try{await store.abandon(id,lease);}catch{}
    fail('ALM_BFF_SESSION_UNAVAILABLE');
   }
+ }
+ function status(id){return runSession(id);}
+ async function verifyMfa(id,input){
+  if(!input||typeof input.factorId!=='string'||!UUID.test(input.factorId)||typeof input.code!=='string'||!/^\d{6}$/.test(input.code))fail('ALM_BFF_LIFECYCLE_INPUT');
+  return runSession(id,{factorId:input.factorId,code:input.code});
  }
  async function logout(id){
   // Route caller must check exact Origin and session-bound CSRF first.
@@ -94,6 +117,6 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};
  }
- return Object.freeze({establish,status,logout});
+ return Object.freeze({establish,status,verifyMfa,logout});
 }
 module.exports={createSessionLifecycle};

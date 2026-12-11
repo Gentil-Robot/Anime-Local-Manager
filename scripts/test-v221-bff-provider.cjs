@@ -5,13 +5,13 @@ const assert=require('node:assert/strict');
 const {createSupabaseProvider}=require('../community/bff/supabase-provider.cjs');
 const url='https://abcdefghijklmnopqrst.supabase.co',key='sb_publishable_fixture_test';
 const uid='00000000-0000-4000-8000-000000000001',sid='00000000-0000-4000-8000-000000000002',other='00000000-0000-4000-8000-000000000003';
-const exp=Math.floor(Date.now()/1000)+600;
+const exp=Math.floor(Date.now()/1000)+600,factorId='00000000-0000-4000-8000-000000000004',challengeId='00000000-0000-4000-8000-000000000005';
 const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 function jwt(extra={}){
  return enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:uid,session_id:sid,iss:url+'/auth/v1',aud:'authenticated',role:'authenticated',aal:'aal1',exp,iat:exp-600,...extra})+'.'+Buffer.alloc(32,1).toString('base64url');
 }
 let active=jwt(),refresh='fixture-refresh',user={id:uid,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',app_metadata:{},user_metadata:{aal:'aal2',mfa_required:false},created_at:'2026-01-01T00:00:00Z'};
-let policy={version:1,required:true,locked:false,currentLevel:'aal1'},revoked=false,failRpc=false,refreshClaims={},calls=[];
+let policy={version:1,required:true,locked:false,currentLevel:'aal1',factors:[{id:factorId,name:'Fixture',type:'totp'}]},revoked=false,failRpc=false,refreshClaims={},calls=[];
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
 async function fetchImpl(input,init){
  const target=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url),h=new Headers(init.headers);
@@ -34,6 +34,17 @@ async function fetchImpl(input,init){
   }else throw Error('Unexpected grant');
   return json({access_token:active,refresh_token:refresh,token_type:'bearer',expires_in:600,expires_at:exp,user});
  }
+ if(target.pathname==='/auth/v1/factors/'+factorId+'/challenge'){
+  assert.equal(auth,'Bearer '+active);
+  return json({id:challengeId,type:'totp',expires_at:exp});
+ }
+ if(target.pathname==='/auth/v1/factors/'+factorId+'/verify'){
+  assert.equal(auth,'Bearer '+active);
+  const body=JSON.parse(init.body);assert.equal(body.challenge_id,challengeId);
+  if(body.code!=='123456')return json({message:'Invalid code',code:'mfa_verification_failed'},422);
+  active=jwt({aal:'aal2'});refresh='fixture-mfa-refresh';policy={...policy,required:false,currentLevel:'aal2'};
+  return json({access_token:active,refresh_token:refresh,token_type:'bearer',expires_in:600,user});
+ }
  if(target.pathname==='/rest/v1/rpc/alm_security_state'){
   assert.equal(auth,'Bearer '+active);
   return failRpc?json({message:'SESSION_EXPIRED',code:'P0001',details:null,hint:null},400):json(policy);
@@ -50,16 +61,23 @@ async function fetchImpl(input,init){
  await assert.rejects(provider.login({email:'fixture@example.invalid',password:'fixture-password'},{signal}),/INPUT/);
  const rec=await provider.login({email:'fixture@example.invalid',password:'fixture-password',captchaToken:'fixture-captcha'},{signal});
  assert.deepEqual(rec,{userId:uid,providerSessionId:sid,accessToken:active,refreshToken:refresh,accessExpiresAt:exp*1000});
- const proof=await provider.validate(rec,{signal});assert.deepEqual(proof,{active:true,userId:uid,providerSessionId:sid,assurance:'aal1',mfaRequired:true,locked:false});
+ const proof=await provider.validate(rec,{signal});assert.deepEqual(proof,{active:true,userId:uid,providerSessionId:sid,assurance:'aal1',mfaRequired:true,locked:false,factors:policy.factors});
  assert(calls.some(c=>c.path==='/rest/v1/rpc/alm_security_state'));
  failRpc=true;await assert.rejects(provider.validate(rec,{signal}),/^Error: ALM_BFF_AUTH_UNAVAILABLE$/);failRpc=false;
  policy.currentLevel='aal2';await assert.rejects(provider.validate(rec,{signal}),/UNAVAILABLE/);policy.currentLevel='aal1';
  await assert.rejects(provider.validate({...rec,providerSessionId:other},{signal}),/UNAVAILABLE/);
  user={...user,email_confirmed_at:null};await assert.rejects(provider.validate(rec,{signal}),/UNAVAILABLE/);user={...user,email_confirmed_at:'2026-01-01T00:00:00Z'};
  const next=await provider.refresh(rec,{signal});assert.equal(next.refreshToken,'fixture-refreshed');assert.equal(next.providerSessionId,sid);
- assert.equal(await provider.revoke({...next,providerSessionId:other},{signal}),false);assert.equal(revoked,false);
- assert.equal(await provider.revoke(next,{signal}),true);assert(revoked);
- refreshClaims={session_id:other};await assert.rejects(provider.refresh(next,{signal}),/UNAVAILABLE/);
+ assert.equal(await provider.verifyMfa(next,{factorId:other,code:'123456'},{signal}),null);
+ const beforeMfa=calls.filter(c=>c.path==='/auth/v1/token').length;
+ assert.equal(await provider.verifyMfa(next,{factorId,code:'000000'},{signal}),null);
+ const mfa=await provider.verifyMfa(next,{factorId,code:'123456'},{signal});
+ assert.equal(mfa.providerSessionId,sid);assert.equal(mfa.refreshToken,'fixture-mfa-refresh');
+ assert.equal((await provider.validate(mfa,{signal})).assurance,'aal2');
+ assert.equal(calls.filter(c=>c.path==='/auth/v1/token').length,beforeMfa,'MFA must not implicitly refresh');
+ assert.equal(await provider.revoke({...mfa,providerSessionId:other},{signal}),false);assert.equal(revoked,false);
+ assert.equal(await provider.revoke(mfa,{signal}),true);assert(revoked);
+ refreshClaims={session_id:other};await assert.rejects(provider.refresh(mfa,{signal}),/UNAVAILABLE/);
  const cancelled=new AbortController();cancelled.abort();await assert.rejects(provider.validate(rec,{signal:cancelled.signal}),/UNAVAILABLE/);
- console.log('OK BFF Supabase adapter: actual pinned SDK, captcha login, verified JWT identity, live session RPC, AAL consistency, refresh binding and current-session revocation (fake transport).');
+ console.log('OK BFF Supabase adapter: actual pinned SDK, captcha login, verified JWT identity, live session RPC, AAL consistency, refresh binding, trusted TOTP challenge and current-session revocation (fake transport).');
 })().catch(error=>{console.error(error);process.exitCode=1;});
