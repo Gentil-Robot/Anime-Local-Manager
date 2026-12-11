@@ -3,6 +3,7 @@
 // Supabase Auth identity and enforce ALM's existing session/MFA RPC policy.
 // This module is not a request router and accepts no untrusted provider object.
 const B=require('./session-security.cjs');
+const {randomUUID}=require('node:crypto');
 const S=require('../../public/community-security');
 const Sensitive=require('./sensitive-input.cjs');
 const Community=require('./community-contract.cjs');
@@ -23,11 +24,11 @@ function verified(value,record){
   if(!f||typeof f.id!=='string'||!UUID.test(f.id)||seen.has(f.id)||typeof f.name!=='string'||f.name.length>80||f.type!=='totp')fail('ALM_BFF_PROVIDER_IDENTITY');
   seen.add(f.id);return {id:f.id,name:f.name,type:'totp'};
  });
- return {assurance:value.assurance,mfaRequired:value.mfaRequired,locked:value.locked,factors};
+ return {assurance:value.assurance,mfaRequired:value.mfaRequired,locked:value.locked,factors,enabled:typeof value.enabled==='boolean'?value.enabled:value.mfaRequired||value.locked||factors.length>0};
 }
 function deadline(record){return Math.min(record.absoluteExpiresAt,record.lastSeenAt+B.IDLE_MS);}
 function body(record,proof){
- return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'||proof.mfaRequired?proof.factors:[],...(record.pendingEnrollment?{pendingEnrollment:record.pendingEnrollment}:{})};
+ return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,mfaEnabled:proof.enabled,...(record.attemptId?{authAttemptId:record.attemptId}:{}),factors:record.purpose==='normal'||proof.mfaRequired?proof.factors:[],...(record.pendingEnrollment?{pendingEnrollment:record.pendingEnrollment}:{})};
 }
 function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeoutMs=10000}){
  if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon','discardUnavailable'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','changeRecoveredPassword','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
@@ -50,12 +51,12 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   const tokens=credentials(serverAuthResult);
   let proof;
   try{proof=verified(await bounded(signal=>provider.validate(tokens,{signal})),tokens);}catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
-  const time=now(),id=B.newSessionId(),record={schema:1,...tokens,createdAt:time,lastSeenAt:time,absoluteExpiresAt:time+(purpose==='recovery'?RECOVERY_MS:B.MAX_AGE_MS),assurance:proof.assurance,purpose};
+  const time=now(),id=B.newSessionId(),record={schema:1,...tokens,attemptId:randomUUID(),createdAt:time,lastSeenAt:time,absoluteExpiresAt:time+(purpose==='recovery'?RECOVERY_MS:B.MAX_AGE_MS),assurance:proof.assurance,purpose};
   if(record.accessExpiresAt<=time)fail('ALM_BFF_AUTH_UNAVAILABLE');
   if(!await store.insert(id,vault.seal(id,record),record.absoluteExpiresAt,deadline(record)))fail('ALM_BFF_SESSION_UNAVAILABLE');
   return response(id,record,proof,true);
  }
- async function runSession(id,mfaInput=null,recoveryPassword=null,communityRequest=null){
+ async function runSession(id,mfaInput=null,recoveryPassword=null,communityRequest=null,expectedAttempt=null){
   const lease=await store.acquire(id);
   // Missing, busy and old rotated IDs all fail without clearing a possibly
   // newer browser cookie. The HTTP adapter must handle retry/login safely.
@@ -63,7 +64,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   try{
    const opened=vault.open(id,lease.sealed),original=opened.record;
    if(original.absoluteExpiresAt!==lease.absoluteUntil||deadline(original)!==lease.idleUntil)fail('ALM_BFF_RECORD');
-   let record={...original},mfaAccepted=false,recoveryResult=null,recoveryDenied=null,communityResult=null;
+   let record={...original},mfaAccepted=false,recoveryResult=null,recoveryDenied=null,communityResult=null,contextChanged=false;
    const proof=await bounded(async signal=>{
     if(record.accessExpiresAt<=now()+REFRESH_MARGIN_MS){
      const updated=credentials(await provider.refresh(record,{signal}));
@@ -71,6 +72,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
      record={...record,...updated};
     }
     let result=verified(await provider.validate(record,{signal}),record);
+    if(expectedAttempt!==null&&record.attemptId!==expectedAttempt){contextChanged=true;return result;}
     if(mfaInput&&result.mfaRequired&&!result.locked&&result.factors.some(f=>f.id===mfaInput.factorId)){
      const changed=await provider.verifyMfa(record,mfaInput,{signal});
      if(changed!==null){
@@ -113,6 +115,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
    const saved=rotate?await store.rotate(id,lease,nextId,encrypted,idle):await store.commit(id,lease,encrypted,idle);
    if(!saved)fail('ALM_BFF_SESSION_UNAVAILABLE');
    const reply=response(nextId,record,proof,rotate);
+   if(contextChanged){Object.assign(reply.body,{ok:false,code:'ALM_BFF_SESSION_CHANGED'});return reply;}
    if(mfaInput)reply.body.mfaAccepted=mfaAccepted;
    if(recoveryDenied)Object.assign(reply.body,{ok:false,code:recoveryDenied});
    if(communityRequest){if(communityResult.ok){reply.body.communityData=communityResult.data;}else Object.assign(reply.body,{ok:false,code:communityResult.code});}
@@ -125,20 +128,20 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   }
  }
  function status(id){return runSession(id);}
- function communityAction(id,operation,input){
+ function communityAction(id,operation,input,expectedAttempt=null){
   Community.validate(operation,input);
   if(typeof provider.communityAction!=='function')fail('ALM_BFF_LIFECYCLE_CONFIG');
-  return runSession(id,null,null,{operation,input});
+  return runSession(id,null,null,{operation,input},expectedAttempt);
  }
- async function verifyMfa(id,input){
+ async function verifyMfa(id,input,expectedAttempt=null){
   if(!input||typeof input.factorId!=='string'||!UUID.test(input.factorId)||typeof input.code!=='string'||!/^\d{6}$/.test(input.code))fail('ALM_BFF_LIFECYCLE_INPUT');
-  return runSession(id,{factorId:input.factorId,code:input.code});
+  return runSession(id,{factorId:input.factorId,code:input.code},null,null,expectedAttempt);
  }
- async function finishRecovery(id,password){
+ async function finishRecovery(id,password,expectedAttempt=null){
   if(typeof password!=='string'||!S.password(password))fail('ALM_BFF_LIFECYCLE_INPUT');
-  return runSession(id,null,password);
+  return runSession(id,null,password,null,expectedAttempt);
  }
- async function sensitiveAction(id,operation,input){
+ async function sensitiveAction(id,operation,input,expectedAttempt=null){
   const args=operation==='sensitive'?Sensitive.sensitiveInput(input):Sensitive.pendingInput(operation,input);
   if(typeof provider.sensitiveAction!=='function')fail('ALM_BFF_LIFECYCLE_CONFIG');
   const lease=await store.acquire(id);
@@ -154,7 +157,8 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
      record={...record,...updated};
     }
     const before=verified(await provider.validate(record,{signal}),record);
-    if(record.purpose!=='normal'||before.mfaRequired||before.locked)denied='ALM_BFF_REAUTH_REQUIRED';
+    if(expectedAttempt!==null&&record.attemptId!==expectedAttempt)denied='ALM_BFF_SESSION_CHANGED';
+    else if(record.purpose!=='normal'||before.mfaRequired||before.locked)denied='ALM_BFF_REAUTH_REQUIRED';
     else if(operation==='sensitive'&&record.pendingEnrollment)denied='ALM_BFF_ENROLLMENT_PENDING';
     else if(operation!=='sensitive'&&(!record.pendingEnrollment||record.pendingEnrollment.factorId!==args.factorId||(operation==='verifyEnrollment'&&record.pendingEnrollment.expiresAt<=now())))denied='ALM_BFF_REAUTH_REQUIRED';
     if(denied)return before;
@@ -166,7 +170,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
     }
     const tokens=credentials(out?.tokens);
     if(tokens.userId!==record.userId||tokens.accessExpiresAt<=now()||(operation==='sensitive')===(tokens.providerSessionId===record.providerSessionId)||typeof out.accepted!=='boolean')fail('ALM_BFF_PROVIDER_IDENTITY');
-    record={...record,...tokens};
+    record={...record,...tokens,...(operation==='sensitive'?{attemptId:randomUUID()}:{})};
     if(operation==='sensitive'&&args.action==='mfa-enroll'){
      if(!out.accepted)fail('ALM_BFF_PROVIDER_IDENTITY');
      const setup=Sensitive.enrollment(out.setup);
@@ -209,7 +213,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(!await store.discardUnavailable(id))fail('ALM_BFF_SESSION_UNAVAILABLE');
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':[B.clearCookie(),B.clearPreauthCookie()]},body:{ok:true,reset:true,loginRequired:true}};
  }
- async function logout(id){
+ async function logout(id,expectedAttempt=null,cancel=false){
   // Route caller must check exact Origin and session-bound CSRF first.
   // Local deletion must succeed before returning a clear-cookie response.
   const lease=await store.acquire(id);
@@ -219,10 +223,14 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(!lease)fail('ALM_BFF_SESSION_UNAVAILABLE');
   let record=null;
   try{record=vault.open(id,lease.sealed).record;}catch{}
+  if(expectedAttempt!==null&&record?.attemptId!==expectedAttempt){
+   if(!await store.commit(id,lease,lease.sealed,lease.idleUntil))fail('ALM_BFF_SESSION_UNAVAILABLE');
+   return {headers:B.noStoreHeaders(),body:cancel?{ok:true,cancelled:false}:{ok:false,code:'ALM_BFF_SESSION_CHANGED'}};
+  }
   if(!await store.abandon(id,lease))fail('ALM_BFF_SESSION_UNAVAILABLE');
   let providerRevoked=false;
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
-  return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};
+  return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked,...(cancel?{cancelled:true}:{})}};
  }
  return Object.freeze({establish,status,verifyMfa,finishRecovery,sensitiveAction,communityAction,resetSession,logout});
 }

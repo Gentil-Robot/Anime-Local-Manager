@@ -139,7 +139,7 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
     if(typeof f.id!=='string'||!UUID.test(f.id)||typeof f.name!=='string'||f.name.length>80)fail('ALM_BFF_PROVIDER_IDENTITY');
     return {id:f.id,name:f.name,type:'totp'};
    });
-   return {active:true,userId:c.sub,providerSessionId:c.session_id,assurance:c.aal,mfaRequired:policy.required,locked:policy.locked,factors};
+   return {active:true,userId:c.sub,providerSessionId:c.session_id,assurance:c.aal,mfaRequired:policy.required,locked:policy.locked,factors,...(typeof policy.enabled==='boolean'?{enabled:policy.enabled}:{})};
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
  async function refresh(record,{signal}={}){
@@ -265,7 +265,13 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
   const proof=await validate(record,{signal});
   if(proof.mfaRequired||proof.locked)fail('ALM_BFF_AUTH_UNAVAILABLE');
   const sdk=client(signal,record.accessToken,null,true,false,true);
-  return Community.executeCommunityAction(sdk,record.userId,operation,input,{signal});
+  const response=await Community.executeCommunityAction(sdk,record.userId,operation,input,{signal});
+  if(operation==='dashboard'&&response.ok){
+   const user=result(await sdk.auth.getUser(record.accessToken)).user;
+   if(user?.id!==record.userId||!S.email(user.email))fail('ALM_BFF_PROVIDER_IDENTITY');
+   response.data.email=user.email;
+  }
+  return response;
  }
  async function revoke(record,{signal}={}){
   // Existing ALM RPC deletes only the authenticated provider session; no

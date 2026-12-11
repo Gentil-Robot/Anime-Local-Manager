@@ -8,15 +8,16 @@ const ROUTES=Object.freeze({
  login:'/login',signup:'/signup',resendSignup:'/signup/resend',confirmSignup:'/signup/confirm',
  requestRecovery:'/recovery/request',verifyRecovery:'/recovery/verify',
  status:'/status',verifyMfa:'/mfa/verify',finishRecovery:'/recovery/password',
- resetSession:'/session/reset',logout:'/logout',sensitive:'/sensitive',verifyEnrollment:'/mfa/enrollment/verify',cancelEnrollment:'/mfa/enrollment/cancel'
+ resetSession:'/session/reset',logout:'/logout',sensitive:'/sensitive',verifyEnrollment:'/mfa/enrollment/verify',cancelEnrollment:'/mfa/enrollment/cancel',cancelLogin:'/mfa/cancel'
 });
 const PUBLIC_ACTIONS=new Set(['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery']);
 const fail=code=>{throw Error(code);};
 function createBrowserAuthTransport({locks,fetchImpl}){
  if(typeof locks?.request!=='function'||typeof fetchImpl!=='function')fail('ALM_BFF_BROWSER_UNSUPPORTED');
- async function post(route,body,csrf){
+ async function post(route,body,csrf,attempt=null){
   const headers={'Content-Type':'application/json','Accept':'application/json'};
   if(csrf!==undefined)headers['X-ALM-CSRF']=csrf;
+  if(attempt!==null){if(!Community.uuid(attempt))fail('ALM_BFF_BROWSER_INPUT');headers['X-ALM-Attempt']=attempt;}
   const response=await fetchImpl('/api/bff'+route,{
    method:'POST',headers,body:JSON.stringify(body),credentials:'same-origin',mode:'same-origin',
    cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'
@@ -29,7 +30,7 @@ function createBrowserAuthTransport({locks,fetchImpl}){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype)fail('ALM_BFF_RESPONSE');
   // No bearer tokens, cookie identifiers or arbitrary provider responses
   // belong in the public transport contract.
-  const allowed=new Set(['ok','code','accepted','confirmed','loginRequired','hasSession','csrfToken','connected','user','mfaRequired','locked','recovery','assurance','factors','mfaAccepted','passwordChanged','providerRevoked','localRevoked','reset','sensitiveAccepted','accountDeleted','pendingEnrollment','enrollment','communityData']);
+  const allowed=new Set(['ok','code','accepted','confirmed','loginRequired','hasSession','csrfToken','connected','user','mfaRequired','locked','recovery','assurance','factors','mfaAccepted','passwordChanged','providerRevoked','localRevoked','reset','sensitiveAccepted','accountDeleted','pendingEnrollment','enrollment','communityData','authAttemptId','mfaEnabled','cancelled']);
   if(Object.hasOwn(value,'communityData')&&!route.startsWith('/community/'))fail('ALM_BFF_RESPONSE');
   if(Object.keys(value).some(k=>!allowed.has(k)))fail('ALM_BFF_RESPONSE');
   if(value.user!==undefined&&(!value.user||Object.keys(value.user).length!==1||typeof value.user.id!=='string'))fail('ALM_BFF_RESPONSE');
@@ -43,7 +44,7 @@ function createBrowserAuthTransport({locks,fetchImpl}){
   const {csrfToken,...publicBody}=value;
   return {status:response.status,body:publicBody,csrfToken};
  }
- async function request(action,body={},operation=null){
+ async function request(action,body={},operation=null,attempt=null){
   if(!body||Object.getPrototypeOf(body)!==Object.prototype||(!operation&&(typeof action!=='string'||!Object.hasOwn(ROUTES,action))))fail('ALM_BFF_BROWSER_INPUT');
   if(operation)Community.validate(operation,body);
   // No per-tab fallback, lock stealing, auto-retry, or request replay.
@@ -58,12 +59,12 @@ function createBrowserAuthTransport({locks,fetchImpl}){
     if(action==='status')return {status:200,body:{connected:false,loginRequired:true}};
     return {status:401,body:{ok:false,code:'ALM_BFF_LOGIN_REQUIRED'}};
    }
-   const result=await post(operation?'/community/'+operation:ROUTES[action],body,bootstrap.csrfToken);
+   const result=await post(operation?'/community/'+operation:ROUTES[action],body,bootstrap.csrfToken,attempt);
    // Consume response while locked. The browser handles HttpOnly cookies.
    // Return no CSRF token to callers; refresh it for the next operation.
    return {status:result.status,body:result.body};
   });
  }
- return Object.freeze({call:(action,body)=>request(action,body),community:(operation,body={})=>request(null,body,operation)});
+ return Object.freeze({call:(action,body,attempt=null)=>request(action,body,null,attempt),community:(operation,body={},attempt=null)=>request(null,body,operation,attempt)});
 }
 module.exports={createBrowserAuthTransport};

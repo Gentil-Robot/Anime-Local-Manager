@@ -398,3 +398,24 @@ treated as successful operations. No arbitrary RPC proxy or privileged key.
 The browser transport adds only fixed community operations under its same
 origin-wide lock. The old deployed browser bundle is still unchanged.
 Tests exercise SDK transport and the local encrypted-session router.
+
+
+## Existing UI contract and HTTP boundary
+
+The new web-api adapter maps the current ALM UI endpoints to the fixed
+BFF operations. It keeps profile/favorite drafts in memory only, resets
+them on account changes, and binds cooperating UI mutations to the opaque
+record's non-secret random authentication-attempt ID. That ID is not a
+credential; the cookie, CSRF, live provider identity and RLS still govern
+authorization. A delayed cancellation can affect only its original
+attempt. Sensitive reauthentication rotates the attempt along with the
+provider session. Status can discover a changed login; mutations are not
+automatically replayed. The old browser bundle is not replaced yet.
+
+The generic Node HTTP adapter accepts only bounded POST bodies at /api/bff,
+rejects query strings, duplicated sensitive headers and unsupported body
+encoding, preserves multiple Set-Cookie headers, and uses no-store.
+Trusted ingress identity and the real database executor remain explicitly
+injected; the fixture uses loopback only. These tests are not a hosted
+browser or Supabase deployment. Real ingress, template transition, bundle
+cutover, native cookie behavior and actual Auth validation remain gates.
