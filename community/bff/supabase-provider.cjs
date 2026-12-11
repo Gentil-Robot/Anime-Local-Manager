@@ -4,8 +4,11 @@
 const {createClient}=require('@supabase/supabase-js');
 const S=require('../../public/community-security');
 const R=require('./registration-input.cjs');
+const Sensitive=require('./sensitive-input.cjs');
+const {createAuthSecurity}=require('../auth-security');
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/auth/v1/recover','/auth/v1/signup','/auth/v1/resend','/auth/v1/verify','/auth/v1/logout','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
+const SENSITIVE_RPC=new Set(['alm_begin_sensitive','alm_approve_sensitive','alm_confirm_mfa_enrollment','alm_authorize_factor_change','alm_finish_factor_change','alm_revoke_session','alm_revoke_other_sessions','alm_delete_account'].map(name=>'/rest/v1/rpc/'+name));
 const fail=code=>{throw Error(code);};
 function token(value){if(typeof value!=='string'||!value||Buffer.byteLength(value)>16384||/[\x00-\x20\x7f]/.test(value))fail('ALM_BFF_AUTH_INPUT');return value;}
 function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalThis.fetch,now=Date.now}={}){
@@ -14,7 +17,7 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
   let origin;try{origin=new URL(webOrigin);}catch{fail('ALM_BFF_AUTH_CONFIG');}
   if(origin.protocol!=='https:'||origin.origin!==webOrigin||origin.port||origin.username||origin.password)fail('ALM_BFF_AUTH_CONFIG');
  }
- function client(signal,accessToken,mfaFactor=null,noRefresh=false){
+ function client(signal,accessToken,mfaFactor=null,noRefresh=false,sensitive=false){
   if(!signal||signal.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
   const headers=accessToken?{Authorization:'Bearer '+token(accessToken)}:{};
   return createClient(url,publishableKey,{
@@ -24,7 +27,12 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
     const factorPath=mfaFactor&&['challenge','verify'].some(action=>target.pathname==='/auth/v1/factors/'+mfaFactor+'/'+action);
     // A seeded MFA client may never implicitly refresh outside the fenced
     // lifecycle. Its allowed factor endpoints are bound to one trusted ID.
-    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath)||((mfaFactor||noRefresh)&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
+    const method=String(init.method||'GET').toUpperCase();
+    const sensitivePath=sensitive&&(
+     (method==='POST'&&(SENSITIVE_RPC.has(target.pathname)||target.pathname==='/auth/v1/factors'||/^\/auth\/v1\/factors\/[a-f0-9-]{36}\/(challenge|verify)$/i.test(target.pathname)))||
+     (method==='DELETE'&&/^\/auth\/v1\/factors\/[a-f0-9-]{36}$/i.test(target.pathname))
+    );
+    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath&&!sensitivePath)||((mfaFactor||noRefresh)&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
     const combined=init.signal?AbortSignal.any([signal,init.signal]):signal;
     if(combined.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
     return fetchImpl(input,{...init,signal:combined,redirect:'error',cache:'no-store'});
@@ -175,6 +183,81 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
    return {passwordChanged:true,providerRevoked};
   }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
  }
+ // All calls below are made under the BFF's fenced session lease. Reuse
+ // the desktop/web proof protocol; its SQL RPCs check a genuinely fresh
+ // password session, trusted MFA, action/target and single-use grant.
+ async function sensitiveAction(record,operation,input,{signal}={}){
+  if(record.purpose!=='normal')fail('ALM_BFF_AUTH_INPUT');
+  const args=operation==='sensitive'?Sensitive.sensitiveInput(input):Sensitive.pendingInput(operation,input);
+  let sdk;
+  const check=reply=>{if(reply?.error)fail('ALM_BFF_AUTH_UNAVAILABLE');return reply?.data;};
+  async function current(){
+   const session=check(await sdk.auth.getSession())?.session;
+   const tokens=await fromAuth(sdk,{session,user:session?.user});
+   if(tokens.userId!==record.userId)fail('ALM_BFF_PROVIDER_IDENTITY');
+   return tokens;
+  }
+  try{
+   const proof=await validate(record,{signal});
+   if(proof.mfaRequired||proof.locked||record.accessExpiresAt<=now()+30000)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   sdk=client(signal,undefined,null,false,true);
+   const seeded=result(await sdk.auth.setSession({access_token:token(record.accessToken),refresh_token:token(record.refreshToken)}));
+   if(seeded.session?.access_token!==record.accessToken||seeded.session?.refresh_token!==record.refreshToken)fail('ALM_BFF_PROVIDER_IDENTITY');
+   const auth=createAuthSecurity(sdk,{check,now});
+   let setup=null,accepted=true;
+   if(operation==='sensitive'){
+    if(record.pendingEnrollment)fail('ALM_BFF_AUTH_INPUT');
+    const action=args.action;
+    if(action==='mfa-enroll')setup=Sensitive.enrollment(await auth.enroll(args));
+    else if(action==='mfa-remove'||action==='mfa-disable'){
+     await auth.changeFactor({...args,action:action==='mfa-remove'?'remove':'disable'});
+    }else{
+     await auth.executeAuthorized(action,args.target,args,async()=>{
+      const approved=await current();
+      if(approved.providerSessionId===record.providerSessionId)fail('ALM_BFF_PROVIDER_IDENTITY');
+      if(action==='delete')check(await sdk.rpc('alm_delete_account',{p_confirm:'DELETE'}));
+      else if(action==='revoke-session')check(await sdk.rpc('alm_revoke_session',{p_session:args.target}));
+      else if(action==='revoke')check(await sdk.rpc('alm_revoke_other_sessions',{}));
+      else fail('ALM_BFF_AUTH_INPUT');
+     });
+     if(action==='delete')return {deleted:true};
+    }
+   }else{
+    const pending=Sensitive.pending(record.pendingEnrollment,record);
+    if(pending.factorId!==args.factorId)fail('ALM_BFF_AUTH_INPUT');
+    const factors=check(await sdk.auth.mfa.listFactors())?.all;
+    if(!Array.isArray(factors)||factors.length>10)fail('ALM_BFF_PROVIDER_IDENTITY');
+    const factor=factors.find(f=>f.id===pending.factorId);
+    if(operation==='verifyEnrollment'){
+     if(pending.expiresAt<=now()||factor?.factor_type!=='totp'||factor?.status!=='unverified')fail('ALM_BFF_AUTH_INPUT');
+     const verified=await sdk.auth.mfa.challengeAndVerify({factorId:pending.factorId,code:args.code});
+     if(verified?.error?.code==='mfa_verification_failed')accepted=false;
+     else{
+      check(verified);
+      const next=await current();
+      if(next.providerSessionId!==record.providerSessionId)fail('ALM_BFF_PROVIDER_IDENTITY');
+      check(await sdk.rpc('alm_confirm_mfa_enrollment',{p_factor:pending.factorId}));
+     }
+    }else{
+     // Never use cancellation as an alternative factor-removal API.
+     if(proof.factors.some(f=>f.id===pending.factorId)||factor&&(factor.factor_type!=='totp'||factor.status!=='unverified'))fail('ALM_BFF_AUTH_INPUT');
+     if(factor)check(await sdk.auth.mfa.unenroll({factorId:pending.factorId}));
+    }
+   }
+   const tokens=await current();
+   if((operation==='sensitive')===(tokens.providerSessionId===record.providerSessionId))fail('ALM_BFF_PROVIDER_IDENTITY');
+   const verified=await validate(tokens,{signal});
+   if(verified.mfaRequired||verified.locked||(operation==='verifyEnrollment'&&accepted&&(verified.assurance!=='aal2'||!verified.factors.some(f=>f.id===args.factorId))))fail('ALM_BFF_PROVIDER_IDENTITY');
+   if(signal.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
+   return {tokens,setup,accepted};
+  }catch{
+   // A failed/ambiguous fresh proof may already have replaced the old
+   // provider session. Do not retain or restore an uncertain local record.
+   // Shared auth-security handles its own unsuccessful proof cleanup.
+   try{if(sdk&&!signal.aborted){const currentTokens=await current();await revoke(currentTokens,{signal});}}catch{}
+   fail('ALM_BFF_AUTH_UNAVAILABLE');
+  }
+ }
  async function revoke(record,{signal}={}){
   // Existing ALM RPC deletes only the authenticated provider session; no
   // global signOut or admin API. Report confirmation only on explicit success.
@@ -184,6 +267,6 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
    return result(await sdk.rpc('alm_logout_session',{})).ok===true;
   }catch{return false;}
  }
- return Object.freeze({login,signup,resendSignup,confirmSignup,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,revoke});
+ return Object.freeze({login,signup,resendSignup,confirmSignup,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,sensitiveAction,revoke});
 }
 module.exports={createSupabaseProvider};

@@ -4,8 +4,9 @@
 const B=require('./session-security.cjs');
 const S=require('../../public/community-security');
 const R=require('./registration-input.cjs');
+const Sensitive=require('./sensitive-input.cjs');
 const MAX_BODY=16*1024;
-const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery','/signup':'signup','/signup/resend':'resendSignup','/signup/confirm':'confirmSignup','/session/reset':'resetSession'});
+const ROUTES=Object.freeze({'/bootstrap':'bootstrap','/login':'login','/status':'status','/logout':'logout','/mfa/verify':'verifyMfa','/recovery/request':'requestRecovery','/recovery/verify':'verifyRecovery','/recovery/password':'finishRecovery','/signup':'signup','/signup/resend':'resendSignup','/signup/confirm':'confirmSignup','/session/reset':'resetSession','/sensitive':'sensitive','/mfa/enrollment/verify':'verifyEnrollment','/mfa/enrollment/cancel':'cancelEnrollment'});
 const reject=(status,code)=>({status,headers:B.noStoreHeaders(),body:{ok:false,code}});
 function parseBody(req,keys){
  if(!Buffer.isBuffer(req.rawBody)||req.rawBody.length<2||req.rawBody.length>MAX_BODY)throw Error('ALM_BFF_BODY');
@@ -17,7 +18,7 @@ function parseBody(req,keys){
  return value;
 }
 function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
- if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','resetSession','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
+ if(typeof origin!=='string'||!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!['issue','consume','allow'].every(k=>typeof preauth?.[k]==='function')||!['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery','revoke'].every(k=>typeof provider?.[k]==='function')||!['establish','status','verifyMfa','finishRecovery','sensitiveAction','resetSession','logout'].every(k=>typeof lifecycle?.[k]==='function'))throw Error('ALM_BFF_ROUTE_CONFIG');
  const csrfSecret=Buffer.from(csrfKey);
  function ok(response){return {status:200,...response};}
  async function handle(req,context){
@@ -27,8 +28,10 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
   try{B.assertSameOriginJson(req,origin);}catch{return reject(403,'ALM_BFF_REQUEST');}
   let body,id,nonce;
   try{
-   const fields={login:['email','password','captchaToken'],verifyMfa:['factorId','code'],requestRecovery:['email','captchaToken'],verifyRecovery:['tokenHash'],finishRecovery:['password'],signup:['email','password','captchaToken','birthDate','ageAttested','charterAccepted','charterVersion'],resendSignup:['email','captchaToken'],confirmSignup:['tokenHash']};
+   const fields={login:['email','password','captchaToken'],verifyMfa:['factorId','code'],requestRecovery:['email','captchaToken'],verifyRecovery:['tokenHash'],finishRecovery:['password'],signup:['email','password','captchaToken','birthDate','ageAttested','charterAccepted','charterVersion'],resendSignup:['email','captchaToken'],confirmSignup:['tokenHash'],sensitive:['action','target','password','captchaToken','factorId','code','name','confirm'],verifyEnrollment:['factorId','code'],cancelEnrollment:['factorId']};
    body=parseBody(req,fields[action]||[]);
+   if(action==='sensitive')Sensitive.sensitiveInput(body);
+   if(['verifyEnrollment','cancelEnrollment'].includes(action))Sensitive.pendingInput(action,body);
    if(action==='signup')R.registration(body);
    if(action==='resendSignup')R.emailCaptcha(body);
    if(action==='requestRecovery'&&(!S.email(body.email)||typeof body.captchaToken!=='string'||!body.captchaToken||body.captchaToken.length>2048))return reject(400,'ALM_BFF_REQUEST');
@@ -79,7 +82,7 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
    }
    if(!id)return reject(401,'ALM_BFF_LOGIN_REQUIRED');
    try{B.assertMutation(req,{origin,id,csrfKey:csrfSecret});}catch{return reject(403,'ALM_BFF_CSRF');}
-   try{return ok(action==='verifyMfa'?await lifecycle.verifyMfa(id,body):action==='finishRecovery'?await lifecycle.finishRecovery(id,body.password):await lifecycle[action](id));}catch{return reject(409,'ALM_BFF_SESSION_UNAVAILABLE');}
+   try{return ok(['sensitive','verifyEnrollment','cancelEnrollment'].includes(action)?await lifecycle.sensitiveAction(id,action,body):action==='verifyMfa'?await lifecycle.verifyMfa(id,body):action==='finishRecovery'?await lifecycle.finishRecovery(id,body.password):await lifecycle[action](id));}catch{return reject(409,'ALM_BFF_SESSION_UNAVAILABLE');}
   }catch{return reject(503,'ALM_BFF_UNAVAILABLE');}
  }
  return Object.freeze({handle});

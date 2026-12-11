@@ -4,6 +4,7 @@
 // This module is not a request router and accepts no untrusted provider object.
 const B=require('./session-security.cjs');
 const S=require('../../public/community-security');
+const Sensitive=require('./sensitive-input.cjs');
 const RECOVERY_MS=10*60000,REFRESH_MARGIN_MS=60000;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const fail=code=>{throw Error(code);};
@@ -25,7 +26,7 @@ function verified(value,record){
 }
 function deadline(record){return Math.min(record.absoluteExpiresAt,record.lastSeenAt+B.IDLE_MS);}
 function body(record,proof){
- return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'||proof.mfaRequired?proof.factors:[]};
+ return {connected:record.purpose==='normal'&&!proof.mfaRequired&&!proof.locked,user:{id:record.userId},mfaRequired:proof.mfaRequired,locked:proof.locked,recovery:record.purpose==='recovery',assurance:proof.assurance,factors:record.purpose==='normal'||proof.mfaRequired?proof.factors:[],...(record.pendingEnrollment?{pendingEnrollment:record.pendingEnrollment}:{})};
 }
 function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeoutMs=10000}){
  if(!Buffer.isBuffer(csrfKey)||csrfKey.length!==32||!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000||typeof now!=='function'||!['insert','acquire','commit','rotate','revoke','abandon','discardUnavailable'].every(k=>typeof store?.[k]==='function')||!['seal','open'].every(k=>typeof vault?.[k]==='function')||!['validate','refresh','verifyMfa','changeRecoveredPassword','revoke'].every(k=>typeof provider?.[k]==='function'))fail('ALM_BFF_LIFECYCLE_CONFIG');
@@ -121,6 +122,70 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(typeof password!=='string'||!S.password(password))fail('ALM_BFF_LIFECYCLE_INPUT');
   return runSession(id,null,password);
  }
+ async function sensitiveAction(id,operation,input){
+  const args=operation==='sensitive'?Sensitive.sensitiveInput(input):Sensitive.pendingInput(operation,input);
+  if(typeof provider.sensitiveAction!=='function')fail('ALM_BFF_LIFECYCLE_CONFIG');
+  const lease=await store.acquire(id);
+  if(!lease)fail('ALM_BFF_SESSION_UNAVAILABLE');
+  try{
+   const original=vault.open(id,lease.sealed).record;
+   if(original.absoluteExpiresAt!==lease.absoluteUntil||deadline(original)!==lease.idleUntil)fail('ALM_BFF_RECORD');
+   let record={...original},denied=null,out=null;
+   const proof=await bounded(async signal=>{
+    if(record.accessExpiresAt<=now()+REFRESH_MARGIN_MS){
+     const updated=credentials(await provider.refresh(record,{signal}));
+     if(updated.userId!==record.userId||updated.providerSessionId!==record.providerSessionId||updated.accessExpiresAt<=now())fail('ALM_BFF_PROVIDER_IDENTITY');
+     record={...record,...updated};
+    }
+    const before=verified(await provider.validate(record,{signal}),record);
+    if(record.purpose!=='normal'||before.mfaRequired||before.locked)denied='ALM_BFF_REAUTH_REQUIRED';
+    else if(operation==='sensitive'&&record.pendingEnrollment)denied='ALM_BFF_ENROLLMENT_PENDING';
+    else if(operation!=='sensitive'&&(!record.pendingEnrollment||record.pendingEnrollment.factorId!==args.factorId||(operation==='verifyEnrollment'&&record.pendingEnrollment.expiresAt<=now())))denied='ALM_BFF_REAUTH_REQUIRED';
+    if(denied)return before;
+    out=await provider.sensitiveAction(record,operation,args,{signal});
+    if(signal.aborted)fail('ALM_BFF_PROVIDER_TIMEOUT');
+    if(operation==='sensitive'&&args.action==='delete'){
+     if(out?.deleted!==true)fail('ALM_BFF_PROVIDER_IDENTITY');
+     return before;
+    }
+    const tokens=credentials(out?.tokens);
+    if(tokens.userId!==record.userId||tokens.accessExpiresAt<=now()||(operation==='sensitive')===(tokens.providerSessionId===record.providerSessionId)||typeof out.accepted!=='boolean')fail('ALM_BFF_PROVIDER_IDENTITY');
+    record={...record,...tokens};
+    if(operation==='sensitive'&&args.action==='mfa-enroll'){
+     if(!out.accepted)fail('ALM_BFF_PROVIDER_IDENTITY');
+     const setup=Sensitive.enrollment(out.setup);
+     record.pendingEnrollment={factorId:setup.id,expiresAt:Math.min(now()+Sensitive.ENROLL_MS,record.absoluteExpiresAt)};
+     out={accepted:true,setup};
+    }else{
+     if(out.setup!==null)fail('ALM_BFF_PROVIDER_IDENTITY');
+     if(operation==='verifyEnrollment'&&out.accepted||operation==='cancelEnrollment')delete record.pendingEnrollment;
+     out={accepted:out.accepted};
+    }
+    const after=verified(await provider.validate(record,{signal}),record);
+    if(after.mfaRequired||after.locked||(operation==='verifyEnrollment'&&out.accepted&&(after.assurance!=='aal2'||!after.factors.some(f=>f.id===args.factorId))))fail('ALM_BFF_PROVIDER_IDENTITY');
+    return after;
+   });
+   if(out?.deleted===true){
+    if(!await store.abandon(id,lease))fail('ALM_BFF_SESSION_UNAVAILABLE');
+    return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,connected:false,accountDeleted:true}};
+   }
+   record.lastSeenAt=now();record.assurance=proof.assurance;
+   const rotate=original.providerSessionId!==record.providerSessionId||original.assurance!==record.assurance||(!denied&&operation==='verifyEnrollment'&&out.accepted);
+   const next=rotate?B.newSessionId():id,sealed=vault.seal(next,record);
+   const saved=rotate?await store.rotate(id,lease,next,sealed,deadline(record)):await store.commit(id,lease,sealed,deadline(record));
+   if(!saved)fail('ALM_BFF_SESSION_UNAVAILABLE');
+   const reply=response(next,record,proof,rotate);
+   if(denied)Object.assign(reply.body,{ok:false,code:denied});
+   else{
+    reply.body.sensitiveAccepted=out.accepted;
+    if(out.setup)reply.body.enrollment={...out.setup,expiresAt:record.pendingEnrollment.expiresAt};
+   }
+   return reply;
+  }catch{
+   try{await store.abandon(id,lease);}catch{}
+   fail('ALM_BFF_SESSION_UNAVAILABLE');
+  }
+ }
  async function resetSession(id){
   // This is an explicit re-login action, not an automatic response to
   // a failed status check. The cooperating browser must hold its
@@ -143,6 +208,6 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};
  }
- return Object.freeze({establish,status,verifyMfa,finishRecovery,resetSession,logout});
+ return Object.freeze({establish,status,verifyMfa,finishRecovery,sensitiveAction,resetSession,logout});
 }
 module.exports={createSessionLifecycle};

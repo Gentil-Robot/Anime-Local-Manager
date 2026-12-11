@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 1682,
-      "sha256": "58ac1e785f82c13da04cd9d53ef6e8e5d64528d6b4ea0526a02f2cc0128d4546"
+      "bytes": 1794,
+      "sha256": "f6c8f8fac0ba4296b671182504ecb787d93857e62e8c34df2d9de70d44d24c36"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -117,18 +117,18 @@
     },
     {
       "path": "community/bff/auth-routes.cjs",
-      "bytes": 6955,
-      "sha256": "5e8971c6d3848dc34bf6072ccedcb2b69e8cbc681fd4d74c500e2e50eae034ef"
+      "bytes": 7570,
+      "sha256": "e28fe444ebed26be3234f4dc564de3c40d87c087a8f266ea38ed80755ed0f425"
     },
     {
       "path": "community/bff/browser-auth-transport.cjs",
-      "bytes": 4111,
-      "sha256": "2e7809589dc1e6dc751ba3fd03c1486e7a348b1d06c339e3466efe44d48cb528"
+      "bytes": 4977,
+      "sha256": "fdbb06e9bea79cb2039d7ad6cf94b348891615095eb01c87230b551cfe2ad779"
     },
     {
       "path": "community/bff/preauth-store.cjs",
-      "bytes": 3273,
-      "sha256": "fd89d8ae8cbcee952e3e75389cd88fe71a664d10b02c85d1e4d78418e953ebc0"
+      "bytes": 3325,
+      "sha256": "246c10698f6c5740beb6afa264e8b31666417e0d323d24310f528883605eca8e"
     },
     {
       "path": "community/bff/registration-input.cjs",
@@ -136,14 +136,19 @@
       "sha256": "702bef2fe0e00044c6a5479f34e66b3d426c1928d405027e0695d76f07ca896b"
     },
     {
+      "path": "community/bff/sensitive-input.cjs",
+      "bytes": 2699,
+      "sha256": "f9d30ceba1db400048742e6e9e9ed8673bd7a44d5d1fdd0d8480e133f45e83fd"
+    },
+    {
       "path": "community/bff/session-lifecycle.cjs",
-      "bytes": 10100,
-      "sha256": "25bdcdbb9fdd711c9724d2adb2225a114ff24b7cd0bda1adc5a27c2dc54c147e"
+      "bytes": 14248,
+      "sha256": "5dcb10a6fec584263ec31a108896eb11b9e59c898d0c138ff54e46579a980764"
     },
     {
       "path": "community/bff/session-security.cjs",
-      "bytes": 8638,
-      "sha256": "066484d0acb60317c575fe219e1739008b3c1dcbf3cdd5f54a6fc1ea68576e1b"
+      "bytes": 8867,
+      "sha256": "cc928105f57597fdf79b6f5b722dc568a2ede53d911e1bac668ea69adf937893"
     },
     {
       "path": "community/bff/session-store.cjs",
@@ -157,8 +162,8 @@
     },
     {
       "path": "community/bff/supabase-provider.cjs",
-      "bytes": 12435,
-      "sha256": "cefef25cea086774ff638e238c08d8498ce56fb4a1237129264335c929dbbc92"
+      "bytes": 17731,
+      "sha256": "306b4f1aca51e127c1165756e78bb1142c8f747b951a62d662a3cebd6a7282ed"
     },
     {
       "path": "community/content-entry.js",
@@ -1302,8 +1307,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 20852,
-      "sha256": "e9fb39477358aa4b90e5a9de47a2607590fb1a17bac2273fadc207e314b9c3fe"
+      "bytes": 22589,
+      "sha256": "127354565b5323972a0f05a275402ecb6d1b6fc338cf0866c676feadadf9fc88"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4486,6 +4491,11 @@
       "sha256": "8324cad3e167ab68c453032873d4699d5cb1b044f454988f4db7db64720fd8a2"
     },
     {
+      "path": "scripts/test-v221-bff-sensitive.cjs",
+      "bytes": 5959,
+      "sha256": "70c7f588d358c002646b29562a86e3cacfd14bc6bd468404473b03aedbf0f407"
+    },
+    {
       "path": "scripts/test-v221-bff-store.cjs",
       "bytes": 5300,
       "sha256": "e309fa66d3d1800c29f7ba83bffe9d126c946496c7f1f18229270481ce89b299"
@@ -4517,8 +4527,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 8192,
-      "sha256": "b6ba88ec76e7e633661e18be74b849ec0e0e661bc6207729ecd116689e6edb51"
+      "bytes": 8235,
+      "sha256": "c7c3b8dcddefed930b8b82a670e2fd62596cd9b6f840be69c609e2b3766f6700"
     },
     {
       "path": "scripts/verify-native.cjs",

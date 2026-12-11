@@ -345,3 +345,32 @@ navigation/disconnection, deployment ingress, and cookie processing
 still require isolated browser end-to-end testing. A non-cooperating
 client is not made safe by Web Locks; server-side identity, leases and
 CSRF remain mandatory. Reference: MDN Web Locks API, 11 December 2026.
+
+
+## Sensitive reauthentication and factor-management candidate
+
+The BFF reuses community/auth-security.js and its existing one-use SQL
+proof protocol for enrollment, factor removal/disable, other-session
+revocation and explicit account deletion. The approved provider session
+replaces the prior one; the local record is committed only under its
+fenced lease, with a new opaque cookie when the provider identity changes.
+All sensitive requests use fixed action/field contracts, password and
+captcha, existing trusted TOTP proof where required, exact Origin and
+session CSRF, and shared rate limits. Recovery or MFA-pending sessions
+cannot invoke these operations. No arbitrary RPC proxy or privileged key.
+
+Pending enrollment stores only factor ID and bounded deadline in the
+encrypted record, not password or TOTP secret. Completion checks the
+provider-owned unverified factor and calls alm_confirm_mfa_enrollment;
+cancel refuses a verified/trusted factor. The setup response alone may
+contain the TOTP secret and URI, never raw provider HTML. A failed
+verification code retains the pending enrollment; ambiguous provider
+failures abandon the local record and require login. Account deletion
+reports success only after the existing explicit DELETE confirmation and
+one-use SQL proof have completed. Tests are offline, not live operations.
+The existing SQL authorization regression is included in web review;
+the new PGlite lifecycle suite exercises rotation, denial, persistence
+and final deletion. Actual provider enrollment/removal and browser flows
+still need isolated Auth end-to-end testing before activation. The
+10-second total provider budget may need measurement in staging; no
+timeout weakening or live settings changes made.

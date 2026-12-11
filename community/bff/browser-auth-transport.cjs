@@ -7,7 +7,7 @@ const ROUTES=Object.freeze({
  login:'/login',signup:'/signup',resendSignup:'/signup/resend',confirmSignup:'/signup/confirm',
  requestRecovery:'/recovery/request',verifyRecovery:'/recovery/verify',
  status:'/status',verifyMfa:'/mfa/verify',finishRecovery:'/recovery/password',
- resetSession:'/session/reset',logout:'/logout'
+ resetSession:'/session/reset',logout:'/logout',sensitive:'/sensitive',verifyEnrollment:'/mfa/enrollment/verify',cancelEnrollment:'/mfa/enrollment/cancel'
 });
 const PUBLIC_ACTIONS=new Set(['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery']);
 const fail=code=>{throw Error(code);};
@@ -28,10 +28,16 @@ function createBrowserAuthTransport({locks,fetchImpl}){
   if(!value||Object.getPrototypeOf(value)!==Object.prototype)fail('ALM_BFF_RESPONSE');
   // No bearer tokens, cookie identifiers or arbitrary provider responses
   // belong in the public transport contract.
-  const allowed=new Set(['ok','code','accepted','confirmed','loginRequired','hasSession','csrfToken','connected','user','mfaRequired','locked','recovery','assurance','factors','mfaAccepted','passwordChanged','providerRevoked','localRevoked','reset']);
+  const allowed=new Set(['ok','code','accepted','confirmed','loginRequired','hasSession','csrfToken','connected','user','mfaRequired','locked','recovery','assurance','factors','mfaAccepted','passwordChanged','providerRevoked','localRevoked','reset','sensitiveAccepted','accountDeleted','pendingEnrollment','enrollment']);
   if(Object.keys(value).some(k=>!allowed.has(k)))fail('ALM_BFF_RESPONSE');
   if(value.user!==undefined&&(!value.user||Object.keys(value.user).length!==1||typeof value.user.id!=='string'))fail('ALM_BFF_RESPONSE');
   if(value.factors!==undefined&&(!Array.isArray(value.factors)||value.factors.length>10||value.factors.some(f=>!f||Object.keys(f).length!==3||typeof f.id!=='string'||typeof f.name!=='string'||f.type!=='totp')))fail('ALM_BFF_RESPONSE');
+  const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+  if(value.pendingEnrollment!==undefined&&(!value.pendingEnrollment||Object.keys(value.pendingEnrollment).length!==2||!uuid(value.pendingEnrollment.factorId)||!Number.isSafeInteger(value.pendingEnrollment.expiresAt)))fail('ALM_BFF_RESPONSE');
+  if(value.enrollment!==undefined){
+   const e=value.enrollment;
+   if(route!=='/sensitive'||!e||Object.keys(e).length!==4||!uuid(e.id)||typeof e.secret!=='string'||!/^[A-Z2-7]{16,256}$/i.test(e.secret)||typeof e.uri!=='string'||!e.uri.startsWith('otpauth://totp/')||e.uri.length>2048||!Number.isSafeInteger(e.expiresAt))fail('ALM_BFF_RESPONSE');
+  }
   const {csrfToken,...publicBody}=value;
   return {status:response.status,body:publicBody,csrfToken};
  }
