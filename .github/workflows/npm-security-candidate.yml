@@ -6,16 +6,21 @@ on:
       - '.github/workflows/npm-security-candidate.yml'
       - 'package.json'
       - 'package-lock.json'
+      - 'scripts/test-beta82-build-security.cjs'
 permissions:
   contents: read
 jobs:
-  resolve:
+  native-candidate:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/v2.2.1-graphify-local'
-    runs-on: windows-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: pwsh
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    timeout-minutes: 90
+    env:
+      ELECTRON_CACHE: ${{ runner.temp }}/alm-electron
+      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-builder
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -25,53 +30,54 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Resolve exact candidate with stable v26 builder
+      - name: Confirm exact registry integrity for patched packages
+        shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          npm view electron-builder@26.18.1 dist --json --registry=https://registry.npmjs.org/
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          foreach ($loc in @('node_modules/electron-builder','node_modules/tar','node_modules/ws','node_modules/node-gyp/node_modules/undici','node_modules/cross-spawn')) {
+            $entry = $lock.packages[$loc]
+            $name = ($loc -split '/node_modules/|^node_modules/')[-1]
+            $registry = npm view "$name@$($entry.version)" dist --json --registry=https://registry.npmjs.org/
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $dist = ($registry -join "`n") | ConvertFrom-Json
+            if ($entry.integrity -cne $dist.integrity -or $entry.resolved -cne $dist.tarball) { throw "Registry mismatch: $name" }
+          }
+          node scripts/test-beta82-build-security.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm view tar@8.1.7 dist --json --registry=https://registry.npmjs.org/
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm view ws@8.23.2 dist --json --registry=https://registry.npmjs.org/
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm pkg set overrides.tar=8.1.7 overrides.ws=8.23.2
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm install --package-lock-only --ignore-scripts --save-dev --save-exact electron-builder@26.18.1 --no-audit --no-fund --registry=https://registry.npmjs.org/
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node -e "const a=require('node:assert/strict'),c=require('node:child_process'),f=require('node:fs');const old=JSON.parse(c.execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'})),cur=require('./package-lock.json');const prod=l=>Object.fromEntries(Object.entries(l.packages).filter(([k,v])=>k&&!v.dev));a.deepEqual(prod(cur),prod(old));const p=require('./package.json');a.equal(p.devDependencies['electron-builder'],'26.18.1');for(const [k,v] of Object.entries(cur.packages)){if(k.endsWith('/tar')||k.endsWith('/ws')){a.equal(v.version,k.endsWith('/tar')?'8.1.7':'8.23.2');a.equal(v.dev,true)}}a.equal(cur.packages['node_modules/cross-spawn'].version,'7.1.2');a.equal(cur.packages['node_modules/cross-spawn'].dev,true)"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Review public dependency lock delta
+      - name: Install audited locked dependencies
+        shell: bash
         run: |
-          git --no-pager diff --no-ext-diff -- package.json package-lock.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Audit candidate (never lower existing gates)
-        run: |
-          npm audit --omit=dev --audit-level=low
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm audit --audit-level=high --json > "$env:RUNNER_TEMP/npm-candidate-audit.json"
-          $auditExit = $LASTEXITCODE
-          Get-Content "$env:RUNNER_TEMP/npm-candidate-audit.json"
-          if ($auditExit -ne 0) { exit $auditExit }
-      - name: Validate candidate install and ALM tests
-        run: |
-          node -e "const f=require('node:fs'),c=require('node:crypto'),m=require('./SOURCE-MANIFEST.json');for(const p of ['package.json','package-lock.json']){const b=f.readFileSync(p),e=m.files.find(x=>x.path===p);e.bytes=b.length;e.sha256=c.createHash('sha256').update(b).digest('hex')}f.writeFileSync('SOURCE-MANIFEST.json',JSON.stringify(m,null,2)+'\n')"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          set -euo pipefail
           npm ci
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/check-source-files.js
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/audit-publication.cjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node scripts/verify-project.js
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Save review-only candidate lock and audit (not a release)
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: ALM-npm-security-candidate
-          path: |
-            package.json
-            package-lock.json
-            ${{ runner.temp }}/npm-candidate-audit.json
-          if-no-files-found: warn
-          retention-days: 7
+          npm audit --omit=dev --audit-level=low
+          npm audit --audit-level=high
+      - name: Linux disposable runner prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libfuse2t64 libgtk-3-0t64 libnss3 libgbm1 libasound2t64
+      - name: Native ALM runtime and MFA tests (Windows)
+        if: runner.os == 'Windows'
+        run: node scripts/verify-native.cjs
+      - name: Native runtime checks (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a node scripts/test-v220-runtime-security.cjs
+          xvfb-run -a node scripts/verify-native.cjs
+      - name: Build isolated VM preview without publication
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+        run: node scripts/build-v220-vm-preview.cjs
+      - name: Verify native installer in disposable Windows runner
+        if: runner.os == 'Windows'
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          ALM_INSTALLER_TEST_DISPOSABLE: '1'
+        run: node scripts/v220-smoke-preview.cjs
+      - name: Verify native Linux preview in disposable runner
+        if: runner.os == 'Linux'
+        env:
+          ALM_VM_PREVIEW_BUILD: '1'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: xvfb-run -a node scripts/v220-smoke-linux.cjs

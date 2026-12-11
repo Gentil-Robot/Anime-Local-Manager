@@ -12,12 +12,22 @@ const wanted = new Map([
   ['node_modules/multer', ['2.5.0', 'sha512-BsqOzYGVq49JcW2IzoSAxeKYRevb+dGGPPWleOR8Lrlk4igwxu1/9pwSXlByhCb7MVZDrNJFC0IBP5/O5nLYRw==']],
   ['node_modules/fast-uri', ['3.1.9', 'sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==']],
   ['node_modules/undici', ['7.30.1', 'sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==']],
-  ['node_modules/node-gyp/node_modules/undici', ['6.29.1', 'sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA==']],
+  ['node_modules/node-gyp/node_modules/undici', ['6.29.2', 'sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==']],
+  ['node_modules/electron-builder', ['26.18.1', 'sha512-uA3To9X/D4ozwP8k/o/MCfKi/xETyPV0FkhTaqdgIT679uexsQ8QFE+PhF8x6PY8W1jIJrw9/yadTuOWTpmAew==']],
+  ['node_modules/tar', ['8.1.7', 'sha512-3UV/00hTZUoslA2syKZQlFlQwxNwy40Qcy3YCKBV3dOCkhbseSsF3GtTRXoFAoJXFtfm7QrBM0nkfj0CQED+AQ==']],
+  ['node_modules/ws', ['8.23.2', 'sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==']],
+  ['node_modules/cross-spawn', ['7.1.2', 'sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==']],
 ]);
 assert.equal(pkg.version, '2.2.0');
 assert.equal(lock.version, pkg.version);
 assert.equal(lock.lockfileVersion, 3);
 assert.equal(pkg.dependencies.multer, '2.5.0');
+assert.equal(pkg.devDependencies['electron-builder'], '26.18.1');
+assert.equal(pkg.overrides.tar, '8.1.7');
+assert.equal(pkg.overrides.ws, '8.23.2');
+for (const loc of ['node_modules/node-gyp/node_modules/undici','node_modules/electron-builder','node_modules/tar','node_modules/ws','node_modules/cross-spawn']) {
+  assert.equal(lock.packages[loc].dev, true, 'Build-only package became a production dependency: ' + loc);
+}
 for (const group of ['dependencies', 'devDependencies']) {
   assert.deepEqual(lock.packages[''][group], pkg[group], 'Package roots must stay synchronized: ' + group);
 }
@@ -31,9 +41,9 @@ for (const [loc, [version, integrity]] of wanted) {
   assert.equal(Buffer.from(integrity.substring(7), 'base64').length, 64, 'Invalid SHA-512 digest for ' + loc);
 }
 for (const [loc, dep] of Object.entries(lock.packages)) {
-  if (/\/node_modules\/(?:body-parser|multer|fast-uri|undici)$/.test('/' + loc)) {
+  if (/\/node_modules\/(?:body-parser|multer|fast-uri|undici|electron-builder|tar|ws|cross-spawn)$/.test('/' + loc)) {
     assert.ok(wanted.has(loc), 'Unreviewed extra instance of vulnerable dependency: ' + loc);
   }
 }
 assert.equal(lock.packages['node_modules/express'].dependencies['body-parser'], '~1.20.5', 'Express-compatible fixed body-parser release must remain within its required range');
-console.log('OK Beta82 security lock: five patched lock entries, SHA-512, compatible Express 4.22.3, exact multer 2.5.0, no unreviewed duplicates.');
+console.log('OK Beta82 security lock: nine reviewed lock entries, SHA-512, compatible Express 4.22.3, exact multer 2.5.0, no unreviewed duplicates.');

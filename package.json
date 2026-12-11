@@ -106,7 +106,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
     "electron": "45.5.0",
-    "electron-builder": "26.16.1",
+    "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0",
     "qrcode": "1.5.4"
@@ -220,7 +220,9 @@
     "npm": ">=10"
   },
   "overrides": {
-    "@electron/get": "5.1.0"
+    "@electron/get": "5.1.0",
+    "tar": "8.1.7",
+    "ws": "8.23.2"
   },
   "homepage": "https://animelocalmanager.com/"
 }
