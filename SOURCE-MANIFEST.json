@@ -1292,8 +1292,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 15194,
-      "sha256": "59a4dc39ac9c8072226ffbac9622e9b8a68988af81666675005d0444a7076a92"
+      "bytes": 15482,
+      "sha256": "66d8674147bc08a3e590ebb1aca5fca37f4217159dc8ab7ddb7257f5e5af4e17"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4467,8 +4467,8 @@
     },
     {
       "path": "scripts/test-v221-bff-provider.cjs",
-      "bytes": 6809,
-      "sha256": "c3226e79faa571dc2a4a99df44b7a37092e63104cf09ad4920cd64757ead98a3"
+      "bytes": 6922,
+      "sha256": "bb5b1088d1afc29ea9f2067b1a6eb756964e752d892fcdc3b7fc01a099952d5e"
     },
     {
       "path": "scripts/test-v221-bff-routes.cjs",

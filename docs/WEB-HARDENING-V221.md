@@ -251,3 +251,8 @@ and error codes, checked 11 December 2026. Changelog markdown inaccessible.
 This is not yet a browser-integrated or deployed BFF. Enrollment/removal,
 sensitive reauthentication, signup/confirmation/recovery, safe cookie
 reset and the community routes remain separate tasks.
+
+The first MFA SDK fixture omitted the Auth response API-version header.
+The SDK's modern structured `code` parsing depends on that header (legacy
+responses use `error_code`). The fixture now models the actual versioned
+response. Runtime error handling remains fail closed and unchanged.

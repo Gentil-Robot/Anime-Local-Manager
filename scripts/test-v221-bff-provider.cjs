@@ -12,7 +12,8 @@ function jwt(extra={}){
 }
 let active=jwt(),refresh='fixture-refresh',user={id:uid,aud:'authenticated',role:'authenticated',email:'fixture@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',app_metadata:{},user_metadata:{aal:'aal2',mfa_required:false},created_at:'2026-01-01T00:00:00Z'};
 let policy={version:1,required:true,locked:false,currentLevel:'aal1',factors:[{id:factorId,name:'Fixture',type:'totp'}]},revoked=false,failRpc=false,refreshClaims={},calls=[];
-const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
+// Auth SDK uses the response API version to select the modern error code.
+const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json','x-supabase-api-version':'2024-01-01'}});
 async function fetchImpl(input,init){
  const target=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url),h=new Headers(init.headers);
  assert.equal(target.origin,url);assert.equal(init.redirect,'error');assert.equal(init.cache,'no-store');assert(!init.signal.aborted);
