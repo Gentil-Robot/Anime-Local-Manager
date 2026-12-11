@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "name": "sqlite",
+      "query": "SQLite library tasks recovery"
+    },
+    {
+      "name": "ipc",
+      "query": "Electron preload IPC validation"
+    },
+    {
+      "name": "providers",
+      "query": "AniList MAL provider cooldown"
+    },
+    {
+      "name": "sessions",
+      "query": "Supabase MFA session security"
+    },
+    {
+      "name": "checkpoint",
+      "query": "season relation checkpoint putBatch"
+    },
+    {
+      "name": "library",
+      "query": "checkedLibraryItems writeCompletionAnimes"
+    }
+  ]
+}

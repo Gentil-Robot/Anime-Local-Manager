@@ -860,7 +860,7 @@ check("Dictionnaire : exemples visuels issus de la metadata locale", () => {
 });
 
 check("Package Node 22 et fichiers de release", () => {
-  assert.strictEqual(packageJson.engines?.node, "^22.23.5 || ^24.22.3");
+  assert.strictEqual(packageJson.engines?.node, "^22.24.0 || ^24.24.0");
   const files = packageJson.build?.files || [];
   for (const name of ["README.md", "LICENSE"]) {
     assert(files.includes(name), `fichier de release absent: ${name}`);

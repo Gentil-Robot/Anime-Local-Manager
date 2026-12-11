@@ -5,10 +5,15 @@ const {smokeEnvironment,validateProof}=require('./smoke-windows');
 // Cross-version compatibility uses the released binary and a disposable fixture,
 // never the real user's profile. Preview uses separate identities; distribution
 // explicitly installs the new binary over the previous installation.
-const previousRelease=Object.freeze({
+const previousV213=Object.freeze({
  version:'2.1.3',electron:'45.3.3',expectedCount:30430,bytes:363697627,
  sha256:'22d8b1c17aaf6be232ea37bfc253ca3c4727170fb6b2ee1e11dc7afe65debbc4',
  url:'https://github.com/Gentil-Robot/Anime-Local-Manager/releases/download/v2.1.3/Anime-Local-Manager-2.1.3-Setup-x64.exe'
+});
+const previousV220=Object.freeze({
+ version:'2.2.0',electron:'45.5.0',expectedCount:30430,bytes:363924395,
+ sha256:'6b4f7743a4af32aad895d2391a89d13addb7f65cf4bd92a75a328aba59ef6244',
+ url:'https://github.com/Gentil-Robot/Anime-Local-Manager/releases/download/v2.2.0/Anime-Local-Manager-2.2.0-Setup-x64.exe'
 });
 function fixtureSnapshot(profile,nonce){
  const {DatabaseSync}=require('node:sqlite'),directory=path.join(profile,'data');
@@ -28,7 +33,10 @@ function fixtureSnapshot(profile,nonce){
 }
 async function verifyPreviousVersion(installedExe,options){
  if(process.env.GITHUB_ACTIONS!=='true'||process.env.ALM_INSTALLER_TEST_DISPOSABLE!=='1')throw Error('ALM_UPGRADE_DISPOSABLE_RUNNER_REQUIRED');
- const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'alm-v213-installer-')),profile=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'alm-release-'))),nonce=crypto.randomBytes(32).toString('hex');
+ const preview221=options.version==='2.2.1';
+ if(preview221&&(process.env.ALM_VM_PREVIEW_TARGET!=='2.2.1'||options.upgradeInstaller))throw Error('ALM_V221_PREVIOUS_PREVIEW_REQUIRED');
+ const previousRelease=preview221?previousV220:previousV213;
+ const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'alm-previous-installer-')),profile=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'alm-release-'))),nonce=crypto.randomBytes(32).toString('hex');
  const oldInstaller=path.join(temporary,'previous.exe'),installDir=path.join(temporary,'installed'),proofFile=path.join(profile,'smoke-result.json');
  const replace=Boolean(options.upgradeInstaller);
  if(replace&&(!options.expectedAsarSha256||!options.expectedExeSha256))throw Error('ALM_UPGRADE_EXPECTED_HASHES_REQUIRED');

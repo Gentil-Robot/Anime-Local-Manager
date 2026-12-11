@@ -184,6 +184,7 @@
     "scripts/test-beta82-engine-callbacks.cjs",
     "scripts/test-beta82-public-encoding.cjs",
     "scripts/test-beta82-anilist-network.cjs",
+    "scripts/test-v221-season-cooldown.cjs",
     "scripts/test-beta82-delete-confirmation.cjs",
     "scripts/test-beta82-betaseries-network.cjs",
     "scripts/test-release-v200.cjs",
