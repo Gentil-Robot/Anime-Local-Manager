@@ -193,3 +193,30 @@ Auth server-side client and user sessions (11 December 2026). The markdown
 changelog endpoint was inaccessible. This is still an offline candidate;
 pre-auth bootstrap, routes, recovery/MFA actions and browser integration
 remain open. No live session or database changed.
+
+
+## Pre-authentication and offline HTTP contract
+
+The review-only private schema now includes one-use nonce hashes (5-minute
+expiry) and shared fixed-window rate counters. Raw client identifiers are
+not stored; a separate server HMAC key hashes the trusted ingress identity.
+Proposed limits per five minutes: bootstrap 30, login 10, status 120,
+logout 30. The eventual Vercel adapter must derive the normalized client
+identity from trusted platform ingress, not a caller-controlled header,
+and add perimeter limits and scheduled bounded cleanup.
+
+`auth-routes.cjs` accepts four exact POST/JSON routes, validates the configured
+HTTPS Origin, Fetch Metadata, bounded raw UTF-8 body, exact field allowlists
+and session or pre-auth CSRF. The bootstrap nonce is HttpOnly, Secure,
+SameSite=Strict and consumed atomically before a login request. A fresh
+session ID is issued only on successful establishment. Status and logout
+require the session CSRF; the response never contains bearer tokens.
+No arbitrary RPC, table, or URL proxy. A bootstrap session-cookie hint is
+not proof of authentication. Errors do not expose provider details.
+
+This router is not mounted. Before integration, implement a safe expired/
+replaced-cookie recovery protocol and cross-tab request coordination,
+trusted ingress/body streaming and cleanup; finish signup/confirmation,
+recovery, MFA enrollment/reauthentication and community routes. The
+database schema remains a PGlite review fixture, not an applied migration.
+No changes to production, existing web UI or browser bundle.

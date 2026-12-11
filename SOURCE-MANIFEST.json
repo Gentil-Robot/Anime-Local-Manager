@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 1631,
-      "sha256": "faae1514fd796837c6cb80b803e3a6112d0116666c38b49fcfe15762de5acf36"
+      "bytes": 1682,
+      "sha256": "58ac1e785f82c13da04cd9d53ef6e8e5d64528d6b4ea0526a02f2cc0128d4546"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -116,14 +116,24 @@
       "sha256": "8d5d64d754434b2da442c23e655b7740f0d896643c1cc9013d7be2521cc040c6"
     },
     {
+      "path": "community/bff/auth-routes.cjs",
+      "bytes": 4209,
+      "sha256": "d6448a6a8c791f83f0f7f45bd67c23eba8994296b04c67fe9f15bd514c66085a"
+    },
+    {
+      "path": "community/bff/preauth-store.cjs",
+      "bytes": 2924,
+      "sha256": "9c5296836a73c133d1040d1f57e0c6e93a44b2a49b916537e210ee76693f9420"
+    },
+    {
       "path": "community/bff/session-lifecycle.cjs",
       "bytes": 6715,
       "sha256": "8ef955ba54f61a984cc24923abf1a8be7a65436ebc7aae795c72070eaed84c2a"
     },
     {
       "path": "community/bff/session-security.cjs",
-      "bytes": 7746,
-      "sha256": "5140e9fb843838bf68eb7a3045a2f747fdd07bcbea256621a1b506b15cb15d55"
+      "bytes": 8638,
+      "sha256": "066484d0acb60317c575fe219e1739008b3c1dcbf3cdd5f54a6fc1ea68576e1b"
     },
     {
       "path": "community/bff/session-store.cjs",
@@ -132,8 +142,8 @@
     },
     {
       "path": "community/bff/session-store.review.sql",
-      "bytes": 1852,
-      "sha256": "1fa093a4f33ec09bacaa8fe09fe8349f82f1fc1d00d0717d8bb6db0437d40d8b"
+      "bytes": 3421,
+      "sha256": "a752aeef4a25c6ee21336116f30b6a76437f8e2acc84bf6e7d91ccb5c16f23be"
     },
     {
       "path": "community/bff/supabase-provider.cjs",
@@ -1282,8 +1292,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 11847,
-      "sha256": "6ae7a35c047688e231da743f8bfccc5f0d4b09bf14b38c230aac1b59b4980540"
+      "bytes": 13400,
+      "sha256": "243dee6bd70657b11936cbaf979b8bddb05dc1dbc04f82df3cc9903094640fec"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4461,6 +4471,11 @@
       "sha256": "9355f45a3c7a6d5fe6bbcf0fe4ef94b49e0e51e51e98e8d604fc9514f95f6ab1"
     },
     {
+      "path": "scripts/test-v221-bff-routes.cjs",
+      "bytes": 7089,
+      "sha256": "0f36d1649784bc52ccb2f668a5b8918ec14801290fb65bbe2c5cdfc4e6a2936a"
+    },
+    {
       "path": "scripts/test-v221-bff-store.cjs",
       "bytes": 5300,
       "sha256": "e309fa66d3d1800c29f7ba83bffe9d126c946496c7f1f18229270481ce89b299"
@@ -4492,8 +4507,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 8152,
-      "sha256": "b2435e2846c8cec8bfe165f3a2624d7b3971d036eabc3a4fb2c7d488d744168c"
+      "bytes": 8192,
+      "sha256": "b6ba88ec76e7e633661e18be74b849ec0e0e661bc6207729ecd116689e6edb51"
     },
     {
       "path": "scripts/verify-native.cjs",

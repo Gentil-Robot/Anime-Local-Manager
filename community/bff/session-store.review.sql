@@ -25,3 +25,27 @@ alter table alm_bff_private.session_records force row level security;
 create policy alm_bff_runtime_only on alm_bff_private.session_records
   for all to alm_bff_runtime using (true) with check (true);
 grant select,insert,update,delete on alm_bff_private.session_records to alm_bff_runtime;
+
+
+-- Pre-login nonces contain only a hash and expiry. Shared fixed-window
+-- rate counters contain only a keyed hash of a trusted ingress identity.
+create table alm_bff_private.preauth_nonces (
+  nonce_hash text primary key check (nonce_hash ~ '^[a-f0-9]{64}$'),
+  expires_at bigint not null check (expires_at > 0)
+);
+create index alm_bff_preauth_expiry on alm_bff_private.preauth_nonces (expires_at);
+create table alm_bff_private.auth_rate_windows (
+  bucket_hash text primary key check (bucket_hash ~ '^[a-f0-9]{64}$'),
+  window_until bigint not null check (window_until > 0),
+  hits integer not null check (hits between 1 and 120)
+);
+create index alm_bff_rate_expiry on alm_bff_private.auth_rate_windows (window_until);
+revoke all on alm_bff_private.preauth_nonces, alm_bff_private.auth_rate_windows from public, anon, authenticated, service_role;
+alter table alm_bff_private.preauth_nonces enable row level security;
+alter table alm_bff_private.preauth_nonces force row level security;
+alter table alm_bff_private.auth_rate_windows enable row level security;
+alter table alm_bff_private.auth_rate_windows force row level security;
+create policy alm_bff_preauth_runtime on alm_bff_private.preauth_nonces for all to alm_bff_runtime using (true) with check (true);
+create policy alm_bff_rate_runtime on alm_bff_private.auth_rate_windows for all to alm_bff_runtime using (true) with check (true);
+grant select,insert,delete on alm_bff_private.preauth_nonces to alm_bff_runtime;
+grant select,insert,update,delete on alm_bff_private.auth_rate_windows to alm_bff_runtime;

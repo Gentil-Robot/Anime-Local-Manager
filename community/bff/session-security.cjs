@@ -2,7 +2,7 @@
 // Server-only foundation. No browser import, HTTP endpoint or persistent store
 // until the BFF integration is reviewed. Never log inputs or decrypted records.
 const crypto=require('node:crypto');
-const COOKIE='__Host-alm_session',ID_BYTES=32,ID_LENGTH=43;
+const COOKIE='__Host-alm_session',PREAUTH_COOKIE='__Host-alm_pre_auth',PREAUTH_AGE=300,ID_BYTES=32,ID_LENGTH=43;
 const MAX_COOKIE_AGE=8*3600,MAX_TOKEN_BYTES=16384,MAX_SEALED_LENGTH=65536;
 const IDLE_MS=30*60000,MAX_AGE_MS=MAX_COOKIE_AGE*1000;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -17,19 +17,23 @@ function decode(text,bytes,max=MAX_SEALED_LENGTH){
 function sessionId(value){decode(value,ID_BYTES,ID_LENGTH);return value;}
 function newSessionId(){return crypto.randomBytes(ID_BYTES).toString('base64url');}
 function sessionKey(id){return crypto.createHash('sha256').update(sessionId(id)).digest('hex');}
-function readSessionCookie(header){
+function readOpaqueCookie(header,cookieName){
  if(header==null||header==='')return null;
  if(typeof header!=='string'||header.length>8192)fail('ALM_BFF_COOKIE');
  let found=null;
  for(const part of header.split(';')){
   const index=part.indexOf('=');
   const name=(index<0?part:part.slice(0,index)).trim();
-  if(name!==COOKIE)continue;
+  if(name!==cookieName)continue;
   if(found!==null||index<0)fail('ALM_BFF_COOKIE');
   try{found=sessionId(part.slice(index+1).trim());}catch{fail('ALM_BFF_COOKIE');}
  }
  return found;
 }
+function readSessionCookie(header){return readOpaqueCookie(header,COOKIE);}
+function readPreauthCookie(header){return readOpaqueCookie(header,PREAUTH_COOKIE);}
+function preauthCookie(id){return PREAUTH_COOKIE+'='+sessionId(id)+'; Path=/; Max-Age='+PREAUTH_AGE+'; Secure; HttpOnly; SameSite=Strict';}
+function clearPreauthCookie(){return PREAUTH_COOKIE+'=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict';}
 function cookie(id,maxAge=MAX_COOKIE_AGE){
  sessionId(id);
  if(!Number.isSafeInteger(maxAge)||maxAge<1||maxAge>MAX_COOKIE_AGE)fail('ALM_BFF_COOKIE_AGE');
@@ -43,8 +47,9 @@ function keyBytes(key){
 function csrfToken(id,key){
  return crypto.createHmac('sha256',keyBytes(key)).update('ALM BFF CSRF v1\0').update(sessionId(id)).digest('base64url');
 }
-function validCsrf(id,token,key){
- const expected=Buffer.from(csrfToken(id,key),'base64url');
+function preauthCsrf(id,key){return crypto.createHmac('sha256',keyBytes(key)).update('ALM BFF preauth CSRF v1\0').update(sessionId(id)).digest('base64url');}
+function validCsrf(id,token,key,preauth=false){
+ const expected=Buffer.from((preauth?preauthCsrf:csrfToken)(id,key),'base64url');
  let supplied;try{supplied=decode(token,32,43);}catch{return false;}
  return crypto.timingSafeEqual(expected,supplied);
 }
@@ -62,13 +67,17 @@ function header(headers,name){
 }
 // Route-specific allowlist, same-origin POST only; read endpoints must also
 // prevent cross-site data reads and use no-store. Never trust forwarded Host.
-function assertMutation(req,{origin,id,csrfKey}){
+function assertSameOriginJson(req,origin){
  const trusted=exactOrigin(origin),headers=req?.headers;
  if(req?.method!=='POST')fail('ALM_BFF_METHOD');
  if(header(headers,'origin')!==trusted)fail('ALM_BFF_ORIGIN');
  const site=header(headers,'sec-fetch-site');
  if(site!==undefined&&site!=='same-origin')fail('ALM_BFF_ORIGIN');
  if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(header(headers,'content-type')||''))fail('ALM_BFF_CONTENT_TYPE');
+}
+function assertMutation(req,{origin,id,csrfKey}){
+ assertSameOriginJson(req,origin);
+ const headers=req.headers;
  if(readSessionCookie(header(headers,'cookie'))!==sessionId(id))fail('ALM_BFF_COOKIE');
  if(!validCsrf(id,header(headers,'x-alm-csrf'),csrfKey))fail('ALM_BFF_CSRF');
 }
@@ -120,4 +129,4 @@ function createVault({activeKeyId,keys,now=Date.now}){
  }
  return Object.freeze({seal,open});
 }
-module.exports=Object.freeze({COOKIE,MAX_COOKIE_AGE,MAX_AGE_MS,IDLE_MS,newSessionId,sessionKey,readSessionCookie,cookie,clearCookie,csrfToken,validCsrf,assertMutation,noStoreHeaders,createVault});
+module.exports=Object.freeze({COOKIE,PREAUTH_COOKIE,PREAUTH_AGE,MAX_COOKIE_AGE,MAX_AGE_MS,IDLE_MS,newSessionId,sessionKey,readSessionCookie,readPreauthCookie,preauthCookie,clearPreauthCookie,cookie,clearCookie,csrfToken,preauthCsrf,validCsrf,assertSameOriginJson,assertMutation,noStoreHeaders,createVault});
