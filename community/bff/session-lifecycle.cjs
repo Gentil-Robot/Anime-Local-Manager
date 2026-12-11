@@ -5,6 +5,7 @@
 const B=require('./session-security.cjs');
 const S=require('../../public/community-security');
 const Sensitive=require('./sensitive-input.cjs');
+const Community=require('./community-contract.cjs');
 const RECOVERY_MS=10*60000,REFRESH_MARGIN_MS=60000;
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const fail=code=>{throw Error(code);};
@@ -54,7 +55,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(!await store.insert(id,vault.seal(id,record),record.absoluteExpiresAt,deadline(record)))fail('ALM_BFF_SESSION_UNAVAILABLE');
   return response(id,record,proof,true);
  }
- async function runSession(id,mfaInput=null,recoveryPassword=null){
+ async function runSession(id,mfaInput=null,recoveryPassword=null,communityRequest=null){
   const lease=await store.acquire(id);
   // Missing, busy and old rotated IDs all fail without clearing a possibly
   // newer browser cookie. The HTTP adapter must handle retry/login safely.
@@ -62,7 +63,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   try{
    const opened=vault.open(id,lease.sealed),original=opened.record;
    if(original.absoluteExpiresAt!==lease.absoluteUntil||deadline(original)!==lease.idleUntil)fail('ALM_BFF_RECORD');
-   let record={...original},mfaAccepted=false,recoveryResult=null,recoveryDenied=null;
+   let record={...original},mfaAccepted=false,recoveryResult=null,recoveryDenied=null,communityResult=null;
    const proof=await bounded(async signal=>{
     if(record.accessExpiresAt<=now()+REFRESH_MARGIN_MS){
      const updated=credentials(await provider.refresh(record,{signal}));
@@ -94,6 +95,15 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
       recoveryResult={passwordChanged:true,providerRevoked:changed.providerRevoked};
      }
     }
+    if(communityRequest){
+     if(record.purpose!=='normal'||result.mfaRequired||result.locked)communityResult={ok:false,code:'ALM_BFF_REAUTH_REQUIRED'};
+     else{
+      communityResult=await provider.communityAction(record,communityRequest.operation,communityRequest.input,{signal});
+      if(!communityResult||typeof communityResult.ok!=='boolean'||signal.aborted)fail('ALM_BFF_PROVIDER_IDENTITY');
+      result=verified(await provider.validate(record,{signal}),record);
+      if(result.mfaRequired||result.locked)communityResult={ok:false,code:'ALM_BFF_REAUTH_REQUIRED'};
+     }
+    }
     return result;
    });
    if(recoveryResult)return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,connected:false,...recoveryResult}};
@@ -105,6 +115,7 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
    const reply=response(nextId,record,proof,rotate);
    if(mfaInput)reply.body.mfaAccepted=mfaAccepted;
    if(recoveryDenied)Object.assign(reply.body,{ok:false,code:recoveryDenied});
+   if(communityRequest){if(communityResult.ok){reply.body.communityData=communityResult.data;}else Object.assign(reply.body,{ok:false,code:communityResult.code});}
    return reply;
   }catch{
    // A timed-out/ambiguous refresh must not be retried from an old token.
@@ -114,6 +125,11 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   }
  }
  function status(id){return runSession(id);}
+ function communityAction(id,operation,input){
+  Community.validate(operation,input);
+  if(typeof provider.communityAction!=='function')fail('ALM_BFF_LIFECYCLE_CONFIG');
+  return runSession(id,null,null,{operation,input});
+ }
  async function verifyMfa(id,input){
   if(!input||typeof input.factorId!=='string'||!UUID.test(input.factorId)||typeof input.code!=='string'||!/^\d{6}$/.test(input.code))fail('ALM_BFF_LIFECYCLE_INPUT');
   return runSession(id,{factorId:input.factorId,code:input.code});
@@ -208,6 +224,6 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};
  }
- return Object.freeze({establish,status,verifyMfa,finishRecovery,sensitiveAction,resetSession,logout});
+ return Object.freeze({establish,status,verifyMfa,finishRecovery,sensitiveAction,communityAction,resetSession,logout});
 }
 module.exports={createSessionLifecycle};

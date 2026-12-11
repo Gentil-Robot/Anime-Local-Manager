@@ -374,3 +374,27 @@ and final deletion. Actual provider enrollment/removal and browser flows
 still need isolated Auth end-to-end testing before activation. The
 10-second total provider budget may need measurement in staging; no
 timeout weakening or live settings changes made.
+
+
+## Community API candidate
+
+The fixed community contract covers dashboard, own library, profile save,
+publication/withdrawal, age settings, friends and profile reads, recommendations
+and session list. A live normal session with satisfied MFA is mandatory.
+The server derives ownership from the verified JWT and issues only fixed
+SELECTs and named RPCs under that user's credentials, retaining existing
+RLS and RPC checks. Browser input cannot supply an owner, table, SQL,
+arbitrary RPC, arbitrary URL or a publication snapshot: publishing derives
+items/DNA/activity from the user's existing rows and applies only owned
+favorite edits and projected profile fields. Age/charter/content policies
+remain authoritative. Explicit columns and bounded response sizes are used;
+invalid ownership in returned rows fails closed. Auth/session routes retain
+the 16 KiB request bound; community routes allow at most 512 KiB and responses
+at most 24 MiB, to accommodate profile avatars and existing libraries.
+These are candidate limits, with ingress and hosted performance still to test.
+Session list includes non-secret IDs for existing per-device revocation.
+Known business denials are separate from transport failures, and are not
+treated as successful operations. No arbitrary RPC proxy or privileged key.
+The browser transport adds only fixed community operations under its same
+origin-wide lock. The old deployed browser bundle is still unchanged.
+Tests exercise SDK transport and the local encrypted-session router.

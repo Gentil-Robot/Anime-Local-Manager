@@ -2,6 +2,7 @@
 // Browser-side transport candidate. NOT imported by the deployed bundle.
 // All cookie-changing calls from cooperating tabs must use this lock,
 // including bootstrap, MFA, recovery, logout and the explicit stale reset.
+const Community=require('./community-contract.cjs');
 const LOCK='alm-bff-auth-v1';
 const ROUTES=Object.freeze({
  login:'/login',signup:'/signup',resendSignup:'/signup/resend',confirmSignup:'/signup/confirm',
@@ -22,13 +23,14 @@ function createBrowserAuthTransport({locks,fetchImpl}){
   });
   if(!Number.isInteger(response?.status)||response.status<200||response.status>599||!/^application\/json(?:\s*;|$)/i.test(response.headers?.get('content-type')||''))fail('ALM_BFF_RESPONSE');
   const raw=await response.text();
-  if(raw.length>65536)fail('ALM_BFF_RESPONSE');
+  if(raw.length>(route.startsWith('/community/')?Community.MAX_RESPONSE:65536))fail('ALM_BFF_RESPONSE');
   let value;
   try{value=JSON.parse(raw);}catch{fail('ALM_BFF_RESPONSE');}
   if(!value||Object.getPrototypeOf(value)!==Object.prototype)fail('ALM_BFF_RESPONSE');
   // No bearer tokens, cookie identifiers or arbitrary provider responses
   // belong in the public transport contract.
-  const allowed=new Set(['ok','code','accepted','confirmed','loginRequired','hasSession','csrfToken','connected','user','mfaRequired','locked','recovery','assurance','factors','mfaAccepted','passwordChanged','providerRevoked','localRevoked','reset','sensitiveAccepted','accountDeleted','pendingEnrollment','enrollment']);
+  const allowed=new Set(['ok','code','accepted','confirmed','loginRequired','hasSession','csrfToken','connected','user','mfaRequired','locked','recovery','assurance','factors','mfaAccepted','passwordChanged','providerRevoked','localRevoked','reset','sensitiveAccepted','accountDeleted','pendingEnrollment','enrollment','communityData']);
+  if(Object.hasOwn(value,'communityData')&&!route.startsWith('/community/'))fail('ALM_BFF_RESPONSE');
   if(Object.keys(value).some(k=>!allowed.has(k)))fail('ALM_BFF_RESPONSE');
   if(value.user!==undefined&&(!value.user||Object.keys(value.user).length!==1||typeof value.user.id!=='string'))fail('ALM_BFF_RESPONSE');
   if(value.factors!==undefined&&(!Array.isArray(value.factors)||value.factors.length>10||value.factors.some(f=>!f||Object.keys(f).length!==3||typeof f.id!=='string'||typeof f.name!=='string'||f.type!=='totp')))fail('ALM_BFF_RESPONSE');
@@ -41,8 +43,9 @@ function createBrowserAuthTransport({locks,fetchImpl}){
   const {csrfToken,...publicBody}=value;
   return {status:response.status,body:publicBody,csrfToken};
  }
- async function call(action,body={}){
-  if(typeof action!=='string'||!Object.hasOwn(ROUTES,action)||!body||Object.getPrototypeOf(body)!==Object.prototype)fail('ALM_BFF_BROWSER_INPUT');
+ async function request(action,body={},operation=null){
+  if(!body||Object.getPrototypeOf(body)!==Object.prototype||(!operation&&(typeof action!=='string'||!Object.hasOwn(ROUTES,action))))fail('ALM_BFF_BROWSER_INPUT');
+  if(operation)Community.validate(operation,body);
   // No per-tab fallback, lock stealing, auto-retry, or request replay.
   // Read the current cookie-bound CSRF only after acquiring the lock.
   return locks.request(LOCK,{mode:'exclusive'},async lock=>{
@@ -55,12 +58,12 @@ function createBrowserAuthTransport({locks,fetchImpl}){
     if(action==='status')return {status:200,body:{connected:false,loginRequired:true}};
     return {status:401,body:{ok:false,code:'ALM_BFF_LOGIN_REQUIRED'}};
    }
-   const result=await post(ROUTES[action],body,bootstrap.csrfToken);
+   const result=await post(operation?'/community/'+operation:ROUTES[action],body,bootstrap.csrfToken);
    // Consume response while locked. The browser handles HttpOnly cookies.
    // Return no CSRF token to callers; refresh it for the next operation.
    return {status:result.status,body:result.body};
   });
  }
- return Object.freeze({call});
+ return Object.freeze({call:(action,body)=>request(action,body),community:(operation,body={})=>request(null,body,operation)});
 }
 module.exports={createBrowserAuthTransport};

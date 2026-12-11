@@ -6,6 +6,7 @@ const S=require('../../public/community-security');
 const R=require('./registration-input.cjs');
 const Sensitive=require('./sensitive-input.cjs');
 const {createAuthSecurity}=require('../auth-security');
+const Community=require('./community-actions.cjs');
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/auth/v1/recover','/auth/v1/signup','/auth/v1/resend','/auth/v1/verify','/auth/v1/logout','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
 const SENSITIVE_RPC=new Set(['alm_begin_sensitive','alm_approve_sensitive','alm_confirm_mfa_enrollment','alm_authorize_factor_change','alm_finish_factor_change','alm_revoke_session','alm_revoke_other_sessions','alm_delete_account'].map(name=>'/rest/v1/rpc/'+name));
@@ -17,7 +18,7 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
   let origin;try{origin=new URL(webOrigin);}catch{fail('ALM_BFF_AUTH_CONFIG');}
   if(origin.protocol!=='https:'||origin.origin!==webOrigin||origin.port||origin.username||origin.password)fail('ALM_BFF_AUTH_CONFIG');
  }
- function client(signal,accessToken,mfaFactor=null,noRefresh=false,sensitive=false){
+ function client(signal,accessToken,mfaFactor=null,noRefresh=false,sensitive=false,community=false){
   if(!signal||signal.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
   const headers=accessToken?{Authorization:'Bearer '+token(accessToken)}:{};
   return createClient(url,publishableKey,{
@@ -32,7 +33,8 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
      (method==='POST'&&(SENSITIVE_RPC.has(target.pathname)||target.pathname==='/auth/v1/factors'||/^\/auth\/v1\/factors\/[a-f0-9-]{36}\/(challenge|verify)$/i.test(target.pathname)))||
      (method==='DELETE'&&/^\/auth\/v1\/factors\/[a-f0-9-]{36}$/i.test(target.pathname))
     );
-    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath&&!sensitivePath)||((mfaFactor||noRefresh)&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
+    const communityPath=community&&((['GET','HEAD'].includes(method)&&Community.TABLES.some(name=>target.pathname==='/rest/v1/'+name))||(method==='POST'&&Community.RPCS.some(name=>target.pathname==='/rest/v1/rpc/'+name)));
+    if(target.origin!==url||target.username||target.password||(!PATHS.has(target.pathname)&&!factorPath&&!sensitivePath&&!communityPath)||((mfaFactor||noRefresh)&&target.pathname==='/auth/v1/token'))fail('ALM_BFF_AUTH_DESTINATION');
     const combined=init.signal?AbortSignal.any([signal,init.signal]):signal;
     if(combined.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
     return fetchImpl(input,{...init,signal:combined,redirect:'error',cache:'no-store'});
@@ -258,6 +260,13 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
    fail('ALM_BFF_AUTH_UNAVAILABLE');
   }
  }
+ async function communityAction(record,operation,input,{signal}={}){
+  if(record.purpose!=='normal')fail('ALM_BFF_AUTH_INPUT');
+  const proof=await validate(record,{signal});
+  if(proof.mfaRequired||proof.locked)fail('ALM_BFF_AUTH_UNAVAILABLE');
+  const sdk=client(signal,record.accessToken,null,true,false,true);
+  return Community.executeCommunityAction(sdk,record.userId,operation,input,{signal});
+ }
  async function revoke(record,{signal}={}){
   // Existing ALM RPC deletes only the authenticated provider session; no
   // global signOut or admin API. Report confirmation only on explicit success.
@@ -267,6 +276,6 @@ function createSupabaseProvider({url,publishableKey,webOrigin,fetchImpl=globalTh
    return result(await sdk.rpc('alm_logout_session',{})).ok===true;
   }catch{return false;}
  }
- return Object.freeze({login,signup,resendSignup,confirmSignup,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,sensitiveAction,revoke});
+ return Object.freeze({login,signup,resendSignup,confirmSignup,requestRecovery,verifyRecovery,validate,refresh,verifyMfa,changeRecoveredPassword,sensitiveAction,communityAction,revoke});
 }
 module.exports={createSupabaseProvider};
