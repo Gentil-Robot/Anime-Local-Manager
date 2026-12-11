@@ -45,13 +45,17 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {
   const invalid=await service.establish({...tokens,accessExpiresAt:Date.now()+600000}),invalidId=idFrom(invalid);
   wrong=true;await assert.rejects(service.status(invalidId),/ALM_BFF_SESSION_UNAVAILABLE/);wrong=false;
   assert.equal(await store.acquire(invalidId),null,'Provider identity mismatch removes local record');
-  // Logout during validation deletes the row. The late worker must not
-  // return an authenticated response or recreate the encrypted record.
+  // A status worker may rotate the cookie. Logout cannot truthfully clear
+  // the old identifier while that worker owns the lease. Retry on the new ID.
+  assurance='aal1';required=true;
   validateGate={entered:deferred(),release:deferred()};const late=service.status(next);
   await validateGate.entered.promise;
-  const logout=await make().logout(next);assert(logout.body.localRevoked);assert.equal(logout.body.providerRevoked,false);
-  validateGate.release.resolve();await assert.rejects(late,/ALM_BFF_SESSION_UNAVAILABLE/);validateGate=null;
-  assert.equal(await store.acquire(next),null);
+  await assert.rejects(make().logout(next),/ALM_BFF_SESSION_UNAVAILABLE/);
+  validateGate.release.resolve();const downgraded=await late;validateGate=null;
+  const replacement=idFrom(downgraded);assert(replacement&&replacement!==next);
+  await assert.rejects(make().logout(next),/ALM_BFF_SESSION_UNAVAILABLE/);
+  const logout=await make().logout(replacement);assert(logout.body.localRevoked);assert(logout.body.providerRevoked);
+  assert.equal(await store.acquire(next),null);assert.equal(await store.acquire(replacement),null);
   const timed=await service.establish({...tokens,accessExpiresAt:Date.now()+600000}),timedId=idFrom(timed);
   const slow={...provider,validate:async()=>new Promise(()=>{})};
   const timeout=createSessionLifecycle({store,vault,provider:slow,csrfKey,timeoutMs:20});

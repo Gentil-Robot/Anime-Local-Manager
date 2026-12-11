@@ -83,9 +83,13 @@ function createSessionLifecycle({store,vault,provider,csrfKey,now=Date.now,timeo
   // Route caller must check exact Origin and session-bound CSRF first.
   // Local deletion must succeed before returning a clear-cookie response.
   const lease=await store.acquire(id);
+  // A concurrent assurance rotation could otherwise move the record to a
+  // new cookie between our unsuccessful acquire and deletion of the old ID.
+  // Never send a clear-cookie success for a busy or replaced identifier.
+  if(!lease)fail('ALM_BFF_SESSION_UNAVAILABLE');
   let record=null;
-  if(lease)try{record=vault.open(id,lease.sealed).record;}catch{}
-  await store.revoke(id);
+  try{record=vault.open(id,lease.sealed).record;}catch{}
+  if(!await store.abandon(id,lease))fail('ALM_BFF_SESSION_UNAVAILABLE');
   let providerRevoked=false;
   if(record)try{providerRevoked=await bounded(signal=>provider.revoke(record,{signal}))===true;}catch{}
   return {headers:{...B.noStoreHeaders(),'Set-Cookie':B.clearCookie()},body:{ok:true,localRevoked:true,providerRevoked}};

@@ -1,0 +1,82 @@
+'use strict';
+// Server-only adapter for the pinned SDK. No browser storage, user-supplied
+// endpoints, service-role key, global Auth client or arbitrary RPC proxy.
+const {createClient}=require('@supabase/supabase-js');
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const PATHS=new Set(['/auth/v1/token','/auth/v1/user','/auth/v1/.well-known/jwks.json','/rest/v1/rpc/alm_security_state','/rest/v1/rpc/alm_logout_session']);
+const fail=code=>{throw Error(code);};
+function token(value){if(typeof value!=='string'||!value||Buffer.byteLength(value)>16384||/[\x00-\x20\x7f]/.test(value))fail('ALM_BFF_AUTH_INPUT');return value;}
+function createSupabaseProvider({url,publishableKey,fetchImpl=globalThis.fetch,now=Date.now}={}){
+ if(typeof url!=='string'||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||typeof publishableKey!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)||typeof fetchImpl!=='function'||typeof now!=='function')fail('ALM_BFF_AUTH_CONFIG');
+ function client(signal,accessToken){
+  if(!signal||signal.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
+  const headers=accessToken?{Authorization:'Bearer '+token(accessToken)}:{};
+  return createClient(url,publishableKey,{
+   auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
+   global:{headers,fetch:async(input,init={})=>{
+    const target=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
+    if(target.origin!==url||target.username||target.password||!PATHS.has(target.pathname))fail('ALM_BFF_AUTH_DESTINATION');
+    const combined=init.signal?AbortSignal.any([signal,init.signal]):signal;
+    if(combined.aborted)fail('ALM_BFF_AUTH_UNAVAILABLE');
+    return fetchImpl(input,{...init,signal:combined,redirect:'error',cache:'no-store'});
+   }}
+  });
+ }
+ function result(response){
+  if(response?.error||response?.data==null)fail('ALM_BFF_AUTH_UNAVAILABLE');
+  return response.data;
+ }
+ async function claims(sdk,jwt){
+  const c=result(await sdk.auth.getClaims(token(jwt))).claims;
+  if(!c||typeof c.sub!=='string'||!UUID.test(c.sub)||typeof c.session_id!=='string'||!UUID.test(c.session_id)||c.iss!==url+'/auth/v1'||c.aud!=='authenticated'||c.role!=='authenticated'||!['aal1','aal2'].includes(c.aal)||!Number.isSafeInteger(c.exp)||!Number.isSafeInteger(c.exp*1000)||c.exp*1000<=now())fail('ALM_BFF_PROVIDER_IDENTITY');
+  return c;
+ }
+ async function fromAuth(sdk,data){
+  const session=data?.session,user=data?.user;
+  if(!session||!user)fail('ALM_BFF_AUTH_UNAVAILABLE');
+  const accessToken=token(session.access_token),refreshToken=token(session.refresh_token),c=await claims(sdk,accessToken);
+  if(user.id!==c.sub||session.user?.id!==c.sub)fail('ALM_BFF_PROVIDER_IDENTITY');
+  return {userId:c.sub,providerSessionId:c.session_id,accessToken,refreshToken,accessExpiresAt:c.exp*1000};
+ }
+ async function login(input,{signal}={}){
+  // This method is not an HTTP handler. Caller must enforce pre-login CSRF,
+  // rate limits and Origin. No arbitrary request fields or browser JWTs.
+  if(!input||typeof input.email!=='string'||input.email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)||typeof input.password!=='string'||!input.password||input.password.length>128||typeof input.captchaToken!=='string'||!input.captchaToken||input.captchaToken.length>2048)fail('ALM_BFF_AUTH_INPUT');
+  try{
+   const sdk=client(signal);
+   return await fromAuth(sdk,result(await sdk.auth.signInWithPassword({email:input.email,password:input.password,options:{captchaToken:input.captchaToken}})));
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function validate(record,{signal}={}){
+  try{
+   const sdk=client(signal,record.accessToken),c=await claims(sdk,record.accessToken);
+   if(c.sub!==record.userId||c.session_id!==record.providerSessionId||c.exp*1000!==record.accessExpiresAt)fail('ALM_BFF_PROVIDER_IDENTITY');
+   // getClaims verifies the JWT, but neither a locally valid JWT nor editable
+   // user_metadata proves a live ALM session. Check Auth and the server RPC.
+   const user=result(await sdk.auth.getUser(record.accessToken)).user;
+   if(user?.id!==c.sub||!user.email_confirmed_at)fail('ALM_BFF_PROVIDER_IDENTITY');
+   const policy=result(await sdk.rpc('alm_security_state',{}));
+   if(policy.version!==1||typeof policy.required!=='boolean'||typeof policy.locked!=='boolean'||policy.currentLevel!==c.aal)fail('ALM_BFF_PROVIDER_IDENTITY');
+   return {active:true,userId:c.sub,providerSessionId:c.session_id,assurance:c.aal,mfaRequired:policy.required,locked:policy.locked};
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function refresh(record,{signal}={}){
+  try{
+   const sdk=client(signal);
+   const next=await fromAuth(sdk,result(await sdk.auth.refreshSession({refresh_token:token(record.refreshToken)})));
+   if(next.userId!==record.userId||next.providerSessionId!==record.providerSessionId)fail('ALM_BFF_PROVIDER_IDENTITY');
+   return next;
+  }catch{fail('ALM_BFF_AUTH_UNAVAILABLE');}
+ }
+ async function revoke(record,{signal}={}){
+  // Existing ALM RPC deletes only the authenticated provider session; no
+  // global signOut or admin API. Report confirmation only on explicit success.
+  try{
+   const sdk=client(signal,record.accessToken),c=await claims(sdk,record.accessToken);
+   if(c.sub!==record.userId||c.session_id!==record.providerSessionId)fail('ALM_BFF_PROVIDER_IDENTITY');
+   return result(await sdk.rpc('alm_logout_session',{})).ok===true;
+  }catch{return false;}
+ }
+ return Object.freeze({login,validate,refresh,revoke});
+}
+module.exports={createSupabaseProvider};

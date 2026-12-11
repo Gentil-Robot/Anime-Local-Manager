@@ -167,3 +167,29 @@ verify identity with Auth and the existing alm_security_state RPC, check
 trusted session/AAL claims, preserve captcha/MFA/recovery, and enforce
 server-side route policy. No real Auth request is made by this module's
 test. The web client is unchanged; no production BFF completion is claimed.
+
+
+## Supabase provider and logout/rotation review
+
+Server-only `supabase-provider.cjs` now uses the existing pinned SDK
+2.120.0, new client per operation, publishable key only, disabled persistent
+storage/automatic refresh/URL detection, strict destination allowlist and
+abort propagation. Login requires the captcha token. JWT claims must be
+verified, then Auth getUser and alm_security_state enforce live session and
+MFA policy. Refresh must preserve both user ID and provider session ID.
+Revocation uses alm_logout_session under the user's JWT, never a global
+sign-out or service-role key. The SDK test uses a fictional HTTP transport.
+
+Logout now requires the same exclusive fenced lease as assurance rotation.
+If status is already rotating the session, logout cannot acknowledge success
+against the old cookie: the future HTTP/client adapter must serialize
+requests and retry using the current cookie and CSRF token. No cookie-clearing
+header is returned for the unavailable lease. This avoids an acknowledged
+logout leaving a rotated server record alive. Local deletion remains
+distinct from confirmed provider revocation.
+
+References reviewed: Supabase JavaScript getClaims, getUser, refreshSession,
+Auth server-side client and user sessions (11 December 2026). The markdown
+changelog endpoint was inaccessible. This is still an offline candidate;
+pre-auth bootstrap, routes, recovery/MFA actions and browser integration
+remain open. No live session or database changed.

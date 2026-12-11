@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 1578,
-      "sha256": "dddca3aab465cd784bba352a17c90d9261483eb58d117d383aaad86d6da92677"
+      "bytes": 1631,
+      "sha256": "faae1514fd796837c6cb80b803e3a6112d0116666c38b49fcfe15762de5acf36"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -117,8 +117,8 @@
     },
     {
       "path": "community/bff/session-lifecycle.cjs",
-      "bytes": 6403,
-      "sha256": "276523f739e0a0583bae0c3078769e8da7c54b9e01b8a7168cc8d7cbcc945f73"
+      "bytes": 6715,
+      "sha256": "8ef955ba54f61a984cc24923abf1a8be7a65436ebc7aae795c72070eaed84c2a"
     },
     {
       "path": "community/bff/session-security.cjs",
@@ -134,6 +134,11 @@
       "path": "community/bff/session-store.review.sql",
       "bytes": 1852,
       "sha256": "1fa093a4f33ec09bacaa8fe09fe8349f82f1fc1d00d0717d8bb6db0437d40d8b"
+    },
+    {
+      "path": "community/bff/supabase-provider.cjs",
+      "bytes": 5558,
+      "sha256": "25071d3a6f90e280a3204d3c17a08d8a12d56f1068e94418ff66dc5715aee200"
     },
     {
       "path": "community/content-entry.js",
@@ -1277,8 +1282,8 @@
     },
     {
       "path": "docs/WEB-HARDENING-V221.md",
-      "bytes": 10369,
-      "sha256": "38efe482228fcfa7dca00d0c0cd8c4cb7855fcc3e197469e3923f15d1bc7cff9"
+      "bytes": 11847,
+      "sha256": "6ae7a35c047688e231da743f8bfccc5f0d4b09bf14b38c230aac1b59b4980540"
     },
     {
       "path": "LANCER_ALM_WINDOWS.bat",
@@ -4447,8 +4452,13 @@
     },
     {
       "path": "scripts/test-v221-bff-lifecycle.cjs",
-      "bytes": 5494,
-      "sha256": "f064384a848b1235806a205236f797c93f242551585105ba91a9bd8c27bc9446"
+      "bytes": 5786,
+      "sha256": "51a1e84d3b368c322964b392a7b13ffde93868e239c08a48d5d17708e2c4ddc5"
+    },
+    {
+      "path": "scripts/test-v221-bff-provider.cjs",
+      "bytes": 5349,
+      "sha256": "9355f45a3c7a6d5fe6bbcf0fe4ef94b49e0e51e51e98e8d604fc9514f95f6ab1"
     },
     {
       "path": "scripts/test-v221-bff-store.cjs",
@@ -4482,8 +4492,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 8110,
-      "sha256": "698c2529ffe6c1664aad457e7fbc44ab0547f08615140bbb2bff1e9ba9a61ac1"
+      "bytes": 8152,
+      "sha256": "b2435e2846c8cec8bfe165f3a2624d7b3971d036eabc3a4fb2c7d488d744168c"
     },
     {
       "path": "scripts/verify-native.cjs",
