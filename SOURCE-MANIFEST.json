@@ -11,9 +11,14 @@
       "sha256": "2d746ab9f7e6e70f054779baf6dbd9980a1a9bb130810d699fa760f13fc3f762"
     },
     {
+      "path": ".github/workflows/graphify-smoke.yml",
+      "bytes": 3695,
+      "sha256": "ddff1e5aae83a30fd631e65b654fa8a268415ca97fcfdddbf395db1a8c62a1f9"
+    },
+    {
       "path": ".github/workflows/source-review.yml",
       "bytes": 25752,
-      "sha256": "b155f7e0d96e9ff4dc61bc2fecac1edb5e50b5ea5126701cc6088582994dc7e5"
+      "sha256": "87b990a3c3cc17565e3ae30853392dc7610a5a9e11d0fc65d3fce3d86ecd6640"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -26,6 +31,11 @@
       "sha256": "ac6e9f880c7cf6dafc96037fbecbe0a3fc3d84c0983c6d37490c0a61a565cd7d"
     },
     {
+      "path": ".graphifyignore",
+      "bytes": 686,
+      "sha256": "5cddf0a26166c4bb1b9404026720e84600877e3ea87f813a4a9abc753607c180"
+    },
+    {
       "path": ".node-version",
       "bytes": 8,
       "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
@@ -34,6 +44,11 @@
       "path": ".nvmrc",
       "bytes": 8,
       "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 1332,
+      "sha256": "8d4c0a042d509b2734d5c351e7df332e9688ea119927ea986831325d17824ed2"
     },
     {
       "path": "build/icons/1024x1024.png",
@@ -596,6 +611,11 @@
       "sha256": "9315554077f7fe8efd820292bfa1bca4b095e7abbae950f70c11cc6ff8604aec"
     },
     {
+      "path": "docs/GRAPHIFY.md",
+      "bytes": 4152,
+      "sha256": "4a1bfe06b7bd900dafa4acf5452bbc1730b7ce50220ac5a425f0c06caf3dc8b0"
+    },
+    {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
       "bytes": 4475,
       "sha256": "5eda6a7fab72685d12f52e7f5399a5035c98af94a993094c2ae8a7a3e1610cb5"
@@ -689,6 +709,11 @@
       "path": "docs/security/rollback_blocked_profile_privacy_20261111.sql",
       "bytes": 1030,
       "sha256": "d58530bfce40ae71ff2f6eb98341278ca00bdf84232a498aa7e73d536cdc7030"
+    },
+    {
+      "path": "docs/SECURITY-NPM-2026-12-11.md",
+      "bytes": 2967,
+      "sha256": "c78a7c04c4d88cbc5780fb48db9004c82f497f971e9bf70488b23e8e0643cf66"
     },
     {
       "path": "docs/SIGNPATH-OPEN-SOURCE.md",
@@ -1683,12 +1708,12 @@
     {
       "path": "package-lock.json",
       "bytes": 171637,
-      "sha256": "a3524c9134c6f1b0ab4d32f56ad085876467669a71082701c68bd5f64e25b670"
+      "sha256": "9e3bf5ea3ea201e46a5047f4cfc61efef79e1493147a065039913107aaa3a8f6"
     },
     {
       "path": "package.json",
       "bytes": 13549,
-      "sha256": "06f34871c3bc84c1fcfe239961bd2a5cc8f75e15ce5291151b7833def59bd7a2"
+      "sha256": "9b7a0376c63186b6d7ce6b62550748c7d14eeb82d4fbaf1d6ba4d845dd057378"
     },
     {
       "path": "preload.js",
@@ -2891,6 +2916,16 @@
       "sha256": "5f142af3dfa9f708987a16a35df32920924601a9d0f1330539aefc5964889a62"
     },
     {
+      "path": "scripts/graphify-constraints.txt",
+      "bytes": 912,
+      "sha256": "2e6179bef4a8d487fc2d70ca7fa699e18dd212b0ce4c4674dd8249d3d9ef6df3"
+    },
+    {
+      "path": "scripts/graphify-local.cjs",
+      "bytes": 3994,
+      "sha256": "0b9dd4b011c1c8abf016a9f52daa6c6b377a5906a062c6fc2bb4a84e4c1db58d"
+    },
+    {
       "path": "scripts/measure-beta82-social-recommend.cjs",
       "bytes": 1499,
       "sha256": "590c820520ed19c73ec4ddd2f131c9e74f98e1897623ebeaf621572c74671d8c"
@@ -3058,7 +3093,7 @@
     {
       "path": "scripts/resolve-v221-dependencies.cjs",
       "bytes": 5695,
-      "sha256": "de54c2580a83ae63c65c65ba708dc507ea7f15de4bb5e873c769a831eee6279e"
+      "sha256": "24d62b2cda7a62ebd8bf182817db9c642e9968da6f38068c379fc7196d080fd8"
     },
     {
       "path": "scripts/retro-banner.html",
@@ -3397,8 +3432,8 @@
     },
     {
       "path": "scripts/test-beta50-http.js",
-      "bytes": 7634,
-      "sha256": "335d526ba33b99ec984810f435e1c814ae0b62b44829025f043d4a9e3b6e8cc1"
+      "bytes": 8167,
+      "sha256": "1e6617ae64f80410f29ffca7b4eb261e1ed5430ec1c2237ddcb83c89c77d1e20"
     },
     {
       "path": "scripts/test-beta50-runtime.js",
@@ -3892,8 +3927,8 @@
     },
     {
       "path": "scripts/test-beta82-build-security.cjs",
-      "bytes": 2711,
-      "sha256": "0701ddc2b9a4711abc076fba4868401dad45323a08c86a7f1ffb11ecee2d596e"
+      "bytes": 3730,
+      "sha256": "8f8e619d7f77efba8a67b8d295907ea59c6d2acd93e75cd85df898155e4d84e2"
     },
     {
       "path": "scripts/test-beta82-build.cjs",
@@ -4397,8 +4432,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 633464,
-      "sha256": "d546745d6fd4b2271c5718391dd2aebd00a97dec4e3d0bab2abb8041b0ba5bd0"
+      "bytes": 633576,
+      "sha256": "c1bcc8287b985eeb7c807c05157cc3aa657a6a9ea15f4578ea5b33eed1fcc3c8"
     },
     {
       "path": "start_mac_linux.sh",

@@ -11,9 +11,9 @@ assert.equal(process.env.GITHUB_ACTIONS,'true');
 assert.equal(process.env.GITHUB_REPOSITORY,'Gentil-Robot/Anime-Local-Manager');
 assert.equal(process.env.GITHUB_EVENT_NAME,'pull_request');
 assert.equal(process.env.GITHUB_BASE_REF,'release/v2.2.1');
-assert.equal(process.env.GITHUB_HEAD_REF,'fix/v2.2.1-season-cooldown');
+assert.equal(process.env.GITHUB_HEAD_REF,'feature/v2.2.1-integration');
 const original=fs.readFileSync('package-lock.json'),before=JSON.parse(original),pkg=read('package.json');
-const targets={'electron-builder':'26.18.1',electron:'45.7.0','@supabase/supabase-js':'2.120.0','sql.js':'1.17.0',tar:'8.1.5',ws:'8.23.1'};
+const targets={'electron-builder':'26.18.1',electron:'45.7.0','@supabase/supabase-js':'2.120.0','sql.js':'1.17.0',tar:'8.1.7',ws:'8.23.2'};
 const inventory={};
 // Keep incompatible major lines separate: the Electron downloader needs v7;
 // node-gyp needs v6. The candidate must match registry integrity for each.

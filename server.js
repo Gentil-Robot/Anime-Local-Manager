@@ -13499,7 +13499,7 @@ app.post("/api/metadata/auto-seed", async (req, res) => {
 
 let metadataStartupTimer = null;
 let runtimeStopping = false;
-dbReady.then(async () => {
+const libraryStartupReady = dbReady.then(async () => {
   if (runtimeStopping) return;
   const legacyImportedIds=readAnimes().filter(a=>a.betaseriesSeriesId||a.betaseriesId).map(a=>Number(a.id));
   ensureCatalogueIntegrity();
@@ -13532,8 +13532,10 @@ dbReady.then(async () => {
       autoSeedMetadataFromCache();
     }
   }, 1200);
+  return true;
 }).catch(error => {
   writeMetadataPreloadStatus({ ok: false, status: "db-error", error: error.message });
+  return false;
 });
 
 if (require.main === module) {
@@ -13582,6 +13584,7 @@ module.exports = {
   stopMaintenance:()=>maintenance.stop(),
   stopBackups:()=>{runtimeStopping=true;automation.stop();clearTimeout(automationRetryTimer);clearTimeout(metadataStartupTimer);metadataStartupTimer=null;clearTimeout(_mediaReviewAliasRefreshTimer);_mediaReviewAliasRefreshTimer=null;backupManager.stop();releaseWatch.stop();updateNotifications.stop();},
   __test: {
+    whenLibraryStartupReady:()=>libraryStartupReady,
     mergeAutoInfo,
     runWithConcurrency, parseMalXml, createBackupPayload, readConfig,
     mediaReviewFindSelectedCandidateIndex, mediaReviewMergeSelectedCandidate,
