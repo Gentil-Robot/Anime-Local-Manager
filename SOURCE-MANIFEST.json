@@ -12,8 +12,8 @@
     },
     {
       "path": ".github/workflows/graphify-smoke.yml",
-      "bytes": 5372,
-      "sha256": "d65a3f997f078dc76c83d31e8ecb2fc23e34864870649c5bbca81eb509168b97"
+      "bytes": 5454,
+      "sha256": "7407e00fd305ccdccd50c75d851af1adaf219dc7f5b4f53b469559995e10077a"
     },
     {
       "path": ".github/workflows/source-review.yml",
@@ -647,8 +647,8 @@
     },
     {
       "path": "docs/RECETTE-V221.md",
-      "bytes": 19088,
-      "sha256": "95fcfa52d52454e3d1804ba88a5f2695428cdf6e3f188198aa9d8b59718a06a6"
+      "bytes": 19883,
+      "sha256": "19fcf475a71a74b41d658b0e7babcb5d4ec30c589e12196e33ba68d88b3891d2"
     },
     {
       "path": "docs/RELEASE-CHECKUP-2026-10-25.md",
@@ -3121,6 +3121,11 @@
       "sha256": "329dea1dd3e7d0d15b054f1a6766b410778c4ca0d7e69e25f6f44de2d6a5b9e3"
     },
     {
+      "path": "scripts/review-legacy-removals.cjs",
+      "bytes": 2518,
+      "sha256": "f9d24fc3b1548e988d708cc5cf101493767495919b9cb94f5d3b03e3f9316adb"
+    },
+    {
       "path": "scripts/runtime-cleanup.js",
       "bytes": 1081,
       "sha256": "e44117ec2f30c59896095abc48b8f06673e71b470ddf3f4cedd2a21226dfd006"
@@ -4457,8 +4462,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 634778,
-      "sha256": "cdcf202081a38ddfa390916c660e9e0da0aa155f0f7e2a7b333d2bea1e761cfe"
+      "bytes": 633600,
+      "sha256": "6854a49693da0fcd0d7b6d70b7b292332b8b61946590e71f1789d5343f30fc65"
     },
     {
       "path": "start_mac_linux.sh",

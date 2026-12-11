@@ -732,13 +732,6 @@ function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
 }
 
-function copyFileIfExists(src, dest) {
-  if (fs.existsSync(src)) {
-    ensureDir(path.dirname(dest));
-    fs.copyFileSync(src, dest);
-  }
-}
-
 function copyDirSafe(src, dest) {
   if (!fs.existsSync(src)) return;
   fs.mkdirSync(dest, { recursive: true });
@@ -3061,10 +3054,6 @@ async function almMetadataPreload(options = {}) {
     autonomous,
     status
   };
-}
-
-function nextAnimeId(animes) {
-  return animes.reduce((max, a) => Math.max(max, Number(a.id) || 0), 0) + 1;
 }
 
 function mergeImportedAnime(existing, incoming, overwrite) {
@@ -5832,22 +5821,6 @@ function numberOrZero(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function uniqueNoteLines(...values) {
-  const out = [];
-  const seen = new Set();
-  for (const value of values) {
-    for (const raw of String(value || "").split(/\r?\n/)) {
-      const line = raw.trim();
-      if (!line) continue;
-      const key = line.replace(/\s+/g, " ").toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(line);
-    }
-  }
-  return out.join("\n");
-}
-
 function appendUniqueNote(notes, line) {
   const old=require('./lib/notebook-model').notes(notes);return old.split('\n').some(v=>v.trim()===String(line||'').trim())?old:[old,line].filter(Boolean).join('\n');
 }
@@ -5992,17 +5965,6 @@ function clampEpisodesSeenToTotal(anime) {
     copy.progressWarning = "Progression corrigée : suite probable.";
   }
   return copy;
-}
-function readFastCache() {
-  try {
-    fs.mkdirSync(path.join(DATA_DIR, "cache"), { recursive: true });
-    const file = path.join(DATA_DIR, "cache", "betaseries-fast-cache.json");
-    if (!fs.existsSync(file)) fs.writeFileSync(file, "{}", "utf8");
-    return { file, data: JSON.parse(fs.readFileSync(file, "utf8")) };
-  } catch { return { file: null, data: {} }; }
-}
-function writeFastCache(cache) {
-  try { if (cache.file) fs.writeFileSync(cache.file, JSON.stringify(cache.data || {}, null, 2), "utf8"); } catch {}
 }
 async function mapLimit(items, limit, worker) {
   const results = new Array(items.length);

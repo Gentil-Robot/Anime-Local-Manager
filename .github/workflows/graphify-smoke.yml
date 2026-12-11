@@ -101,6 +101,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node scripts/review-legacy-removals.cjs .release-work/graphify-baseline
           node scripts/graphify-impact.cjs .release-work/graphify-baseline .
           git check-ignore .release-work/graphify-baseline
           git diff --exit-code
