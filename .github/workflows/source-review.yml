@@ -312,12 +312,13 @@ jobs:
       - name: Validate resolved dependency tree without package lifecycle scripts
         run: |
           set -euo pipefail
+          test -s .release-work/v221-dependency-review.json
           npm ci --ignore-scripts --engine-strict
           node -e "require('tar');require('ws');require('app-builder-lib');require('@supabase/supabase-js');require('jsdom');require('sql.js')().then(SQL=>{const db=new SQL.Database();db.run('CREATE TABLE fixture(id INTEGER); INSERT INTO fixture VALUES(1)');if(db.exec('SELECT id FROM fixture')[0].values[0][0]!==1)throw Error('SQL fixture');db.close()})"
           npm audit --omit=dev --audit-level=low
           npm audit --audit-level=high
       - name: Candidate files for explicit review only
-        if: always()
+        if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ALM-V221-Dependency-Candidate-${{ github.sha }}
@@ -325,6 +326,7 @@ jobs:
             package.json
             package-lock.json
             .release-work/v221-dependency-review.json
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 

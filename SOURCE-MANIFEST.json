@@ -17,8 +17,8 @@
     },
     {
       "path": ".github/workflows/source-review.yml",
-      "bytes": 26499,
-      "sha256": "fba676228abcbcaabea6d1c49a4cb7078565a99a96ab5f2c73d4875e9921c38a"
+      "bytes": 26597,
+      "sha256": "d604877e0235610795dee1753b7060018c91d386cdbc359deaf2f2f14af29c65"
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
@@ -3217,8 +3217,8 @@
     },
     {
       "path": "scripts/resolve-v221-dependencies.cjs",
-      "bytes": 5695,
-      "sha256": "24d62b2cda7a62ebd8bf182817db9c642e9968da6f38068c379fc7196d080fd8"
+      "bytes": 5761,
+      "sha256": "cd1b1eeaca62e5cc3dae74ba5e572f351f43d5ee3485ba1f2392232fddb7a50f"
     },
     {
       "path": "scripts/retro-banner.html",
