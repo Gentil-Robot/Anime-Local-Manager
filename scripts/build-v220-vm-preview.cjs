@@ -3,6 +3,14 @@
 // Edits only the runner checkout, never the release branch. Separate app identity.
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
+function assertV221PreviewContext(env){
+ if(env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!=='Gentil-Robot/Anime-Local-Manager'||
+    env.GITHUB_EVENT_NAME!=='pull_request'||env.GITHUB_BASE_REF!=='release/v2.2.1'||
+    !['feature/v2.2.1-integration','feature/v2.2.1-combined-review'].includes(env.GITHUB_HEAD_REF)||
+    env.ALM_VM_PREVIEW_BUILD!=='1'||env.ALM_DISTRIBUTION_VALIDATION==='1')throw Error('ALM_V221_PREVIEW_CONTEXT_REQUIRED');
+}
+// Export the pure guard for regression tests; importing never builds or writes.
+if(require.main!==module){module.exports={assertV221PreviewContext};return;}
 if(!['win32','linux'].includes(process.platform))throw Error('ALM_PREVIEW_PLATFORM');
 if(process.env.ALM_VM_PREVIEW_BUILD!=='1')throw Error('ALM_PREVIEW_BUILD_NOT_AUTHORIZED');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -11,7 +19,7 @@ const pkg=JSON.parse(read('package.json'));
 if(pkg.version!=='2.2.0')throw Error('ALM_PREVIEW_UNEXPECTED_BASE');
 const target=process.env.ALM_VM_PREVIEW_TARGET||'2.2.0';
 if(!['2.2.0','2.2.1'].includes(target))throw Error('ALM_PREVIEW_TARGET');
-if(target==='2.2.1'&&(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_REPOSITORY!=='Gentil-Robot/Anime-Local-Manager'||process.env.GITHUB_HEAD_REF!=='feature/v2.2.1-integration'||process.env.GITHUB_BASE_REF!=='release/v2.2.1'))throw Error('ALM_V221_PREVIEW_CONTEXT_REQUIRED');
+if(target==='2.2.1')assertV221PreviewContext(process.env);
 const previous=target==='2.2.1'?'2.2.0':'2.1.3';
 pkg.version=target;
 pkg.description='Anime Local Manager V'+target+' VM TEST (isolated preview)';

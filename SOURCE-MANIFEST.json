@@ -2922,8 +2922,8 @@
     },
     {
       "path": "scripts/build-v220-vm-preview.cjs",
-      "bytes": 7384,
-      "sha256": "6ac0b3638bd694b9d50e0de551436a8af925106bbe3acbed9c1c821618e3f396"
+      "bytes": 7762,
+      "sha256": "cef0d499d948f4a3cd70f5a211a828b722a55269f01bc3f3366fa89b38d2ba45"
     },
     {
       "path": "scripts/build-windows-retry.js",
@@ -4457,8 +4457,8 @@
     },
     {
       "path": "scripts/test-v220-release-isolation.cjs",
-      "bytes": 8451,
-      "sha256": "38dead3949b49085dc1dbb72b225e6e48b9f828689741876e54edc49b31e741d"
+      "bytes": 9961,
+      "sha256": "63e56d785b0d525132bd9a5cb8b519a4b17978e241e9773d68cdcd6fb42c8476"
     },
     {
       "path": "scripts/test-v220-review.cjs",

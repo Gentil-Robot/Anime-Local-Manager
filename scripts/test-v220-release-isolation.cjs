@@ -45,6 +45,28 @@ assert.match(read('main.js'),/releaseMetadata\.releaseCandidate===true/);
 assert.match(read('scripts/prepare-metadata-release.js'),/ALM_CANDIDATE_VM_ONLY/);
 assert(source.jobs.verify.steps.some(s=>s.run?.includes('npm audit --omit=dev --audit-level=low')));
 const builder=read('scripts/build-v220-vm-preview.cjs');
+// Both explicit review branches must be accepted by the actual builder guard,
+// with all native review jobs restricted to same-repository pull requests.
+const {assertV221PreviewContext}=require('./build-v220-vm-preview.cjs');
+const previewContext={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'Gentil-Robot/Anime-Local-Manager',
+ GITHUB_EVENT_NAME:'pull_request',GITHUB_BASE_REF:'release/v2.2.1',
+ GITHUB_HEAD_REF:'feature/v2.2.1-integration',ALM_VM_PREVIEW_BUILD:'1'};
+for(const branch of ['feature/v2.2.1-integration','feature/v2.2.1-combined-review']){
+ assert.doesNotThrow(()=>assertV221PreviewContext({...previewContext,GITHUB_HEAD_REF:branch}));
+ for(const name of ['v221-windows-native-review','v221-linux-native-review']){
+  const job=source.jobs[name];
+  assert(job.if.includes("github.event_name == 'pull_request'"));
+  assert(job.if.includes("github.base_ref == 'release/v2.2.1'"));
+  assert(job.if.includes("github.head_ref == '"+branch+"'"));
+  assert(job.if.includes('github.event.pull_request.head.repo.full_name == github.repository'));
+  assert(job.needs.includes('v221-dependency-candidate'));
+ }
+}
+for(const key of Object.keys(previewContext)){
+ assert.throws(()=>assertV221PreviewContext({...previewContext,[key]:'invalid'}),/ALM_V221_PREVIEW_CONTEXT_REQUIRED/,key);
+}
+assert.throws(()=>assertV221PreviewContext({...previewContext,ALM_DISTRIBUTION_VALIDATION:'1'}),/ALM_V221_PREVIEW_CONTEXT_REQUIRED/);
+assert.match(builder,/if\(target==='2\.2\.1'\)assertV221PreviewContext\(process\.env\)/);
 assert.match(builder,/ALM_PREVIEW_HOOK_COUNT/);
 assert.match(builder,/pkg\.build\.appId='fr\.gentilrobot\.animelocalmanager\.vmtest'/);
 assert.match(builder,/pkg\.name='anime-local-manager-vm-test'/);
