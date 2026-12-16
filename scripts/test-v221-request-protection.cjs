@@ -51,6 +51,12 @@ for (const name of ['save.alm-backup','save.almbackup','save.alm']) {
   assert(accepts('preview',file(name,encrypted)));
   assert(!accepts('encrypted',file(name,'{}')));
 }
+assert(accepts('preview',file('renamed.json',encrypted,'application/json')));
+assert(accepts('preview',file('plain.alm-backup','{"data":{"animes":[]}}')));
+assert(!accepts('preview',file('renamed.txt',encrypted)));
+assert(!accepts('preview',file('invalid.json','arbitrary data')));
+assert(!accepts('preview',file('invalid.alm','ALMBK01\n')));
+assert(!accepts('json',file('save.json',encrypted)));
 assert(accepts('preview',file('save.json',' { "data": {} }','application/json')));
 assert(accepts('xml',file('list.XML','\uFEFF<?xml version="1.0"?>\n<!-- fixture -->\n<myanimelist></myanimelist>','text/xml')));
 assert(accepts('csv',file('list.csv','title,year\nDemo,2026','application/vnd.ms-excel')));

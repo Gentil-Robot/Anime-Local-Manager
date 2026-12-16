@@ -1672,8 +1672,8 @@
     },
     {
       "path": "lib/request-protection.js",
-      "bytes": 4266,
-      "sha256": "e6e1751056058f4d13ff6ef1415d2f81445f9100a833d8422a5fa2a8707788be"
+      "bytes": 4444,
+      "sha256": "0827dbd22ae02159e82a79e85d3bfbf7c8c767977399f91de7b677ecb57cc187"
     },
     {
       "path": "lib/restoration.js",
@@ -4362,8 +4362,8 @@
     },
     {
       "path": "scripts/test-v200-http-errors.cjs",
-      "bytes": 9887,
-      "sha256": "2c1a3daf50cb896ad48aca92762b6414aa862058aaf0e13af08730d12b3817c3"
+      "bytes": 9897,
+      "sha256": "9aefa0fc5b4dd3b42996e2a7f6b8b201ab94148976675b9a4d4b79ed0ca42887"
     },
     {
       "path": "scripts/test-v210-password-recovery.cjs",
@@ -4587,8 +4587,8 @@
     },
     {
       "path": "scripts/test-v221-request-protection.cjs",
-      "bytes": 3578,
-      "sha256": "0f6440c627b7fcc070aa4e406dde2a5ec155e930c1cf2de65e9dc266a4828b3b"
+      "bytes": 3975,
+      "sha256": "df33cc1e1b9a61621b1ebb62bcbe1ae50ac80ec8d9f946c44f26d60a03ecd6e7"
     },
     {
       "path": "scripts/test-v221-season-cooldown.cjs",

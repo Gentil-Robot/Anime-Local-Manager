@@ -137,7 +137,7 @@ async function main() {
       ['/api/import/xml','fixture.xml','text/xml','plain text'],
       ['/api/import/csv/preview','fixture.csv','text/csv','no columns'],
       ['/api/backup/restore','fixture.json','application/json','not a backup'],
-      ['/api/backup/preview','fixture.alm','application/octet-stream','{}'],
+      ['/api/backup/preview','fixture.alm','application/octet-stream','not a backup'],
       ['/api/backup/encrypted/restore','fixture.json','application/json','{}']
     ]) {
       const body = new FormData();
