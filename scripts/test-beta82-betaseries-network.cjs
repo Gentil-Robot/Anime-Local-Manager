@@ -31,9 +31,9 @@ function harness(kind,transport,{timeoutMs,key=KEY}={}){
  return {
   calls,bounds,
   config:()=>plain(config),
-  async run(){
+  async run(body={}){
    if(kind==='search')result=await search('Fixture anime');
-   else await route({body:{}},{status(code){status=code;return this;},json(value){result=value;}});
+   else await route({body},{status(code){status=code;return this;},json(value){result=value;}});
    return {result:plain(result),status};
   }
  };
@@ -55,11 +55,24 @@ let passed=0;
 async function check(label,fn){await fn();passed++;console.log('OK Beta82 BetaSeries: '+label);}
 
 (async()=>{
+ await check('a key supplied by the environment is never copied into settings',async()=>{
+  const h=harness('key-test',async()=>new Response('{"shows":[]}'));
+  const out=await h.run();assertBounded(h);assert.equal(out.result.ok,true);
+  assert(!JSON.stringify([out,h.config()]).includes(KEY));
+ });
+ await check('a rejected key and an unexpected transport error stay private',async()=>{
+  for(const transport of [async()=>new Response('',{status:403}),async()=>{throw Error('private: '+KEY);}]){
+   const h=harness('key-test',transport);
+   const out=await h.run({betaseriesApiKey:KEY});assertBounded(h);assert.equal(out.result.ok,false);
+   assert(!JSON.stringify([out,h.config()]).includes(KEY));
+   if(out.status===500)assert.equal(out.result.error,'ALM_PROVIDER_UNAVAILABLE');
+  }
+ });
  for(const kind of ['search','key-test']){
   await check(kind+' keeps the normal result and configuration behavior',async()=>{
    const shows=[{id:42,title:'Fixture anime',original_title:'Fixture anime',images:{poster:'https://example.org/fixture.jpg'},description:'Fixture synopsis',genres:['Animation']}];
    const h=harness(kind,async()=>new Response(JSON.stringify({shows}),{headers:{'Content-Type':'application/json'}}));
-   const out=await h.run();assertBounded(h);
+   const out=await h.run({betaseriesApiKey:KEY});assertBounded(h);
    if(kind==='search'){
     assert.deepEqual(out.result,{title:'Fixture anime',officialTitle:'Fixture anime',imageUrl:'https://example.org/fixture.jpg',synopsis:'Fixture synopsis',type:'TV',genres:['Animation'],matchingScore:72,source:'BetaSeries',betaseriesId:42});
     assert.deepEqual(h.config(),{retained:'fixture'});

@@ -4062,8 +4062,8 @@
     },
     {
       "path": "scripts/test-beta82-betaseries-network.cjs",
-      "bytes": 6939,
-      "sha256": "149a173e571b4832ec1f1d3163c0d9e0f17e6aa1b030180e3c1212b0613d5c28"
+      "bytes": 7756,
+      "sha256": "39db484cd9e6e4d235752476d8019b4631a32076059a2cf027515a4ce0cccf47"
     },
     {
       "path": "scripts/test-beta82-build-security.cjs",
@@ -4637,8 +4637,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 635065,
-      "sha256": "3e681220b6048cba02ca54db244fa9f43cd26778a5ccdc67d04923486a5c19c2"
+      "bytes": 635307,
+      "sha256": "34f50a0504fbefc6644bfcdc90b917ba48206b76c030bac1b31dfbaf9ebd3c88"
     },
     {
       "path": "start_mac_linux.sh",

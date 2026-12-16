@@ -10514,7 +10514,9 @@ app.post("/api/betaseries/test", async (req, res) => {
   } catch (error) {
     const config = readConfig();
     if (error.message==='ALM_CONFIG_KEY_UNAVAILABLE') return res.status(503).json({ok:false,error:'ALM_CONFIG_KEY_UNAVAILABLE'});
-    config.betaseriesLastTest = { ok: false, error: 'ALM_PROVIDER_UNAVAILABLE', testedAt: new Date().toISOString() };
+    const safeNetworkErrors = ['Too many source redirects','Source response too large','Source response timed out','Source request cancelled','aborted'];
+    const reason = safeNetworkErrors.includes(error?.message) ? error.message : 'ALM_PROVIDER_UNAVAILABLE';
+    config.betaseriesLastTest = { ok: false, error: reason, testedAt: new Date().toISOString() };
     writeConfig(config);
     res.status(500).json(config.betaseriesLastTest);
   }
