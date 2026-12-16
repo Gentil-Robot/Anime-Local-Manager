@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 5269,
-      "sha256": "884220fc46841bcff9c4c24881c0f2b89c1b8fef622da300964f36ad2feb8104"
+      "bytes": 5317,
+      "sha256": "be621c7dface5b1aecb2e0ec84a15e772dc4845995fa586fbac7e6c9205c6ecf"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -1677,8 +1677,8 @@
     },
     {
       "path": "lib/restoration.js",
-      "bytes": 3205,
-      "sha256": "785a9620282aa5975f058c8af0db0cd11cd11a82576bf51fb422d4a0444cbc31"
+      "bytes": 3927,
+      "sha256": "b3f2064e24afb31d0e32fa1dba4eab141fb2565e812e5cade086038f644b82bf"
     },
     {
       "path": "lib/season-details.js",
@@ -1807,13 +1807,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 171637,
-      "sha256": "9e3bf5ea3ea201e46a5047f4cfc61efef79e1493147a065039913107aaa3a8f6"
+      "bytes": 171203,
+      "sha256": "8345217f547d8b0990e45f7975331e920b93aac87847b016ce312740e11c0790"
     },
     {
       "path": "package.json",
-      "bytes": 13549,
-      "sha256": "9b7a0376c63186b6d7ce6b62550748c7d14eeb82d4fbaf1d6ba4d845dd057378"
+      "bytes": 13574,
+      "sha256": "422add33a41ffdb161009e07e706d76380a6927dd9ae016de4014a1fbdbf5048"
     },
     {
       "path": "preload.js",
@@ -4576,14 +4576,19 @@
       "sha256": "e309fa66d3d1800c29f7ba83bffe9d126c946496c7f1f18229270481ce89b299"
     },
     {
+      "path": "scripts/test-v221-bff-tls.cjs",
+      "bytes": 6074,
+      "sha256": "47465a28397de9c3dfdf8f57d0b155e73c678b35899eb8435ceb84d6144cc721"
+    },
+    {
       "path": "scripts/test-v221-bff-web-api.cjs",
       "bytes": 4984,
       "sha256": "28d331856d95bf43462f57737c58dea63350bce6b75712bc2039ce698d03f5b5"
     },
     {
       "path": "scripts/test-v221-request-protection.cjs",
-      "bytes": 3316,
-      "sha256": "2589e5328cd6d828cdf889b85c6e75f6c4ba4223c13d698617b5383b9466d397"
+      "bytes": 3578,
+      "sha256": "0f6440c627b7fcc070aa4e406dde2a5ec155e930c1cf2de65e9dc266a4828b3b"
     },
     {
       "path": "scripts/test-v221-season-cooldown.cjs",
@@ -4632,8 +4637,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 635032,
-      "sha256": "eca0a2d67556f5c0f88cf289d0f97c71da8d56475943abc2f97fb4e11a1d2a35"
+      "bytes": 635065,
+      "sha256": "3e681220b6048cba02ca54db244fa9f43cd26778a5ccdc67d04923486a5c19c2"
     },
     {
       "path": "start_mac_linux.sh",

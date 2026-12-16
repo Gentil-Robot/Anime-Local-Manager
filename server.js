@@ -11119,7 +11119,7 @@ app.post("/api/backup/restore", checkedUpload(upload, "json").single("file"), as
     const payload = JSON.parse(req.file.buffer.toString("utf8"));
     res.json(await restoreBackupPayload(payload));
   } catch (error) {
-    res.status(400).json({ error: "Sauvegarde invalide." });
+    res.status(400).json(require('./lib/restoration').publicBackupError(error));
   }
 });
 
@@ -11128,7 +11128,7 @@ require('./lib/restoration').mountRestoration(app,{upload:checkedUpload(encrypte
 app.post('/api/backup/encrypted/restore',checkedUpload(encryptedUpload,"encrypted").single('file'),async(req,res)=>{
   if(!req.file)return res.status(400).json({error:'ALM_BACKUP_FORMAT',code:'ALM_BACKUP_FORMAT'});
   try { const payload=await encryptedBackup.decrypt(req.file.buffer,req.body?.password);res.json(await restoreBackupPayload(payload)); }
-  catch(error) { res.status(400).json({error:error.message,code:error.message}); }
+  catch(error) { res.status(400).json(require('./lib/restoration').publicBackupError(error)); }
 });
 
 app.get("/api/export", (req, res) => {
