@@ -3222,8 +3222,8 @@
     },
     {
       "path": "scripts/resolve-v221-dependencies.cjs",
-      "bytes": 5761,
-      "sha256": "cd1b1eeaca62e5cc3dae74ba5e572f351f43d5ee3485ba1f2392232fddb7a50f"
+      "bytes": 6505,
+      "sha256": "1a1c3ed287791856f251bde66316a04d7a894de337c068735845fac33cf9b659"
     },
     {
       "path": "scripts/retro-banner.html",
@@ -3477,8 +3477,8 @@
     },
     {
       "path": "scripts/test-beta44-providers.js",
-      "bytes": 9795,
-      "sha256": "a434d759accb9da015adbdcbacbca29478827da12c34b25ccb0f31c4ea2e8a62"
+      "bytes": 10367,
+      "sha256": "0105170f6e60946b199876516a65048bca926253ee36227540f6632cc414ef45"
     },
     {
       "path": "scripts/test-beta45-browser.py",
@@ -4632,8 +4632,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 634605,
-      "sha256": "8a2477e0d67d3945419707e00efc152c442fbb08f98c6c72a97f362b05033d1f"
+      "bytes": 635032,
+      "sha256": "eca0a2d67556f5c0f88cf289d0f97c71da8d56475943abc2f97fb4e11a1d2a35"
     },
     {
       "path": "start_mac_linux.sh",

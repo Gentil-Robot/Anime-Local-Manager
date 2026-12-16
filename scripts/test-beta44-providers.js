@@ -37,7 +37,15 @@ const response=data=>({response:{ok:true,status:200,headers:new Headers()},text:
  assert.equal((await api('/api/rankings')).data.source,'local');assert.equal((await api('/api/services/jikan/test',{})).data.state,'retired');assert.equal((await api('/api/services/mal/test',{})).data.state,'unconfigured');
  const update=(await api('/api/metadata/autonomous/sync',{force:true})).data;assert.equal(update.ok,false);assert.equal(update.merged,0);assert.equal(db.getMetadataCount(),30430);assert.equal(JSON.stringify(db.getAllAnimes()),personal);ok('fresh offline profile loads the full catalogue; updates preserve collection and report missing sources honestly');
  await api('/api/discover?q=Naruto&online=1');assert(!outbound.some(url=>url.includes('api.jikan.moe')));ok('real discovery, rankings, diagnostics and metadata refresh make zero Jikan public requests');
- assert.equal((await api('/api/config/providers',{malClientId:'bad\r\nheader'})).status,400);const saved=await api('/api/config/providers',{malClientId:'ownClientFixture0000'});assert.equal(saved.data.malConfigured,true);assert(!JSON.stringify(saved.data).includes('ownClientFixture0000'));assert(!JSON.stringify((await api('/api/config')).data).includes('ownClientFixture0000'));assert.equal((await api('/api/config/providers',{malClientId:''})).data.malConfigured,false);ok('optional client settings validate header input, hide stored values and support removal');
+ assert.equal((await api('/api/config/providers',{malClientId:'bad\r\nheader'})).status,400);delete process.env.ALM_CONFIG_KEY;
+ const refused=await api('/api/config/providers',{malClientId:'ownClientFixture0000'});
+ assert.equal(refused.status,503);assert.equal(refused.data.code,'ALM_CONFIG_KEY_UNAVAILABLE');
+ assert(!fs.readFileSync(path.join(profile,'config.json'),'utf8').includes('ownClientFixture0000'));
+ process.env.ALM_CONFIG_KEY=require('node:crypto').randomBytes(32).toString('base64');
+ const saved=await api('/api/config/providers',{malClientId:'ownClientFixture0000'});assert.equal(saved.data.malConfigured,true);
+ const onDisk=fs.readFileSync(path.join(profile,'config.json'),'utf8');
+ assert(JSON.parse(onDisk).__protected);assert(!onDisk.includes('ownClientFixture0000'));
+ assert(!JSON.stringify(saved.data).includes('ownClientFixture0000'));assert(!JSON.stringify((await api('/api/config')).data).includes('ownClientFixture0000'));assert.equal((await api('/api/config/providers',{malClientId:''})).data.malConfigured,false);ok('optional client settings validate header input, hide stored values and support removal');
  global.fetch=()=>Promise.reject(Error('should not call'));const calendar=require('../lib/calendar-sources');calendar.setProviders(null);await assert.rejects(calendar.jikan('anime/20/full'));global.fetch=nativeFetch;ok('default calendar fallback cannot contact the retired public API');
  const source=fs.readFileSync(path.resolve(__dirname,'../server.js'),'utf8');assert(!source.includes('sort:UPDATED_AT_DESC'));assert(!source.includes('averageScore) / 10) * 100'));ok('bulk AniList metadata collection is removed and its scores cannot populate MAL metadata');
  console.log(checks+' Beta44 adaptation checks passed. Remote services used controlled fixtures; no personal MAL credentials available.');

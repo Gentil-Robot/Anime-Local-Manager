@@ -10777,6 +10777,8 @@ app.post("/api/config/betaseries", (req, res) => {
   try {
     const config = readConfig();
     const incoming = String(req.body?.betaseriesApiKey || "").trim();
+    if (incoming && !/^[a-zA-Z0-9._~-]{1,256}$/.test(incoming)) return res.status(400).json({error:'ALM_PROVIDER_KEY_INVALID'});
+    if (incoming && !process.env.ALM_CONFIG_KEY) return res.status(503).json({error:'ALM_CONFIG_KEY_UNAVAILABLE',code:'ALM_CONFIG_KEY_UNAVAILABLE'});
     if (Object.prototype.hasOwnProperty.call(req.body || {}, "betaseriesApiKey")) config.betaseriesApiKey = incoming;
     writeConfig(config);
     res.json({ ok: true, config: { ...Object.fromEntries(Object.entries(config).filter(([key])=>!require('./lib/config-secrets').sensitive(key))), betaseriesApiKeySaved: Boolean(config.betaseriesApiKey) } });
@@ -10789,6 +10791,7 @@ app.get("/api/config/providers", (_req,res) => res.json({malConfigured:metadataP
 app.post("/api/config/providers", (req,res) => {
   const clientId = String(req.body?.malClientId || "").trim();
   if (clientId && !/^[a-zA-Z0-9_-]{8,128}$/.test(clientId)) return res.status(400).json({error:"ALM_MAL_CLIENT_INVALID"});
+  if (clientId && !process.env.ALM_CONFIG_KEY) return res.status(503).json({error:'ALM_CONFIG_KEY_UNAVAILABLE',code:'ALM_CONFIG_KEY_UNAVAILABLE'});
   const config=readConfig();config.malClientId=clientId;writeConfig(config);
   res.json({ok:true,malConfigured:metadataProviders.configured()});
 });

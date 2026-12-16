@@ -15,6 +15,9 @@ assert(['feature/v2.2.1-integration','feature/v2.2.1-combined-review'].includes(
 const original=fs.readFileSync('package-lock.json'),before=JSON.parse(original),pkg=read('package.json');
 const targets={'electron-builder':'26.18.1',electron:'45.7.0','@supabase/supabase-js':'2.120.0','sql.js':'1.17.0',tar:'8.1.7',ws:'8.23.2'};
 const inventory={};
+// Check the patched development-only semver 7 line in this disposable lock.
+// Preserve semver 5 for callers that require its older API.
+const semver7='7.8.6';
 // Keep incompatible major lines separate: the Electron downloader needs v7;
 // node-gyp needs v6. The candidate must match registry integrity for each.
 const undiciTargets={'node_modules/undici':'7.30.5','node_modules/node-gyp/node_modules/undici':'6.29.2'};
@@ -30,7 +33,7 @@ for(const [name,version] of Object.entries({...pkg.dependencies,...pkg.devDepend
  const dist=JSON.parse(npm(['view',name,'dist-tags','--json']));
  inventory[name]={current:version,tags:dist};
 }
-for(const [name,version] of Object.entries(targets)){
+for(const [name,version] of Object.entries({...targets,semver:semver7})){
  const info=JSON.parse(npm(['view',name+'@'+version,'version','dist','engines','--json']));
  assert.equal(info.version,version,name);
  assert.match(info.dist.integrity,/^sha512-[A-Za-z0-9+/]{86}==$/);
@@ -44,7 +47,7 @@ pkg.dependencies['@supabase/supabase-js']=targets['@supabase/supabase-js'];
 pkg.dependencies['sql.js']=targets['sql.js'];
 // tar 8 is a major upgrade, deliberately confined to a disposable candidate.
 // Never force old callback-based glob or rimraf callers onto incompatible APIs.
-pkg.overrides={...pkg.overrides,tar:targets.tar,ws:targets.ws,'@electron/get':{'.':'5.1.0',undici:'7.30.5'},'node-gyp':{undici:'6.29.2'}};
+pkg.overrides={...pkg.overrides,'semver@7':semver7,tar:targets.tar,ws:targets.ws,'@electron/get':{'.':'5.1.0',undici:'7.30.5'},'node-gyp':{undici:'6.29.2'}};
 fs.writeFileSync('package.json',JSON.stringify(pkg,null,2)+'\n');
 console.log(npm(['install','--package-lock-only','--ignore-scripts','--engine-strict','--no-audit','--no-fund']));
 const lockBytes=fs.readFileSync('package-lock.json'),after=JSON.parse(lockBytes);
@@ -59,6 +62,15 @@ for(const [name,version] of Object.entries({...pkg.dependencies,...pkg.devDepend
 for(const name of ['tar','ws','glob','minimatch'])for(const [location,entry] of Object.entries(after.packages))if(location.endsWith('node_modules/'+name))assert.equal(entry.dev,true,location+' must remain development-only');
 for(const [location,version] of Object.entries(undiciTargets)){
  const entry=after.packages[location];assert(entry,location);assert.equal(entry.version,version);assert.equal(entry.integrity,undiciDist[version].integrity);assert.equal(entry.resolved,undiciDist[version].tarball);assert.equal(entry.dev,true);
+}
+const semvers=Object.entries(after.packages).filter(([location])=>location.endsWith('node_modules/semver'));
+assert(semvers.some(([,entry])=>entry.version===semver7));
+for(const [location,entry] of semvers){
+ if(entry.version.startsWith('7.')){
+  assert.equal(entry.version,semver7,location);assert.equal(entry.dev,true);
+  assert.equal(entry.integrity,inventory.semver.integrity);
+  assert.equal(entry.resolved,'https://registry.npmjs.org/semver/-/semver-'+semver7+'.tgz');
+ }else assert.deepEqual(entry,before.packages[location],location);
 }
 const modified=Object.fromEntries(Object.entries(after.packages).filter(([name,value])=>JSON.stringify(before.packages[name])!==JSON.stringify(value)));
 const removed=Object.keys(before.packages).filter(name=>!Object.hasOwn(after.packages,name));
