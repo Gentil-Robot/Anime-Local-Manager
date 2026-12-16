@@ -82,7 +82,7 @@ function assertMutation(req,{origin,id,csrfKey}){
  if(readSessionCookie(header(headers,'cookie'))!==sessionId(id))fail('ALM_BFF_COOKIE');
  if(!validCsrf(id,header(headers,'x-alm-csrf'),csrfKey))fail('ALM_BFF_CSRF');
 }
-function noStoreHeaders(){return {'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store','Pragma':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};}
+function noStoreHeaders(){return {'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store',"Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin','Pragma':'no-cache','X-Content-Type-Options' :'nosniff','Referrer-Policy':'no-referrer'};}
 function validateSession(value,now,{checkExpiry=true}={}){
  const required=['schema','userId','providerSessionId','accessToken','refreshToken','accessExpiresAt','createdAt','lastSeenAt','absoluteExpiresAt','assurance','purpose'];
  if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).length!==required.length+(Object.hasOwn(value,'pendingEnrollment')?1:0)+(Object.hasOwn(value,'attemptId')?1:0)||required.some(k=>!Object.hasOwn(value,k))||value.schema!==1)fail('ALM_BFF_RECORD');

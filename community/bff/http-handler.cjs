@@ -4,7 +4,9 @@
 const B=require('./session-security.cjs'),C=require('./community-contract.cjs');
 function createHttpHandler({router,clientIdentity}){
  if(typeof router?.handle!=='function'||typeof clientIdentity!=='function')throw Error('ALM_BFF_HTTP_CONFIG');
+ const observe=require('../../lib/request-protection').securityEvents('web');
  return async(req,res)=>{
+  observe(res);
   const reply=(status,body,headers={})=>{
    const encoded=JSON.stringify(body);
    res.writeHead(status,{...B.noStoreHeaders(),...headers,'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(encoded)});

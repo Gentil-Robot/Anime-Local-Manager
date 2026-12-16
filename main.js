@@ -200,6 +200,7 @@ function createWindow(serverPort = null) {
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
+      devTools: !app.isPackaged,
       nodeIntegration: false,
       sandbox: true
     }
@@ -252,6 +253,7 @@ async function startApplication() {
   const systemSecrets=require('./lib/system-secrets');
   const configKey=await systemSecrets.configKey(safeStorage,app.getPath('userData'));
   if(configKey)process.env.ALM_CONFIG_KEY=configKey;
+  else delete process.env.ALM_CONFIG_KEY;
   process.env.ALM_SESSION_TOKEN = require("node:crypto").randomBytes(32).toString("hex");
   const utility = require("electron").utilityProcess;
   serverModule = utility ? require("./lib/server-process").createServerProcess(utility) : require("./server");

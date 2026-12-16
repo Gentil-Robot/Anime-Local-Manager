@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 4819,
-      "sha256": "fcb34d3efa1feffc6ac066facb7625fa2c04b2af71d76b4976b61f86e7d64cf5"
+      "bytes": 5269,
+      "sha256": "884220fc46841bcff9c4c24881c0f2b89c1b8fef622da300964f36ad2feb8104"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -137,8 +137,8 @@
     },
     {
       "path": "community/bff/http-handler.cjs",
-      "bytes": 2598,
-      "sha256": "6123b5f6f757f3265215c7112fe49819bca38da6d3fb7e277a43715c1e69967f"
+      "bytes": 2692,
+      "sha256": "13ffa3895fa0a0efb504f6ebb9a1574b520563290c6be0a925fcd27c5d67b1de"
     },
     {
       "path": "community/bff/preauth-store.cjs",
@@ -162,8 +162,8 @@
     },
     {
       "path": "community/bff/session-security.cjs",
-      "bytes": 9033,
-      "sha256": "954c4861c262beead1c4c427687e5f4225a5a8c25ea107a09b9409fb1ecdef96"
+      "bytes": 9192,
+      "sha256": "690083e6c39921ba5e7af655e9817891f1874ddbb128d9eb67d554aa5389e9e3"
     },
     {
       "path": "community/bff/session-store.cjs",
@@ -1447,8 +1447,8 @@
     },
     {
       "path": "lib/config-secrets.js",
-      "bytes": 1595,
-      "sha256": "8fc2567da622b2f283ae99d359a139aaaf06c373af85136b674e4c4433aeda3b"
+      "bytes": 1869,
+      "sha256": "1559a0cb18f8dfd08bedfa80b4e31110176321bf44a2e2f5995a41e37f086f8d"
     },
     {
       "path": "lib/cover-cache.js",
@@ -1537,8 +1537,8 @@
     },
     {
       "path": "lib/local-security.js",
-      "bytes": 1784,
-      "sha256": "a805c46fb0441f6261c13353d4cdd66d2667a08dc3337a501be9c2547d30f17b"
+      "bytes": 1786,
+      "sha256": "c489aaff06b280bbcf31dad4800fc153a949a74288ef49bf16a9967a518adc94"
     },
     {
       "path": "lib/localized-titles.js",
@@ -1671,6 +1671,11 @@
       "sha256": "d718ebc49732e8e94052362409012d6721a7d0b3e5b5f4e74a353187d0f9ba7d"
     },
     {
+      "path": "lib/request-protection.js",
+      "bytes": 4266,
+      "sha256": "e6e1751056058f4d13ff6ef1415d2f81445f9100a833d8422a5fa2a8707788be"
+    },
+    {
       "path": "lib/restoration.js",
       "bytes": 3205,
       "sha256": "785a9620282aa5975f058c8af0db0cd11cd11a82576bf51fb422d4a0444cbc31"
@@ -1792,8 +1797,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 40650,
-      "sha256": "1e20979a46ef3371b40b282786aaadef8abd7e5ee5f621f02f9ae50604399289"
+      "bytes": 40725,
+      "sha256": "27b2e197e68fa84eaba8c09d81c5dc9762d8ca08d59e598a1c5cb21a7f8cd0f3"
     },
     {
       "path": "ops/postgres-security-check.sql",
@@ -4357,8 +4362,8 @@
     },
     {
       "path": "scripts/test-v200-http-errors.cjs",
-      "bytes": 8652,
-      "sha256": "b19b8a4a07a93e36283b711f873cb728efd0245de72d51ba686b45d2557de4eb"
+      "bytes": 9887,
+      "sha256": "2c1a3daf50cb896ad48aca92762b6414aa862058aaf0e13af08730d12b3817c3"
     },
     {
       "path": "scripts/test-v210-password-recovery.cjs",
@@ -4572,8 +4577,13 @@
     },
     {
       "path": "scripts/test-v221-bff-web-api.cjs",
-      "bytes": 4756,
-      "sha256": "ef5de25192d8018cc331c7c898d64dfbe59c97cc02ca466ee968fbfc696a675d"
+      "bytes": 4984,
+      "sha256": "28d331856d95bf43462f57737c58dea63350bce6b75712bc2039ce698d03f5b5"
+    },
+    {
+      "path": "scripts/test-v221-request-protection.cjs",
+      "bytes": 3316,
+      "sha256": "2589e5328cd6d828cdf889b85c6e75f6c4ba4223c13d698617b5383b9466d397"
     },
     {
       "path": "scripts/test-v221-season-cooldown.cjs",
@@ -4622,8 +4632,8 @@
     },
     {
       "path": "server.js",
-      "bytes": 633600,
-      "sha256": "6854a49693da0fcd0d7b6d70b7b292332b8b61946590e71f1789d5343f30fc65"
+      "bytes": 634605,
+      "sha256": "8a2477e0d67d3945419707e00efc152c442fbb08f98c6c72a97f362b05033d1f"
     },
     {
       "path": "start_mac_linux.sh",

@@ -128,7 +128,27 @@ async function main() {
     assert.equal((await request(prefix + '/upload', {method: 'POST', body: form(32)})).status, 200);
     assert.equal(acceptedUploads, 1);
     assert.equal((await request(prefix + '/not-found')).status, 404, 'Unknown routes keep their 404');
+    // Exercise the session gate before a parser or a route sees user data.
+    for (const route of ['/api/animes','/API/animes']) {
+      await expectError(route, {headers:{Cookie:''}}, 403, 'ALM_SESSION_REQUIRED');
+    }
+    await expectError('/api/animes', {headers:{Origin:origin.replace('127.0.0.1','localhost')}}, 403, 'ALM_ORIGIN_REJECTED');
+    for (const [route, name, type, contents] of [
+      ['/api/import/xml','fixture.xml','text/xml','plain text'],
+      ['/api/import/csv/preview','fixture.csv','text/csv','no columns'],
+      ['/api/backup/restore','fixture.json','application/json','not a backup'],
+      ['/api/backup/preview','fixture.alm','application/octet-stream','{}'],
+      ['/api/backup/encrypted/restore','fixture.json','application/json','{}']
+    ]) {
+      const body = new FormData();
+      body.append('file', new Blob([contents], {type}), name);
+      await expectError(route, {method:'POST',body}, 415, 'ALM_UPLOAD_FORMAT');
+    }
+    const tooMany = new FormData();
+    for(let i=0;i<5;i++) tooMany.append('field'+i, 'fixture');
+    await expectError('/api/backup/restore', {method:'POST',body:tooMany}, 413, 'LIMIT_FIELD_COUNT');
     const healthy = await request('/api/animes');
+    assert.match(healthy.headers.get('cache-control'), /no-store/);
     assert.equal(healthy.status, 200, 'The real library remains available after every error');
     assert.deepEqual(await healthy.json(), []);
     await new Promise(resolve => setImmediate(resolve));

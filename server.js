@@ -64,7 +64,8 @@ for (const method of ["get", "post", "put", "patch", "delete"]) {
 const PORT   = 3123;
 const BACKUP_VERSION = "2.0.0-beta.82"; // Format historique : préserver les sauvegardes existantes.
 const PRODUCT_RELEASE = require("./release-version.json");
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 64 * 1024 * 1024, files: 1 } });
+const {createLimiter, securityEvents, checkedUpload} = require("./lib/request-protection");
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 64 * 1024 * 1024, files: 1, fields: 4, parts: 6, fieldSize: 4096, fieldNameSize: 64 } });
 
 if(process.env.ALM_RELEASE_SMOKE==='1'){
   const liveFetch=global.fetch;
@@ -126,16 +127,22 @@ function nextVerifiedLocalSeason(base){
 const dbReady = db.initDb(DATA_DIR);
 
 app.disable?.("x-powered-by");
+const observeLocal = securityEvents('desktop');
+app.use((_req,res,next)=>{observeLocal(res);next();});
 app.use(localRequestGuard);
 app.use((req,res,next)=>{
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' blob: https:; connect-src 'self' https://duzwwoyqproxpytmfzdx.supabase.co https://challenges.cloudflare.com; font-src 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  const isApi=/^\/api(?:\/|$)/i.test(req.path);
+  if(isApi)res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   const token=process.env.ALM_SESSION_TOKEN;
   if(token){
     if(req.method==='GET'&&(req.path==='/'||req.path==='/index.html'))res.cookie('alm_session',token,{httpOnly:true,sameSite:'strict',path:'/'});
-    if(req.path.startsWith('/api/')){const value=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('alm_session='))?.slice(12)||'';const supplied=Buffer.from(value),expected=Buffer.from(token);if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return res.status(403).json({code:'ALM_SESSION_REQUIRED'});}
+    if(isApi){const value=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('alm_session='))?.slice(12)||'';const supplied=Buffer.from(value),expected=Buffer.from(token);if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return res.status(403).json({code:'ALM_SESSION_REQUIRED'});}
   }
   next();
 });
+app.use(createLimiter());
 app.use(express.json({limit:'20mb'}));
 app.use('/api', (req,res,next)=>{const size=Buffer.byteLength(JSON.stringify(req.body||{}));const bulk=/^\/api\/(?:animes|import|backup|restore|library\/\d+\/notebook)/.test(req.originalUrl);if(!bulk&&size>256*1024)return res.status(413).json({code:'ALM_REQUEST_SIZE'});next();});
 app.use("/images", express.static(IMAGES_DIR));
@@ -5773,7 +5780,7 @@ function parseCsv(text) {
 
   for (const line of lines.slice(1)) {
     const values = csvSplitLine(line);
-    const row = {};
+    const row = Object.create(null);
     headers.forEach((header, index) => {
       row[header] = values[index] == null ? "" : String(values[index]).trim();
     });
@@ -7391,7 +7398,7 @@ app.get("/api/import/xml/progress/:id", (req, res) => {
   });
 });
 
-app.post("/api/import/xml", upload.single("file"), async (req, res) => {
+app.post("/api/import/xml", checkedUpload(upload, "xml").single("file"), async (req, res) => {
   const progressId = String(req.body?.progressId || Date.now());
 
   try {
@@ -7808,7 +7815,7 @@ async function searchImageFallbackAll(title) {
 }
 
 
-app.post("/api/import/csv/preview", upload.single("file"), async (req, res) => {
+app.post("/api/import/csv/preview", checkedUpload(upload, "csv").single("file"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Fichier CSV manquant." });
 
   const source = String(req.body.source || "betaseries").toLowerCase();
@@ -10500,13 +10507,14 @@ app.post("/api/betaseries/test", async (req, res) => {
     const payload = ok ? JSON.parse(text) : null;
     const count = Array.isArray(payload?.shows) ? payload.shows.length : 0;
     const config = readConfig();
-    config.betaseriesApiKey = key;
+    if (ok && req.body?.betaseriesApiKey) config.betaseriesApiKey = key;
     config.betaseriesLastTest = { ok, status, count, testedAt: new Date().toISOString() };
     writeConfig(config);
     res.json(config.betaseriesLastTest);
   } catch (error) {
     const config = readConfig();
-    config.betaseriesLastTest = { ok: false, error: error.message, testedAt: new Date().toISOString() };
+    if (error.message==='ALM_CONFIG_KEY_UNAVAILABLE') return res.status(503).json({ok:false,error:'ALM_CONFIG_KEY_UNAVAILABLE'});
+    config.betaseriesLastTest = { ok: false, error: 'ALM_PROVIDER_UNAVAILABLE', testedAt: new Date().toISOString() };
     writeConfig(config);
     res.status(500).json(config.betaseriesLastTest);
   }
@@ -10570,7 +10578,7 @@ app.get("/api/metadata/status", async (req, res) => {
 });
 
 const translatePublicSynopsis=require('./lib/synopsis-language').createSynopsisLanguage({directory:DATA_DIR,fetchText:boundedTextFetch});
-require('./lib/discovery').mountDiscovery(app,{db,searchOnline:title=>searchAnimeSmart(title,{forceOnline:true}),learn:item=>metadataLearnFromFound(item,'discovery'),translate:translatePublicSynopsis,fetchDetails:async id=>{const raw=await metadataProviders.details(id);return raw?{...require('./lib/discovery').publicAnime(jikanAnimeToMetadataRow(raw)),trailer:raw.trailer}:null;},upload:multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1}}),imagesDir:IMAGES_DIR});
+require('./lib/discovery').mountDiscovery(app,{db,searchOnline:title=>searchAnimeSmart(title,{forceOnline:true}),learn:item=>metadataLearnFromFound(item,'discovery'),translate:translatePublicSynopsis,fetchDetails:async id=>{const raw=await metadataProviders.details(id);return raw?{...require('./lib/discovery').publicAnime(jikanAnimeToMetadataRow(raw)),trailer:raw.trailer}:null;},upload:multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:1,fields:1,parts:3,fieldSize:4096,fieldNameSize:64}}),imagesDir:IMAGES_DIR});
 require('./lib/anime-association').mountAssociations(app,{db,readAnimes,writeAnimes,onAssociated:(previous,next,before,after)=>{const family=String(next.betaseriesSeriesId||next.betaseriesId||'');const root=after.find(a=>a.malId&&String(a.betaseriesSeriesId||a.betaseriesId||'')===family&&Number(a.betaseriesSeason||1)===1);automation.rememberSeason(next,true,root?.malId);automation.record('manual-association',before,after);const pending=after.filter(a=>family&&String(a.betaseriesSeriesId||a.betaseriesId||'')===family&&a.id!==next.id&&importIntegrity.provisional(a)).map(a=>Number(a.id));if(pending.length)enqueueCompletion('info-images',{ids:pending,retryMarked:true,automatic:true});scheduleDeferredCompletion();},fetchRecord:async id=>{const raw=await metadataProviders.details(id);return raw&&Number(raw.mal_id)===id?{...require('./lib/discovery').publicAnime(jikanAnimeToMetadataRow(raw)),trailer:raw.trailer}:null;}});
 require('./lib/rankings').mountRankings(app, {
   directory: DATA_DIR, ready: () => db.whenReady(), getLocal: () => db.getTopMetadata(100),
@@ -10773,7 +10781,7 @@ app.post("/api/config/betaseries", (req, res) => {
     writeConfig(config);
     res.json({ ok: true, config: { ...Object.fromEntries(Object.entries(config).filter(([key])=>!require('./lib/config-secrets').sensitive(key))), betaseriesApiKeySaved: Boolean(config.betaseriesApiKey) } });
   } catch (error) {
-    res.status(500).json({ error: "Impossible d’enregistrer la clé BetaSeries : " + error.message });
+    res.status(500).json({ error: error.message==='ALM_CONFIG_KEY_UNAVAILABLE' ? 'ALM_CONFIG_KEY_UNAVAILABLE' : 'ALM_CONFIG_WRITE' });
   }
 });
 
@@ -11102,19 +11110,19 @@ async function restoreBackupPayloadUnlocked(payload,options={}) {
     }catch(error){try{db.writeAllAnimes(previous.animes);if(db.upsertNewsItems){const rolledBack=db.upsertNewsItems(previous.news,{replace:true,strict:true});if(!rolledBack.ok||rolledBack.processed!==previous.news.length)throw Error('ALM_BACKUP_NEWS_ROLLBACK_FAILED');}for(const {file,bytes}of snapshots){if(bytes===null){if(fs.existsSync(file))fs.unlinkSync(file);}else require('./lib/atomic-file').atomicWrite(file,bytes);}}catch(rollbackError){console.error('[restore] Rollback failed:',rollbackError.message);throw Error('ALM_BACKUP_ROLLBACK_FAILED');}throw error;}
 }
 
-app.post("/api/backup/restore", upload.single("file"), async (req, res) => {
+app.post("/api/backup/restore", checkedUpload(upload, "json").single("file"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Fichier de sauvegarde manquant." });
   try {
     const payload = JSON.parse(req.file.buffer.toString("utf8"));
     res.json(await restoreBackupPayload(payload));
   } catch (error) {
-    res.status(400).json({ error: "Sauvegarde invalide : " + error.message });
+    res.status(400).json({ error: "Sauvegarde invalide." });
   }
 });
 
-const encryptedUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:128*1024*1024,files:1}});
-require('./lib/restoration').mountRestoration(app,{upload:encryptedUpload,encrypted:encryptedBackup,readAnimes,restore:restoreBackupPayload,ready:()=>db.whenReady()});
-app.post('/api/backup/encrypted/restore',encryptedUpload.single('file'),async(req,res)=>{
+const encryptedUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:128*1024*1024,files:1,fields:2,parts:4,fieldSize:4096,fieldNameSize:64}});
+require('./lib/restoration').mountRestoration(app,{upload:checkedUpload(encryptedUpload,"preview"),encrypted:encryptedBackup,readAnimes,restore:restoreBackupPayload,ready:()=>db.whenReady()});
+app.post('/api/backup/encrypted/restore',checkedUpload(encryptedUpload,"encrypted").single('file'),async(req,res)=>{
   if(!req.file)return res.status(400).json({error:'ALM_BACKUP_FORMAT',code:'ALM_BACKUP_FORMAT'});
   try { const payload=await encryptedBackup.decrypt(req.file.buffer,req.body?.password);res.json(await restoreBackupPayload(payload)); }
   catch(error) { res.status(400).json({error:error.message,code:error.message}); }
@@ -13550,11 +13558,11 @@ app.get("/api/diagnostics", async (req, res) => {
 // Express par défaut renvoie la pile en HTML hors NODE_ENV=production.
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
-  const status = error?.code === "LIMIT_FILE_SIZE" ? 413 : Number(error?.status || error?.statusCode);
+  const status = error instanceof multer.MulterError ? (error.code === 'LIMIT_UNEXPECTED_FILE' ? 400 : 413) : Number(error?.status || error?.statusCode);
   const safe = Number.isInteger(status) && status >= 400 && status < 600 ? status : 500;
-  if (safe >= 500) console.error("[http]", req.method, req.path, error?.stack || error);
+  // The bounded status observer records failures without request URLs, bodies or stacks.
   const code = /^[A-Z0-9_]{3,64}$/.test(String(error?.code || "")) ? String(error.code) : (safe >= 500 ? "ALM_INTERNAL_ERROR" : "ALM_REQUEST_REJECTED");
-  res.status(safe).json({ error: safe >= 500 ? "Erreur interne." : String(error?.message || "Requête refusée."), code });
+  res.status(safe).json({ error: safe >= 500 ? "Erreur interne." : (error?.type || error instanceof multer.MulterError ? "Requête refusée." : String(error?.message || "Requête refusée.")), code });
 });
 
 module.exports = {

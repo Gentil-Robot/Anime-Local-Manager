@@ -34,6 +34,9 @@ const M=require('../public/community-model'),{createWebApi}=require('../communit
   assert.equal((await fetch(url+'/api/bff/bootstrap')).status,405);
   assert.equal((await fetch(url+'/api/bff/bootstrap?x=1',{method:'POST',body:'{}'})).status,404);
   assert.equal((await fetch(url+'/api/bff/bootstrap',{method:'POST',body:'x'.repeat(17000)})).status,413);
+  assert.equal(result.headers.get('x-frame-options'),'DENY');
+  assert.match(result.headers.get('content-security-policy'),/default-src 'none'/);
+  assert.equal(result.headers.get('cross-origin-resource-policy'),'same-origin');
   assert.equal(invoked,1);
  }finally{await new Promise(resolve=>server.close(resolve));}
  console.log('OK BFF existing UI API and HTTP boundary: memory drafts, expected attempt binding, old modal cancellation, multiple cookies, bounded HTTP body, no-store.');
