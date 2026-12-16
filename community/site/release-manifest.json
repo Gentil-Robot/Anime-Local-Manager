@@ -255,8 +255,8 @@
     },
     {
       "path": "vercel.json",
-      "bytes": 2424,
-      "sha256": "6a9d5b9ba771cb1dc0f2de5578ade035c9accb6e6b4aacd1eb30b42d58996929"
+      "bytes": 2544,
+      "sha256": "cf6b4604614a7cb0024ea695750dc5e775e5c32ce97b6059290efe09f84c8cb5"
     },
     {
       "path": "watch-status.js",

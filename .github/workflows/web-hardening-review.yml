@@ -84,4 +84,14 @@ jobs:
             exit 1
           fi
           jq -ce 'if type=="array" then {findings:length,byRule:(group_by(.RuleID)|map({rule:.[0].RuleID,count:length}))} else error("Expected array") end' "$scan/summary.json"
+          # The repository is public. Index only report metadata for manual triage.
+          # Never derive a digest from a matched value or from the source line.
+          python3 - "$scan/summary.json" <<'PYTHON'
+          import hashlib, json, sys
+          def key(text):
+              return hashlib.sha256(text.encode()).hexdigest()[:24]
+          with open(sys.argv[1]) as summary:
+              for item in json.load(summary):
+                  print("ALM_REVIEW_ID", key(item["File"]), key(item["Fingerprint"]))
+          PYTHON
           exit "$status"

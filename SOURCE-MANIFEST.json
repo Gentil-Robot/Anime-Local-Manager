@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 4280,
-      "sha256": "992a98d9878a3a5a3d8c89c99638db961f6e1761d67904a2bb0e88d3e1dfadb2"
+      "bytes": 4819,
+      "sha256": "fcb34d3efa1feffc6ac066facb7625fa2c04b2af71d76b4976b61f86e7d64cf5"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
@@ -418,7 +418,7 @@
     {
       "path": "community/site/release-manifest.json",
       "bytes": 8503,
-      "sha256": "74804134ece14fddd84e811384f081d485c42cf5a93f962634a427cdb389dfbe"
+      "sha256": "14663e9d328be614b71a25147130b8e0170f0baa290ea4d8f044f51e1ab28f29"
     },
     {
       "path": "community/site/release-version.js",
@@ -467,8 +467,8 @@
     },
     {
       "path": "community/site/vercel.json",
-      "bytes": 2424,
-      "sha256": "6a9d5b9ba771cb1dc0f2de5578ade035c9accb6e6b4aacd1eb30b42d58996929"
+      "bytes": 2544,
+      "sha256": "cf6b4604614a7cb0024ea695750dc5e775e5c32ce97b6059290efe09f84c8cb5"
     },
     {
       "path": "community/site/watch-status.js",
@@ -4582,8 +4582,8 @@
     },
     {
       "path": "scripts/test-v221-web-hardening.cjs",
-      "bytes": 5778,
-      "sha256": "90d5b64882c056efaf6df1ba0258dfaa27ec9fb56df7dae881586ae52c3b362f"
+      "bytes": 6060,
+      "sha256": "1679cf4f7313961c930972162bcab1254b5ef0770700bbbb1eeeaef2138ea8b2"
     },
     {
       "path": "scripts/test-windows-update-handoff.cjs",

@@ -31,6 +31,10 @@
         {
           "key": "X-Permitted-Cross-Domain-Policies",
           "value": "none"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://animelocalmanager.com"
         }
       ]
     },
