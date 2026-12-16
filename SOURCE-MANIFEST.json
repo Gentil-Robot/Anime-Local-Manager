@@ -22,8 +22,8 @@
     },
     {
       "path": ".github/workflows/web-hardening-review.yml",
-      "bytes": 2226,
-      "sha256": "883cd93e12a94dce2b44fd6ed4ed6026fba8699ee43d3562565484fd15f98ca6"
+      "bytes": 4280,
+      "sha256": "992a98d9878a3a5a3d8c89c99638db961f6e1761d67904a2bb0e88d3e1dfadb2"
     },
     {
       "path": ".github/workflows/windows-installer.yml",
