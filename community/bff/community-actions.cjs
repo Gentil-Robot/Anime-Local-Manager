@@ -7,6 +7,7 @@ const TABLES=Object.freeze(['alm_profiles','alm_library','alm_dna','alm_activity
 const RPCS=Object.freeze(['alm_ensure_identity','alm_register_device','alm_account_age_state','alm_set_account_age','alm_save_identity','alm_publish_profile','alm_withdraw_profile','alm_friend_cards','alm_request_friend_v2','alm_friend_action','alm_sessions','alm_recommend','alm_read_recommendation']);
 const PROFILE='id,handle,display_name,discriminator,bio,avatar_image,avatar,banner,accent,visibility,allow_requests,share_library,share_favorites,share_watching,share_dna,share_activity,featured,updated_at';
 const LIBRARY='owner_id,mal_id,title,image_url,status,score,episodes_seen,episodes_total,type,year,start_date,public_score,rank,genres,studios,favorite';
+const COMPARISON_LIBRARY='owner_id,mal_id,status,genres';
 const FRIEND='id,requester,recipient,status,blocked_by,created_at';
 const RECOMMENDATION='id,sender,recipient,anime,message,created_at,read_at';
 const DOMAIN=new Set(['INVALID_INPUT','AGE_INVALID','AGE_LOCKED','CONTENT_NOT_SHARED','PROFILE_UNAVAILABLE','RATE_LIMIT','PAYLOAD_LIMIT','FRIEND_DAILY_LIMIT','RECOMMEND_DAILY_LIMIT','RECOMMEND_DUPLICATE','ALM_COMMUNITY_PROFILE_PRIVATE','ALM_COMMUNITY_ANIME','FRIEND_REQUIRED','ACTION_DENIED','NOT_FOUND']);
@@ -23,8 +24,8 @@ function check(r){
 function list(value,max){if(!Array.isArray(value)||value.length>max)throw Error('ALM_BFF_COMMUNITY_RESPONSE');return value;}
 function project(value,keys){if(!value||Object.getPrototypeOf(value)!==Object.prototype)throw Error('ALM_BFF_COMMUNITY_RESPONSE');return Object.fromEntries(keys.split(',').filter(k=>Object.hasOwn(value,k)).map(k=>[k,value[k]]));}
 const one=value=>Array.isArray(value)?value[0]:value;
-function profile(value){const p=M.profile(value);if(!C.uuid(p.id))throw Error('ALM_BFF_COMMUNITY_RESPONSE');return {...p,updated_at:typeof value.updated_at==='string'?value.updated_at:null};}
-function item(value,owner){if(value.owner_id!==owner)throw Error('ALM_BFF_COMMUNITY_RESPONSE');const i=M.item(value);if(!i)throw Error('ALM_BFF_COMMUNITY_RESPONSE');return {...i,owner_id:owner};}
+function profile(value){const p=M.profile(value);if(!C.uuid(p.id))throw Error('ALM_BFF_COMMUNITY_RESPONSE');return {...p,updated_at:typeof value.updated_at==='string'&&value.updated_at.length<=80?value.updated_at:null};}
+function item(value,owner){if(value.owner_id!==owner)throw Error('ALM_BFF_COMMUNITY_RESPONSE');const i=M.item(value);if(!i||!C.malId(i.mal_id))throw Error('ALM_BFF_COMMUNITY_RESPONSE');return {...i,owner_id:owner};}
 function dna(values){return list(values,12).map(v=>({genre:String(v.genre||'').slice(0,80),count:Math.max(0,Math.min(20000,Number(v.count)||0))}));}
 function activity(values){return list(values,366).map(v=>({date:String(v.date||'').slice(0,10),episodes:Math.max(0,Math.min(100000000,Number(v.episodes)||0))}));}
 function age(value){return {available:true,recorded:value?.recorded===true,adult:value?.recorded===true&&value?.adult===true,excludeAdult:value?.recorded!==true||value?.adult!==true||value?.excludeAdult!==false};}
@@ -49,6 +50,49 @@ async function executeCommunityAction(client,owner,operation,input,{signal,devic
   if(found?.id!==owner)throw Error('ALM_BFF_COMMUNITY_RESPONSE');
   return profile(found);
  }
+ async function visibleProfile(id){
+  const found=list(check(await client.from('alm_profiles').select(PROFILE).eq('id',id).limit(1)),1)[0];
+  if(!found)throw new DomainError('ALM_COMMUNITY_PROFILE_PRIVATE');
+  if(found.id!==id)throw Error('ALM_BFF_COMMUNITY_RESPONSE');
+  return profile(found);
+ }
+ // Keyset pagination, using only the verified caller's JWT and RLS.
+ // At most two 500-row DB queries per HTTP page (same upstream batch
+ // size as before). A full page may need a final empty confirmation;
+ // never assume a server-configured row limit permits a 501st row.
+ // Never skip a row when the UTF-8 byte budget closes the page early.
+ async function libraryPage(id,after,view){
+  // Fetch only the revision (RLS still controls visibility on each page).
+  let p=list(check(await client.from('alm_profiles').select('id,updated_at').eq('id',id).limit(1)),1)[0];
+  if(!p&&id===owner)p=await identity();
+  if(!p)throw new DomainError('ALM_COMMUNITY_PROFILE_PRIVATE');
+  if(p.id!==id)throw Error('ALM_BFF_COMMUNITY_RESPONSE');
+  const profileRevision=typeof p.updated_at==='string'&&p.updated_at.length<=80?p.updated_at:null;
+  const comparison=view==='comparison';
+  const columns=comparison?COMPARISON_LIBRARY:LIBRARY;
+  const items=[];
+  let bytes=4096,cursor=after;
+  const result=nextCursor=>({ownerId:id,profileRevision,items,nextCursor});
+  while(items.length<C.MAX_PAGE_ROWS){
+   if(signal?.aborted)throw Error('ALM_BFF_COMMUNITY_UNAVAILABLE');
+   const batch=list(check(await client.from('alm_library').select(columns).eq('owner_id',id).gt('mal_id',cursor).order('mal_id').limit(500)),500);
+   const clean=batch.map(v=>{const i=item(v,id);return comparison?{owner_id:i.owner_id,mal_id:i.mal_id,status:i.status,genres:i.genres}:i;});
+   let previous=cursor;
+   for(const v of clean){if(v.mal_id<=previous)throw Error('ALM_BFF_COMMUNITY_RESPONSE');previous=v.mal_id;}
+   for(const v of clean){
+    const size=Buffer.byteLength(JSON.stringify(v))+1;
+    if(bytes+size>C.MAX_PAGE_BYTES){
+     if(!items.length)throw new DomainError('PAYLOAD_LIMIT');
+     return result(cursor);
+    }
+    items.push(v);bytes+=size;cursor=v.mal_id;
+   }
+   if(clean.length<500)return result(null);
+  }
+  return result(cursor);
+ }
+ // Internal publication only: never serialize this complete list into a
+ // browser response. Keep the existing authoritative server-side policy.
  async function rows(id){
   const all=[];
   for(let offset=0;offset<20000;offset+=500){
@@ -64,8 +108,8 @@ async function executeCommunityAction(client,owner,operation,input,{signal,devic
   return clean(result[0]?.data||[]);
  }
  async function own(){
-  const p=await identity(),[items,d,a,settings]=await Promise.all([rows(owner),section('alm_dna',owner,dna),section('alm_activity',owner,activity),rpc('alm_account_age_state')]);
-  return {profile:p,items,summary:M.summary(items),dna:d,activity:a,sharedActivity:a,sharedDna:d,age:age(settings)};
+  const p=await identity(),[d,a,settings]=await Promise.all([section('alm_dna',owner,dna),section('alm_activity',owner,activity),rpc('alm_account_age_state')]);
+  return {profile:p,dna:d,activity:a,sharedActivity:a,sharedDna:d,age:age(settings)};
  }
  async function recommendations(unread=false){
   let query=client.from('alm_recommendations').select(RECOMMENDATION).eq('recipient',owner);
@@ -89,13 +133,14 @@ async function executeCommunityAction(client,owner,operation,input,{signal,devic
     data={identity:mine.profile,own:mine,notifications:{count:requests.length+recs.length,requests,recommendations:recs}};break;
    }
    case 'own':data=await own();break;
+   case 'libraryPage':data=await libraryPage(input.id??owner,input.after,input.view);break;
    case 'saveProfile':{
     const p=outgoingProfile(input.profile,await identity()),saved=one(await rpc('alm_save_identity',{p_profile:p}));
     if(saved?.id!==owner)throw Error('ALM_BFF_COMMUNITY_RESPONSE');
-    const mine=await own();data={...mine,profile:{...p,id:saved.id,handle:saved.handle,discriminator:saved.discriminator}};break;
+    const mine=await own();data={...mine,profile:{...p,id:saved.id,handle:saved.handle,discriminator:saved.discriminator,updated_at:mine.profile.updated_at}};break;
    }
    case 'publish':{
-    const mine=await own(),p=outgoingProfile(input.profile,mine.profile),drafts=new Map(input.favorites.map(f=>[f.malId,f.value]));
+    const [meta,items]=await Promise.all([own(),rows(owner)]),mine={...meta,items},p=outgoingProfile(input.profile,mine.profile),drafts=new Map(input.favorites.map(f=>[f.malId,f.value]));
     const owned=new Set(mine.items.map(i=>i.mal_id));if([...drafts.keys()].some(id=>!owned.has(id)))throw new DomainError('INVALID_INPUT');
     const shared=M.shared({...mine,profile:p,items:mine.items.map(i=>drafts.has(i.mal_id)?{...i,favorite:drafts.get(i.mal_id)}:i)});
     await rpc('alm_publish_profile',{p_profile:shared.profile,p_items:shared.items,p_dna:shared.dna,p_activity:shared.activity});data={ok:true};break;
@@ -114,20 +159,21 @@ async function executeCommunityAction(client,owner,operation,input,{signal,devic
    case 'requestFriend':data=project(await rpc('alm_request_friend_v2',{p_identifier:input.handle}),'ok,id,already');break;
    case 'friendAction':await rpc('alm_friend_action',{p_id:input.id,p_action:input.action});data={ok:true};break;
    case 'friendProfile':{
-    const id=input.id,p=list(check(await client.from('alm_profiles').select(PROFILE).eq('id',id).limit(1)),1)[0];
-    if(!p)throw new DomainError('ALM_COMMUNITY_PROFILE_PRIVATE');
-    if(p.id!==id)throw Error('ALM_BFF_COMMUNITY_RESPONSE');
-    const [items,d,a,mine]=await Promise.all([rows(id),section('alm_dna',id,dna),section('alm_activity',id,activity),own()]);
-    data={profile:profile(p),items,summary:M.summary(items),dna:d,activity:a,comparison:M.compare(mine.items,items,d)};break;
+    const id=input.id,p=await visibleProfile(id);
+    const [d,a]=await Promise.all([section('alm_dna',id,dna),section('alm_activity',id,activity)]);
+    data={profile:p,dna:d,activity:a};break;
    }
    case 'sessions':
     await identity();
     data=list(await rpc('alm_sessions'),1000).map(v=>project(v,'id,created_at,last_seen,current,device_name,platform'));break;
    case 'recommendations':data={userId:owner,items:await recommendations()};break;
    case 'recommend':{
-    const mine=await own(),anime=mine.items.find(v=>v.mal_id===input.malId);
+    await identity();
+    const [found,settings]=await Promise.all([client.from('alm_library').select(LIBRARY).eq('owner_id',owner).eq('mal_id',input.malId).limit(1),rpc('alm_account_age_state')]);
+    const raw=list(check(found),1)[0],anime=raw?item(raw,owner):null;
+    if(anime&&anime.mal_id!==input.malId)throw Error('ALM_BFF_COMMUNITY_RESPONSE');
     if(!anime)throw new DomainError('ALM_COMMUNITY_ANIME');
-    if(!M.shareAllowed(anime,mine.age))throw new DomainError('CONTENT_NOT_SHARED');
+    if(!M.shareAllowed(anime,age(settings)))throw new DomainError('CONTENT_NOT_SHARED');
     const id=await rpc('alm_recommend',{p_recipient:input.recipient,p_anime:{mal_id:anime.mal_id,title:anime.title,image_url:M.poster(anime.image_url)},p_message:input.message});
     if(!C.uuid(id))throw Error('ALM_BFF_COMMUNITY_RESPONSE');data=id;break;
    }

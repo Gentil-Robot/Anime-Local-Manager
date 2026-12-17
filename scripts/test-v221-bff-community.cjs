@@ -29,7 +29,8 @@ const B=require('../community/bff/session-security.cjs'),{createSessionStore}=re
  };
  const sdk=createClient('https://abcdefghijklmnopqrst.supabase.co','sb_publishable_fixture',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{headers:{Authorization:'Bearer '+token},fetch:fetchImpl}});
  const action=(operation,input={})=>executeCommunityAction(sdk,uid,operation,input,{signal:new AbortController().signal});
- const mine=await action('own');assert(mine.ok);assert.equal(mine.data.items[0].owner_id,uid);assert.equal(mine.data.age.excludeAdult,true);
+ const mine=await action('own');assert(mine.ok);assert(!Object.hasOwn(mine.data,'items'));assert.equal(mine.data.age.excludeAdult,true);
+ const page=await action('libraryPage',{id:null,after:0,view:'full'});assert(page.ok);assert.equal(page.data.items[0].owner_id,uid);assert.equal(page.data.nextCursor,null);
  assert(!JSON.stringify(mine).includes(token));
  assert.equal((await action('requestFriend',{handle:'Fixture#1234'})).data.id,friendId);
  assert.equal((await action('saveProfile',{profile:{display_name:'Fixture'}})).ok,true);
@@ -39,8 +40,8 @@ const B=require('../community/bff/session-security.cjs'),{createSessionStore}=re
  assert.equal((await action('publish',{profile:{},favorites:[{malId:999,value:true}]})).code,'INVALID_INPUT');
  assert.equal((await action('friendProfile',{id:other})).data.profile.id,other);
  hidden=true;assert.equal((await action('friendProfile',{id:other})).code,'ALM_COMMUNITY_PROFILE_PRIVATE');hidden=false;
- foreign=true;await assert.rejects(action('own'),/UNAVAILABLE/);foreign=false;
- for(const [op,input] of [['rpc',{name:'alm_delete_account'}],['own',{ownerId:other}],['friendAction',{id:friendId,action:'other'}],['saveProfile',{profile:{role:'service_role'}}]])assert.throws(()=>C.validate(op,input),/INPUT/);
+ foreign=true;await assert.rejects(action('libraryPage',{id:null,after:0,view:'full'}),/UNAVAILABLE/);foreign=false;
+ for(const [op,input] of [['rpc',{name:'alm_delete_account'}],['own',{ownerId:other}],['libraryPage',{id:null,after:-1,view:'full'}],['libraryPage',{id:null,after:0,view:'full',ownerId:other}],['friendAction',{id:friendId,action:'other'}],['saveProfile',{profile:{role:'service_role'}}]])assert.throws(()=>C.validate(op,input),/INPUT/);
  const db=new PGlite();
  try{
   await db.exec('create role anon;create role authenticated;create role service_role bypassrls;');

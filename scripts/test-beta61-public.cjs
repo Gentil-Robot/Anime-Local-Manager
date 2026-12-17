@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const esbuild=require(process.env.ALM_ESBUILD_MODULE||'esbuild');
 const file=path.join(os.tmpdir(),'alm-public-handler-'+process.pid+'.cjs');esbuild.buildSync({bundle:true,entryPoints:[path.join(__dirname,'../supabase/functions/alm-public/index.ts')],platform:'node',format:'cjs',outfile:file});const {handle}=require(file);
-const secrets={SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'PRIVATE-SERVICE-KEY',ALM_TURNSTILE_SITE_KEY:'PUBLIC-SITE-KEY',ALM_TURNSTILE_SECRET:'PRIVATE-CAPTCHA-SECRET',RESEND_API_KEY:'PRIVATE-MAIL-KEY',ALM_CONTACT_TO:'owner@example.test'};
+const secrets={SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',ALM_PUBLIC_HMAC_KEY:crypto.randomBytes(32).toString('hex'),SUPABASE_SERVICE_ROLE_KEY:'PRIVATE-SERVICE-KEY',ALM_TURNSTILE_SITE_KEY:'PUBLIC-SITE-KEY',ALM_TURNSTILE_SECRET:'PRIVATE-CAPTCHA-SECRET',RESEND_API_KEY:'PRIVATE-MAIL-KEY',ALM_CONTACT_TO:'owner@example.test'};
 let verificationStatus=200,verificationThrows=false,captchaAction='contact',verified=true,hostname='animelocalmanager.com',allowed=true,quota=true,mail=[],rpc=[],actions=[];
 const deps={crypto:crypto.webcrypto,env:key=>secrets[key],fetch:async(url,options)=>{assert.equal(options.redirect,'error','secret-bearing requests never follow redirects');if(url.includes('/siteverify')){if(verificationThrows)throw Error('fixture unavailable');return Response.json({success:verified,hostname,action:captchaAction},{status:verificationStatus});}if(url.includes('/rpc/')){const name=url.split('/').pop(),body=JSON.parse(options.body);rpc.push({name,body});if(name==='alm_email_allowed')return Response.json(allowed);if(name==='alm_claim_public_action')return Response.json(quota);if(name==='alm_newsletter_prepare')return Response.json(body.p_id);if(name==='alm_newsletter_unsubscribe_key')return new Response(null,{status:204});if(name==='alm_newsletter_action'){actions.push(body);return Response.json(true);}return Response.json(null);}if(url==='https://api.resend.com/emails'){mail.push(JSON.parse(options.body));return Response.json({id:'fixture-sent'});}throw Error('Unexpected request');}};
 const request=(body,origin='https://animelocalmanager.com')=>new Request('https://fixture.invalid/functions/v1/alm-public',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -30,5 +30,55 @@ const unsub=news.headers['List-Unsubscribe'].slice(1,-1);assert.equal((await han
 const cfg=await (await handle(new Request('https://fixture.invalid/functions/v1/alm-public/config',{headers:{Origin:'https://animelocalmanager.com'}}),deps)).json();assert.equal(cfg.captchaSiteKey,'PUBLIC-SITE-KEY');assert(!JSON.stringify(cfg).includes('PRIVATE'));
 captchaAction='contact';const key=secrets.ALM_TURNSTILE_SECRET;delete secrets.ALM_TURNSTILE_SECRET;assert.equal((await handle(request(body),deps)).status,503);secrets.ALM_TURNSTILE_SECRET=key;
 captchaAction='contact';const diagnostic={version:'2.0.0-beta.82',storage:{engine:'sqlite',path:'PRIVATE-PATH'},password:'PRIVATE-PASSWORD',hostname:'PRIVATE-HOST',events:[{source:'maintenance',code:'ALM_SCHEDULE_ACCESS_DENIED',message:'PRIVATE-LOG',hresult:'0x80070005'}]};assert.equal((await handle(request({...body,diagnostic}),deps)).status,200);for(const value of ['PRIVATE-PATH','PRIVATE-PASSWORD','PRIVATE-HOST','PRIVATE-LOG'])assert(!JSON.stringify(mail.at(-1)).includes(value));assert(mail.at(-1).text.includes('ALM_SCHEDULE_ACCESS_DENIED'));
+// Signed links survive ordinary key rotation and planned legacy retirement.
+// Use random, in-memory fixture keys. No real mail or provider calls.
+const present=secrets.ALM_PUBLIC_HMAC_KEY;
+const siteKey=secrets.ALM_TURNSTILE_SITE_KEY;
+for(const wrong of [present,secrets.RESEND_API_KEY,secrets.ALM_TURNSTILE_SECRET,secrets.SUPABASE_SERVICE_ROLE_KEY]){
+ secrets.ALM_TURNSTILE_SITE_KEY=wrong;
+ const exposed=await (await handle(new Request('https://fixture.invalid/functions/v1/alm-public/config',{headers:{Origin:'https://animelocalmanager.com'}}),deps)).json();
+ assert.equal(exposed.ready,false);assert.equal(exposed.captchaSiteKey,'');
+ assert(!JSON.stringify(exposed).includes(wrong));
+}
+secrets.ALM_TURNSTILE_SITE_KEY=siteKey;
+const confirm=value=>handle(request({action:'newsletter-confirm',token:value}),deps);
+const remove=value=>handle(new Request(value,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'List-Unsubscribe=One-Click'}),deps);
+const legacyId=crypto.randomBytes(32).toString('hex');
+const signature=(material,prefix,id)=>crypto.createHmac('sha256',material).update(prefix+':'+id).digest('hex');
+assert(token.endsWith('.'+signature(present,'confirm',token.split('.')[0])));
+const legacy=legacyId+'.'+signature(secrets.SUPABASE_SERVICE_ROLE_KEY,'confirm',legacyId);
+const oldCancel=new URL(unsub),oldId=oldCancel.searchParams.get('token').split('.')[0];
+oldCancel.searchParams.set('token',oldId+'.'+signature(secrets.SUPABASE_SERVICE_ROLE_KEY,'unsubscribe',oldId));
+const attempts=actions.length;
+assert.equal((await confirm(legacy)).status,400);
+assert.equal((await remove(oldCancel)).status,400);
+assert.equal(actions.length,attempts);
+secrets.ALM_NEWSLETTER_VERIFY_LEGACY='1';
+assert.equal((await confirm(legacy)).status,200);
+assert.equal((await remove(oldCancel)).status,200);
+delete secrets.ALM_NEWSLETTER_VERIFY_LEGACY;
+secrets.ALM_PUBLIC_HMAC_KEY=crypto.randomBytes(32).toString('hex');
+assert.equal((await confirm(token)).status,400);
+secrets.ALM_PUBLIC_HMAC_PREVIOUS_KEY=present;
+assert.equal((await confirm(token)).status,200);
+assert.equal((await remove(unsub)).status,200);
+const invalidForm=new Request(unsub,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'other=1'});
+assert.equal((await handle(invalidForm,deps)).status,400);
+const multipart=new FormData();multipart.append('List-Unsubscribe','One-Click');
+assert.equal((await handle(new Request(unsub,{method:'POST',body:multipart}),deps)).status,200);
+assert.equal((await handle(request({...body,email:[body.email]}),deps)).status,400);
+assert.equal((await handle(request({...body,captchaToken:['fixture']}),deps)).status,403);
+const beforeCalls=rpc.length,beforeMail=mail.length;
+for(const bad of [undefined,'bad',present,'0'.repeat(64)]){
+ secrets.ALM_PUBLIC_HMAC_KEY=bad;
+ assert.equal((await handle(request(body),deps)).status,503);
+}
+secrets.ALM_PUBLIC_HMAC_KEY=crypto.randomBytes(32).toString('hex');
+secrets.SUPABASE_URL='https://other.invalid';
+assert.equal((await handle(request(body),deps)).status,503);
+assert.equal(rpc.length,beforeCalls);assert.equal(mail.length,beforeMail);
+assert(!JSON.stringify(mail).includes(present));
+assert(!JSON.stringify(rpc).includes(present));
+console.log('OK dedicated signing key, rotation, legacy link bridge, schema, one-click formats, trusted destination and missing-key refusal.');
 console.log('OK Beta61 public forms (including empty HTTP 204 RPC): origin and content checks, size caps, honeypot, server CAPTCHA, exact hostname and action, provider failures, durable quota, disposable mail, fixed recipient, HTML escaping, private secrets, signed confirmation, one-click unsubscribe and fail-closed configuration.');
 }finally{fs.rmSync(file,{force:true});}})().catch(error=>{console.error(error);process.exitCode=1;});

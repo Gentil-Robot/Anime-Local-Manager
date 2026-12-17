@@ -40,13 +40,30 @@ try{
  const from=path.join(temp,'src'),to=path.join(temp,'out');fs.mkdirSync(from);
  for(const name of ['index.html','compte.html','confirmation.html','web-client.js','vercel.json','THIRD-PARTY-NOTICES.txt','release-manifest.json','SOURCE-MANIFEST.json','.env','private.db','web-client.js.map','secret.pem'])fs.writeFileSync(path.join(from,name),'fixture');
  fs.writeFileSync(path.join(from,'community-config.json'),JSON.stringify({url,publishableKey:'sb_publishable_fixture'}));
- fs.mkdirSync(path.join(from,'assets'));fs.writeFileSync(path.join(from,'assets','logo.webp'),'fixture');fs.writeFileSync(path.join(from,'assets','secret.key'),'fixture');
+ fs.mkdirSync(path.join(from,'assets'));fs.writeFileSync(path.join(from,'assets','anime-local-manager-logo.png'),'fixture');fs.writeFileSync(path.join(from,'assets','secret.key'),'fixture');
  fs.mkdirSync(path.join(from,'api'));fs.writeFileSync(path.join(from,'api','visitor-locale.js'),'fixture');
- const result=require('./prepare-web-deploy.cjs').stage(from,to);
- for(const name of ['index.html','web-client.js','vercel.json','community-config.json','THIRD-PARTY-NOTICES.txt','assets/logo.webp','api/visitor-locale.js'])assert(result.includes(name),name);
+ const deploy=require('./prepare-web-deploy.cjs').stage;
+ function sealFixture(){
+  const files=fs.readdirSync(from,{recursive:true}).map(name=>name.split(path.sep).join('/')).filter(name=>name!=='release-manifest.json'&&fs.statSync(path.join(from,name)).isFile()).map(name=>{
+   const bytes=fs.readFileSync(path.join(from,name));return {path:name,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+  });
+  fs.writeFileSync(path.join(from,'release-manifest.json'),JSON.stringify({schema:1,files}));
+ }
+ sealFixture();
+ const result=deploy(from,to);
+ for(const name of ['index.html','web-client.js','vercel.json','community-config.json','THIRD-PARTY-NOTICES.txt','assets/anime-local-manager-logo.png','api/visitor-locale.js'])assert(result.includes(name),name);
  for(const name of ['release-manifest.json','SOURCE-MANIFEST.json','.env','private.db','web-client.js.map','secret.pem','assets/secret.key'])assert(!fs.existsSync(path.join(to,name)),name);
  assert.throws(()=>require('./prepare-web-deploy.cjs').stage(from,to),/empty/);
- fs.writeFileSync(path.join(from,'community-config.json'),JSON.stringify({url,publishableKey:'sb_secret_fixture'}));
- assert.throws(()=>require('./prepare-web-deploy.cjs').stage(from,path.join(temp,'bad')),/Invalid public configuration/);
+ const empty=path.join(temp,'blocked');
+ const rejected=pattern=>{assert.throws(()=>deploy(from,empty),pattern);assert.deepEqual(fs.readdirSync(empty),[]);};
+ fs.writeFileSync(path.join(from,'web-client.js'),'modified');rejected(/integrity/);
+ fs.writeFileSync(path.join(from,'web-client.js'),'fixture');
+ fs.writeFileSync(path.join(from,'debug.js'),'fixture');sealFixture();rejected(/Unreviewed web file/);fs.unlinkSync(path.join(from,'debug.js'));
+ fs.writeFileSync(path.join(from,'index.html'),'sb_'+'secret_'+crypto.randomBytes(20).toString('hex'));sealFixture();rejected(/Private value/);
+ fs.writeFileSync(path.join(from,'index.html'),'fixture');sealFixture();
+ for(const bad of [{publishableKey:'sb_secret_fixture'},{captchaSiteKey:{hidden:'fixture'}},{privateKey:'fixture'}]){
+  fs.writeFileSync(path.join(from,'community-config.json'),JSON.stringify({url,publishableKey:'sb_publishable_fixture',...bad}));sealFixture();rejected(/Invalid public configuration/);
+ }
+ fs.writeFileSync(path.join(from,'community-config.json'),JSON.stringify({url,publishableKey:'sb_publishable_fixture',publicEndpoint:url+'/functions/v1/other'}));sealFixture();rejected(/Invalid public endpoint/);
 }finally{fs.rmSync(temp,{recursive:true,force:true});}
 console.log('OK web hardening: tab-scoped storage, legacy cleanup, fallback, CSP, HSTS, sensitive cache rules and allowlisted staging (offline fixtures).');

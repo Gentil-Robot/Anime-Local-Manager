@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const file=path.join(os.tmpdir(),'alm76-public-'+process.pid+'.cjs');
 require('esbuild').buildSync({bundle:true,entryPoints:[path.join(__dirname,'../supabase/functions/alm-public/index.ts')],platform:'node',format:'cjs',outfile:file});
 const {handle}=require(file);const emails=[],prepared=[];let failAfterAcceptance=true;
-const secrets={SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'FICTIONAL-service',ALM_TURNSTILE_SITE_KEY:'FICTIONAL-public',ALM_TURNSTILE_SECRET:'FICTIONAL-captcha',RESEND_API_KEY:'FICTIONAL-mail',ALM_CONTACT_TO:'owner@example.test'};
+const secrets={SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',ALM_PUBLIC_HMAC_KEY:crypto.randomBytes(32).toString('hex'),SUPABASE_SERVICE_ROLE_KEY:'FICTIONAL-service',ALM_TURNSTILE_SITE_KEY:'FICTIONAL-public',ALM_TURNSTILE_SECRET:'FICTIONAL-captcha',RESEND_API_KEY:'FICTIONAL-mail',ALM_CONTACT_TO:'owner@example.test'};
 let action='contact';
 const deps={crypto:crypto.webcrypto,env:key=>secrets[key],fetch:async(url,options)=>{
  if(url.includes('/siteverify'))return Response.json({success:true,hostname:'animelocalmanager.com',action});

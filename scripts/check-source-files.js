@@ -12,6 +12,8 @@ const REQUIRED = ['scripts/release-workspace.js','scripts/build-cleanup.js','scr
 
 function checkSource(root) {
   const issues = [];
+  if(/[{}]/.test(path.resolve(root)) || (fs.existsSync(root)&&/[{}]/.test(fs.realpathSync(root))))
+    issues.push('ALM_BUILD_PATH_BRACES');
   for (const name of REQUIRED) {
     if (!fs.existsSync(path.join(root, name))) issues.push(`Fichier absent : ${name}`);
   }

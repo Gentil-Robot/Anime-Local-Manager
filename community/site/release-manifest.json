@@ -251,7 +251,7 @@
     {
       "path": "THIRD-PARTY-NOTICES.txt",
       "bytes": 11983,
-      "sha256": "5b9b369808df6d7dc5990ed30cef61f176117677046105b82f80e753c8e97f21"
+      "sha256": "99fae94a0a5defa90cd1684b675ac7df1a3ce5c3260d390f091125534b12c822"
     },
     {
       "path": "vercel.json",
@@ -265,8 +265,8 @@
     },
     {
       "path": "web-client.js",
-      "bytes": 250104,
-      "sha256": "aba9b49327f5f916808d498de3b12fd65c4cf232a3a69e281fbbbf2b6f7b67b7"
+      "bytes": 249985,
+      "sha256": "b92e1f335ac8628ce7c0efd2c5da438e23e606d3f9b01d9d1626fcf1e93620ac"
     }
   ],
   "releaseId": "v220-beta-candidate-20261127",

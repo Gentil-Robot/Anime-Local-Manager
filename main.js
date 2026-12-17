@@ -34,6 +34,8 @@ let appUpdater=null,scheduler=null,updateInProgress=false;
 let mainWindow = null;
 let server = null;
 let activeServerOrigin = null;
+let desktopProof = null;
+const desktopSession = require('./lib/desktop-session');
 let serverModule = null;
 let startServer = null;
 let defaultPort = 3123;
@@ -207,6 +209,10 @@ function createWindow(serverPort = null) {
   });
 
   applyDisplayPreferences(readDisplayPreferences());
+  desktopSession.attach(mainWindow.webContents, () => {
+    if (!desktopProof || !activeServerOrigin) return null;
+    return {origin:activeServerOrigin,token:desktopProof};
+  });
   if(releaseSmoke)mainWindow.webContents.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,callback)=>{let allowed=false;try{allowed=new URL(details.url).origin===activeServerOrigin;}catch{}callback({cancel:!allowed});});
   mainWindow.webContents.on("did-finish-load",()=>mainWindow?.webContents.setZoomFactor(readDisplayPreferences().size==='large'?1.15:1));
   mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -252,11 +258,26 @@ async function startApplication() {
   if(maintenanceMode){process.env.ALM_MAINTENANCE_MODE='1';process.env.ALM_AUTOMATION_STARTUP='0';}
   const systemSecrets=require('./lib/system-secrets');
   const configKey=await systemSecrets.configKey(safeStorage,app.getPath('userData'));
-  if(configKey)process.env.ALM_CONFIG_KEY=configKey;
-  else delete process.env.ALM_CONFIG_KEY;
-  process.env.ALM_SESSION_TOKEN = require("node:crypto").randomBytes(32).toString("hex");
   const utility = require("electron").utilityProcess;
-  serverModule = utility ? require("./lib/server-process").createServerProcess(utility) : require("./server");
+  function launchEngine() {
+    activeServerOrigin = null;
+    desktopProof = null;
+    const token = require('node:crypto').randomBytes(32).toString('hex');
+    const credentials = {token,configKey};
+    let engine;
+    if (utility) {
+      engine = require('./lib/server-process').createServerProcess(utility,{credentials});
+      engine.onExit(() => {
+        if (desktopProof === token) { desktopProof = null; activeServerOrigin = null; }
+      });
+    } else {
+      desktopSession.init(credentials);
+      engine = require('./server');
+    }
+    desktopProof = token;
+    return engine;
+  }
+  serverModule = launchEngine();
   startServer = serverModule.startServer;
   defaultPort = serverModule.PORT;
   server = await startServer(defaultPort);
@@ -496,10 +517,7 @@ async function startApplication() {
   if(serverModule.remote&&!maintenanceMode&&!releaseSmoke){
     engineSupervisor=require('./lib/engine-supervisor').createEngineSupervisor({
       initial:serverModule,
-      create:()=>{
-        process.env.ALM_SESSION_TOKEN=require('node:crypto').randomBytes(32).toString('hex');
-        return require('./lib/server-process').createServerProcess(utility);
-      },
+      create:launchEngine,
       reconnect:async engine=>{
         const replacement=await engine.startServer(defaultPort);
         if(backupSecrets)await engine.configureBackupSecrets(backupSecrets);

@@ -45,3 +45,18 @@ for (const [loc, dep] of Object.entries(lock.packages)) {
 }
 assert.equal(lock.packages['node_modules/express'].dependencies['body-parser'], '~1.20.5', 'Express-compatible fixed body-parser release must remain within its required range');
 console.log('OK Beta82 security lock: nine reviewed lock entries, SHA-512, compatible Express 4.22.3, exact multer 2.5.0, no unreviewed duplicates.');
+
+// These packages only belong to the development toolchain. Check all nested
+// installations and final archive paths without using either affected matcher.
+const {checkDistributionPath,checkBuildDirectory}=require('./check-packaged-integrity');
+for(const [location,entry] of Object.entries(lock.packages)){
+ if(/(?:^|\/)node_modules\/(?:glob|minimatch)$/.test(location))assert.equal(entry.dev,true,location);
+}
+for(const file of ['public/.env.production','lib/secret.key','node_modules/x/.npmrc','data/config.json','data/old.sqlite-wal',
+ 'community/bff/web-api.cjs','lib/../cache','public/scripts.js.map','lib/connections-key.bin','public/My-file.pem.','supabase/functions/index.ts']){
+ assert.throws(()=>checkDistributionPath(file),/ALM_PACKAGED_PRIVATE_FILE/);
+}
+for(const file of ['community-config.json','data/database/metadata-full.sql.gz','lib/config-secrets.js','node_modules/sql.js/dist/sql-wasm.wasm'])
+ assert.doesNotThrow(()=>checkDistributionPath(file));
+assert.throws(()=>checkBuildDirectory('/build/{candidate}/output'),/ALM_BUILD_PATH_BRACES/);
+console.log('OK builder isolation: dev-only matcher packages, unsafe paths and private payloads blocked.');

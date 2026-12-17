@@ -6,12 +6,13 @@ const M=require('../public/community-model'),{createWebApi}=require('../communit
 (async()=>{
  const owner=randomUUID(),other=randomUUID(),attempt=randomUUID(),factorId=randomUUID();
  const session={connected:true,user:{id:owner},authAttemptId:attempt,mfaEnabled:true,mfaRequired:false,locked:false,assurance:'aal2',factors:[{id:factorId,name:'Fixture',type:'totp'}]};
- const own={profile:{...M.profile({id:owner,display_name:'Fixture'}),updated_at:null},items:[{mal_id:1,favorite:false}],summary:{total:1},age:{available:true,recorded:true,adult:true,excludeAdult:true}};
+ const own={profile:{...M.profile({id:owner,display_name:'Fixture'}),updated_at:null},age:{available:true,recorded:true,adult:true,excludeAdult:true}};
  let active={...session},calls=[],logged=false;
  const response=body=>({status:200,body});
  const transport={
   async call(action,input,expected){calls.push({action,input,expected});if(action==='status')return response(active);if(action==='login'){logged=true;return response(active);}if(action==='cancelLogin')return response({ok:true,cancelled:false});if(action==='verifyMfa')return response({...active,mfaAccepted:true});if(action==='logout')return response({ok:true,providerRevoked:true});throw Error('Unexpected auth');},
-  async community(action,input,expected){calls.push({action,input,expected});if(expected!==active.authAttemptId)return response({ok:false,code:'ALM_BFF_SESSION_CHANGED'});if(action==='dashboard')return response({...active,communityData:{email:'fixture@example.invalid',identity:own.profile,own,notifications:{count:0}}});if(action==='own')return response({...active,communityData:own});if(action==='publish')return response({...active,communityData:{ok:true}});if(action==='saveProfile')return response({...active,communityData:{...own,profile:{...own.profile,...input.profile}}});throw Error('Unexpected community action');}
+  async withCommunityReads(expected,fn){return fn((action,input)=>this.community(action,input,expected));},
+  async community(action,input,expected){calls.push({action,input,expected});if(expected!==active.authAttemptId)return response({ok:false,code:'ALM_BFF_SESSION_CHANGED'});if(action==='dashboard')return response({...active,communityData:{email:'fixture@example.invalid',identity:own.profile,own,notifications:{count:0}}});if(action==='own')return response({...active,communityData:own});if(action==='libraryPage')return response({...active,communityData:{ownerId:owner,profileRevision:null,items:[{mal_id:1,owner_id:owner,favorite:false}],nextCursor:null}});if(action==='publish')return response({...active,communityData:{ok:true}});if(action==='saveProfile')return response({...active,communityData:{...own,profile:{...own.profile,...input.profile}}});throw Error('Unexpected community action');}
  };
  const web=createWebApi({transport,model:M,config:{captchaSiteKey:'fixture'}});
  const signed=await web.api('auth','POST',{mode:'login',email:'fixture@example.invalid',password:'fixture-only',captchaToken:'fixture'});assert(logged);assert.equal(signed.authAttemptId,attempt);
@@ -37,6 +38,11 @@ const M=require('../public/community-model'),{createWebApi}=require('../communit
   assert.equal(result.headers.get('x-frame-options'),'DENY');
   assert.match(result.headers.get('content-security-policy'),/default-src 'none'/);
   assert.equal(result.headers.get('cross-origin-resource-policy'),'same-origin');
+  for(const name of ['Authorization','Proxy-Authorization','apikey','X-HTTP-Method-Override','X-Method-Override']){
+   const declined=await fetch(url+'/api/bff/bootstrap',{method:'POST',headers:{'content-type':'application/json',[name]:'fixture'},body:'{}'});
+   assert.equal(declined.status,400);assert.match(declined.headers.get('cache-control'),/no-store/);
+  }
+  assert.equal((await fetch(url+'/api/bff/bootstrap',{method:'POST',headers:{'content-type':'text/plain'},body:'{}'})).status,415);
   assert.equal(invoked,1);
  }finally{await new Promise(resolve=>server.close(resolve));}
  console.log('OK BFF existing UI API and HTTP boundary: memory drafts, expected attempt binding, old modal cancellation, multiple cookies, bounded HTTP body, no-store.');

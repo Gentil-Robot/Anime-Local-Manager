@@ -1,3 +1,6 @@
+const desktopSession = require('./lib/desktop-session');
+const desktopCredentials = desktopSession.take();
+const engineConfigKey = () => desktopCredentials ? desktopCredentials.configKey : process.env.ALM_CONFIG_KEY;
 const collectionIdentity = require('./public/collection-state');
 const { boundedTextFetch, singleFlight } = require("./lib/bounded-text-fetch");
 const { aniListFetch } = require("./lib/anilist-fetch");
@@ -130,12 +133,14 @@ app.disable?.("x-powered-by");
 const observeLocal = securityEvents('desktop');
 app.use((_req,res,next)=>{observeLocal(res);next();});
 app.use(localRequestGuard);
+if (desktopCredentials) app.use(['/api','/images'],desktopSession.guard(desktopCredentials.token));
 app.use((req,res,next)=>{
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' blob: https:; connect-src 'self' https://duzwwoyqproxpytmfzdx.supabase.co https://challenges.cloudflare.com; font-src 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   const isApi=/^\/api(?:\/|$)/i.test(req.path);
   if(isApi)res.setHeader('Cache-Control','private, no-store');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-  const token=process.env.ALM_SESSION_TOKEN;
+  // Standalone Node clients retain their independent cookie transport.
+  const token=desktopCredentials ? null : process.env.ALM_SESSION_TOKEN;
   if(token){
     if(req.method==='GET'&&(req.path==='/'||req.path==='/index.html'))res.cookie('alm_session',token,{httpOnly:true,sameSite:'strict',path:'/'});
     if(isApi){const value=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('alm_session='))?.slice(12)||'';const supplied=Buffer.from(value),expected=Buffer.from(token);if(supplied.length!==expected.length||!crypto.timingSafeEqual(supplied,expected))return res.status(403).json({code:'ALM_SESSION_REQUIRED'});}
@@ -634,10 +639,11 @@ const DEFAULT_CONFIG = Object.freeze({
 
 function readConfig() {
   try {
-    const parsed = fs.existsSync(CONFIG_FILE)
-      ? require("./lib/config-secrets").unseal(JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")),process.env.ALM_CONFIG_KEY)
-      : {};
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw Error('ALM_CONFIG_READ_FAILED');
+    const raw = fs.existsSync(CONFIG_FILE) ? JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")) : {};
+    // Preserve the established error for non-object plain configuration;
+    // authenticated-envelope failures still retain their specific errors.
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('ALM_CONFIG_READ_FAILED');
+    const parsed = require("./lib/config-secrets").unseal(raw,engineConfigKey());
     return {
       ...DEFAULT_CONFIG,
       ...(parsed && typeof parsed === "object" ? parsed : {}),
@@ -729,11 +735,11 @@ function newsCacheKey(item) {
 
 function writeConfig(config) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  writeJsonAtomicSync(CONFIG_FILE, require("./lib/config-secrets").seal(config||{},process.env.ALM_CONFIG_KEY));
+  writeJsonAtomicSync(CONFIG_FILE, require("./lib/config-secrets").seal(config||{},engineConfigKey()));
 }
 
 
-if(process.env.ALM_CONFIG_KEY&&fs.existsSync(CONFIG_FILE)){const old=JSON.parse(fs.readFileSync(CONFIG_FILE,'utf8'));if(!old.__protected)writeConfig(readConfig());}
+require('./lib/config-secrets').migrate(CONFIG_FILE,engineConfigKey());
 
 function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
@@ -7858,7 +7864,8 @@ app.post("/api/import/csv/preview", checkedUpload(upload, "csv").single("file"),
     try {
       workerResult = await new Promise((resolve, reject) => {
         const worker = new Worker(path.join(__dirname, "csv-worker.js"), {
-          workerData: { rows, matchingCache, betaFastCache, config: readConfig(), dataDir: DATA_DIR, networkBudgetMs:Number(process.env.ALM_CSV_ANALYSIS_NETWORK_BUDGET_MS)||undefined }
+          env: {},
+          workerData: { rows, matchingCache, betaFastCache, config: {malClientId:readConfig().malClientId || process.env.ALM_MAL_CLIENT_ID || ''}, dataDir: DATA_DIR, networkBudgetMs:Number(process.env.ALM_CSV_ANALYSIS_NETWORK_BUDGET_MS)||undefined }
         });
         job.worker = worker;
         let settled = false;
@@ -10780,7 +10787,7 @@ app.post("/api/config/betaseries", (req, res) => {
     const config = readConfig();
     const incoming = String(req.body?.betaseriesApiKey || "").trim();
     if (incoming && !/^[a-zA-Z0-9._~-]{1,256}$/.test(incoming)) return res.status(400).json({error:'ALM_PROVIDER_KEY_INVALID'});
-    if (incoming && !process.env.ALM_CONFIG_KEY) return res.status(503).json({error:'ALM_CONFIG_KEY_UNAVAILABLE',code:'ALM_CONFIG_KEY_UNAVAILABLE'});
+    if (incoming && !engineConfigKey()) return res.status(503).json({error:'ALM_CONFIG_KEY_UNAVAILABLE',code:'ALM_CONFIG_KEY_UNAVAILABLE'});
     if (Object.prototype.hasOwnProperty.call(req.body || {}, "betaseriesApiKey")) config.betaseriesApiKey = incoming;
     writeConfig(config);
     res.json({ ok: true, config: { ...Object.fromEntries(Object.entries(config).filter(([key])=>!require('./lib/config-secrets').sensitive(key))), betaseriesApiKeySaved: Boolean(config.betaseriesApiKey) } });
@@ -10793,7 +10800,7 @@ app.get("/api/config/providers", (_req,res) => res.json({malConfigured:metadataP
 app.post("/api/config/providers", (req,res) => {
   const clientId = String(req.body?.malClientId || "").trim();
   if (clientId && !/^[a-zA-Z0-9_-]{8,128}$/.test(clientId)) return res.status(400).json({error:"ALM_MAL_CLIENT_INVALID"});
-  if (clientId && !process.env.ALM_CONFIG_KEY) return res.status(503).json({error:'ALM_CONFIG_KEY_UNAVAILABLE',code:'ALM_CONFIG_KEY_UNAVAILABLE'});
+  if (clientId && !engineConfigKey()) return res.status(503).json({error:'ALM_CONFIG_KEY_UNAVAILABLE',code:'ALM_CONFIG_KEY_UNAVAILABLE'});
   const config=readConfig();config.malClientId=clientId;writeConfig(config);
   res.json({ok:true,malConfigured:metadataProviders.configured()});
 });
@@ -10890,7 +10897,7 @@ function createBackupPayload() {
       mediaReview: readBackupJsonFile(MEDIA_REVIEW_FILE, mediaReviewDefaultState()),
       automationDecisions:automation.snapshot(),
       newsHistory: db.exportNewsHistory ? db.exportNewsHistory() : [],
-      config: Object.fromEntries(Object.entries(readConfig()).filter(([key])=>!/(?:key|token|secret|password|clientId)/i.test(key))),
+      config: require('./lib/config-secrets').portable(readConfig()),
       localState: Object.fromEntries(['localized-titles.json','notification-center.json','episode-releases.json','broadcast-calendar.json','community-profile.json','community-favorites.json','maintenance-settings.json'].map(name=>[name,readBackupJsonFile(path.join(DATA_DIR,name),null)]))
     }
   };
@@ -11083,7 +11090,7 @@ async function restoreBackupPayloadUnlocked(payload,options={}) {
       writeSeasonScanState(data.seasonScanState);
     }
     if (data.config && typeof data.config === "object" && !Array.isArray(data.config)) {
-      const restoredConfig = { ...readConfig(), ...data.config };
+      const restoredConfig = { ...readConfig(), ...require('./lib/config-secrets').portable(data.config) };
       restoredConfig.newsHistoryRetentionDays = normalizeNewsRetentionDays(
         restoredConfig.newsHistoryRetentionDays,
         NEWS_HISTORY_DEFAULT_DAYS

@@ -34,12 +34,14 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
    body=parseBody(req,operation?Community.FIELDS[operation]:fields[action]||[],operation?Community.MAX_REQUEST:MAX_BODY);
    if(operation)Community.validate(operation,body);
    if(action==='cancelLogin'&&!Community.uuid(body.attemptId))return reject(400,'ALM_BFF_REQUEST');
+   if(operation==='libraryPage'&&!Community.uuid(req.headers['x-alm-attempt']))return reject(400,'ALM_BFF_REQUEST');
    if(req.headers['x-alm-attempt']!==undefined&&!Community.uuid(req.headers['x-alm-attempt']))return reject(400,'ALM_BFF_REQUEST');
    if(action==='sensitive')Sensitive.sensitiveInput(body);
    if(['verifyEnrollment','cancelEnrollment'].includes(action))Sensitive.pendingInput(action,body);
    if(action==='signup')R.registration(body);
    if(action==='resendSignup')R.emailCaptcha(body);
-   if(action==='requestRecovery'&&(!S.email(body.email)||typeof body.captchaToken!=='string'||!body.captchaToken||body.captchaToken.length>2048))return reject(400,'ALM_BFF_REQUEST');
+   if(action==='login'&&(typeof body.password!=='string'||!body.password||body.password.length>128))return reject(400,'ALM_BFF_REQUEST');
+   if(['login','requestRecovery'].includes(action)&&(!S.email(body.email)||typeof body.captchaToken!=='string'||!body.captchaToken||body.captchaToken.length>2048))return reject(400,'ALM_BFF_REQUEST');
    if(['verifyRecovery','confirmSignup'].includes(action)&&(typeof body.tokenHash!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(body.tokenHash)))return reject(400,'ALM_BFF_REQUEST');
    if(action==='finishRecovery'&&(typeof body.password!=='string'||!S.password(body.password)))return reject(400,'ALM_BFF_REQUEST');
    if(action==='verifyMfa'&&(typeof body.factorId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.factorId)||typeof body.code!=='string'||!/^\d{6}$/.test(body.code)))return reject(400,'ALM_BFF_REQUEST');
@@ -47,7 +49,11 @@ function createAuthRoutes({origin,csrfKey,preauth,provider,lifecycle}){
    nonce=B.readPreauthCookie(req.headers.cookie);
   }catch{return reject(400,'ALM_BFF_REQUEST');}
   try{
-   if(!await preauth.allow(action,context?.clientIdentity))return reject(429,'ALM_BFF_RATE_LIMIT');
+   if(!await preauth.allow(action,context?.clientIdentity)){
+    const response=reject(429,'ALM_BFF_RATE_LIMIT');
+    response.headers['Retry-After']='300';
+    return response;
+   }
    if(action==='bootstrap'){
     // Same-origin POST bootstraps the CSRF token after reload. Do not claim
     // authentication merely because an opaque cookie is present.

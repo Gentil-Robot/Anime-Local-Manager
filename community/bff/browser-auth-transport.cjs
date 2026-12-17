@@ -12,6 +12,30 @@ const ROUTES=Object.freeze({
 });
 const PUBLIC_ACTIONS=new Set(['login','signup','resendSignup','confirmSignup','requestRecovery','verifyRecovery']);
 const fail=code=>{throw Error(code);};
+const csrfValid=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{43}$/.test(value);
+async function boundedResponse(response,max){
+ // Count decoded transport bytes before JSON parsing. The fallback handles
+ // synthetic responses in offline tests; native browsers expose a reader.
+ if(response.body?.getReader&&typeof TextDecoder==='function'){
+  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+  let bytes=0,parts=[];
+  try{
+   while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    bytes+=value.byteLength;
+    if(bytes>max)fail('ALM_BFF_RESPONSE');
+    parts.push(decoder.decode(value,{stream:true}));
+   }
+   parts.push(decoder.decode());
+   return parts.join('');
+  }catch{try{await reader.cancel();}catch{}fail('ALM_BFF_RESPONSE');}
+  finally{reader.releaseLock();}
+ }
+ const raw=await response.text();
+ if(new Blob([raw]).size>max)fail('ALM_BFF_RESPONSE');
+ return raw;
+}
 function createBrowserAuthTransport({locks,fetchImpl}){
  if(typeof locks?.request!=='function'||typeof fetchImpl!=='function')fail('ALM_BFF_BROWSER_UNSUPPORTED');
  async function post(route,body,csrf,attempt=null){
@@ -23,8 +47,7 @@ function createBrowserAuthTransport({locks,fetchImpl}){
    cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'
   });
   if(!Number.isInteger(response?.status)||response.status<200||response.status>599||!/^application\/json(?:\s*;|$)/i.test(response.headers?.get('content-type')||''))fail('ALM_BFF_RESPONSE');
-  const raw=await response.text();
-  if(raw.length>(route.startsWith('/community/')?Community.MAX_RESPONSE:65536))fail('ALM_BFF_RESPONSE');
+  const raw=await boundedResponse(response,route.startsWith('/community/')?Community.MAX_RESPONSE:65536);
   let value;
   try{value=JSON.parse(raw);}catch{fail('ALM_BFF_RESPONSE');}
   if(!value||Object.getPrototypeOf(value)!==Object.prototype)fail('ALM_BFF_RESPONSE');
@@ -53,7 +76,7 @@ function createBrowserAuthTransport({locks,fetchImpl}){
    if(!lock)fail('ALM_BFF_BROWSER_UNSUPPORTED');
    const bootstrap=await post('/bootstrap',{});
    if(bootstrap.status!==200)return {status:bootstrap.status,body:bootstrap.body};
-   if(typeof bootstrap.body.hasSession!=='boolean'||typeof bootstrap.csrfToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(bootstrap.csrfToken))fail('ALM_BFF_RESPONSE');
+   if(typeof bootstrap.body.hasSession!=='boolean'||!csrfValid(bootstrap.csrfToken))fail('ALM_BFF_RESPONSE');
    if(PUBLIC_ACTIONS.has(action)&&bootstrap.body.hasSession)return {status:409,body:{ok:false,code:'ALM_BFF_SESSION_PRESENT'}};
    if(!PUBLIC_ACTIONS.has(action)&&!bootstrap.body.hasSession){
     if(action==='status')return {status:200,body:{connected:false,loginRequired:true}};
@@ -65,6 +88,35 @@ function createBrowserAuthTransport({locks,fetchImpl}){
    return {status:result.status,body:result.body};
   });
  }
- return Object.freeze({call:(action,body,attempt=null)=>request(action,body,null,attempt),community:(operation,body={},attempt=null)=>request(null,body,operation,attempt)});
+ // One bootstrap per logical read, not per page. Keep the existing
+ // origin-wide lock until all responses are consumed. Each page still
+ // passes the CSRF/attempt/MFA/session checks and the shared read quota.
+ // No CSRF token is retained after the lock or returned to the adapter.
+ async function withCommunityReads(attempt,fn){
+  if(!Community.uuid(attempt)||typeof fn!=='function')fail('ALM_BFF_BROWSER_INPUT');
+  return locks.request(LOCK,{mode:'exclusive'},async lock=>{
+   if(!lock)fail('ALM_BFF_BROWSER_UNSUPPORTED');
+   const bootstrap=await post('/bootstrap',{});
+   if(bootstrap.status!==200)fail(bootstrap.body.code||'ALM_BFF_UNAVAILABLE');
+   if(typeof bootstrap.body.hasSession!=='boolean'||!csrfValid(bootstrap.csrfToken))fail('ALM_BFF_RESPONSE');
+   if(!bootstrap.body.hasSession)fail('ALM_BFF_LOGIN_REQUIRED');
+   let csrf=bootstrap.csrfToken,active=true,busy=false,calls=0;
+   const send=async(operation,body={})=>{
+    if(!active||busy||!Community.READS.includes(operation)||++calls>Community.MAX_READ_CALLS)fail('ALM_BFF_BROWSER_INPUT');
+    Community.validate(operation,body);busy=true;
+    try{
+     const result=await post('/community/'+operation,body,csrf,attempt);
+     if(result.status===200&&result.body.ok!==false){
+      if(!csrfValid(result.csrfToken))fail('ALM_BFF_RESPONSE');
+      csrf=result.csrfToken;
+     }else active=false;
+     return {status:result.status,body:result.body};
+    }catch(error){active=false;throw error;}
+    finally{busy=false;}
+   };
+   try{return await fn(send);}finally{active=false;csrf=null;}
+  });
+ }
+ return Object.freeze({withCommunityReads,call:(action,body,attempt=null)=>request(action,body,null,attempt),community:(operation,body={},attempt=null)=>request(null,body,operation,attempt)});
 }
 module.exports={createBrowserAuthTransport};

@@ -1,12 +1,26 @@
 'use strict';
 // Build hook: never accept a package whose ASAR payload is missing or altered.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+// Independent of glob/minimatch and of the builder's exclusion patterns.
+function checkDistributionPath(name){
+ if(typeof name!=='string'||!name||/[\\:\x00-\x1f]/.test(name)
+    ||name.split('/').some(part=>!part||part==='.'||part==='..'||/[. ]$/.test(part))
+    ||/(?:^|\/)(?:\.env(?:$|\.)|\.npmrc$|\.git(?:\/|$)|\.vercel(?:\/|$)|id_(?:rsa|ed25519)(?:$|\.)|connections-key\.bin$|encrypted-backup-key\.bin$)/i.test(name)
+    ||/\.(?:pfx|p12|pem|key|sqlite3?|sqlite-.+|db|log|alm-backup|almbackup|bak)$/i.test(name)
+    ||/^(?:community\/(?:site|bff)\/|supabase\/|data\/config\.json$|SOURCE-MANIFEST\.json$)/i.test(name)
+    ||(!name.startsWith('node_modules/')&&/\.map$/i.test(name)))throw Error('ALM_PACKAGED_PRIVATE_FILE');
+}
+function checkBuildDirectory(directory){
+ if(/[{}]/.test(directory))throw Error('ALM_BUILD_PATH_BRACES');
+}
 function checkArchive(archive){
  const asar=require('@electron/asar');asar.uncache(archive);
  const header=asar.getRawHeader(archive),files=new Set();let count=0,expectedEnd=8+header.headerSize;
  for(const full of asar.listPackage(archive)){
   const name=require('./package-local-modules').archiveName(full),nativeName=path.normalize(name);const info=asar.statFile(archive,nativeName,false);
-  if(info.size===undefined||info.link)continue;
+  if(info.link)throw Error('ALM_PACKAGED_LINK');
+  if(info.size===undefined)continue;
+  checkDistributionPath(name);
   files.add(name);
   if(!info.unpacked)expectedEnd=Math.max(expectedEnd,8+header.headerSize+Number(info.offset)+info.size);
   if(!info.integrity||info.integrity.algorithm!=='SHA256')throw Error('ASAR integrity missing: '+name);
@@ -21,6 +35,7 @@ function checkArchive(archive){
  return {files:count,bytes:expectedEnd,dependencyPackages:Math.max(0,dependencies.size-1)};
 }
 async function afterPack(context){
+ checkBuildDirectory(context.appOutDir);
  const resources=context.electronPlatformName==='darwin'?path.join(context.appOutDir,context.packager.appInfo.productFilename+'.app','Contents','Resources'):path.join(context.appOutDir,'resources');
  const result=checkArchive(path.join(resources,'app.asar'));
  console.log(`[package-integrity] Complete ASAR verified: ${result.files} files, ${result.bytes} bytes, ${result.dependencyPackages} production dependency packages.`);
@@ -39,3 +54,6 @@ function verifyPreparedSource(archive,root){
  return checkArchive(archive);
 }
 module.exports.verifyPreparedSource=verifyPreparedSource;
+
+module.exports.checkDistributionPath=checkDistributionPath;
+module.exports.checkBuildDirectory=checkBuildDirectory;

@@ -20,7 +20,15 @@ function copyRoots(source,listing){
 }
 function copyProductionModules(source,payload,listing,copy=fs.cpSync){
  const roots=copyRoots(source,listing);
- for(const relative of roots)copy(path.join(source,relative),path.join(payload,relative),{recursive:true});
+ for(const relative of roots)copy(path.join(source,relative),path.join(payload,relative),{recursive:true,filter:file=>{
+  // npm-generated executable shims are not runtime modules. On Linux they
+  // are symlinks and cpSync otherwise rewrites them to absolute build paths.
+  // Match electron-builder, which excludes nested node_modules/.bin.
+  const parts=path.relative(source,file).split(path.sep);
+  if(parts.some((part,i)=>part==='.bin'&&parts[i-1]==='node_modules'))return false;
+  if(fs.lstatSync(file).isSymbolicLink())throw Error('ALM_PACKAGED_LINK');
+  return true;
+ }});
  return roots.length;
 }
 module.exports={copyRoots,copyProductionModules};

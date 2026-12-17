@@ -96,7 +96,7 @@
     "release:check": "node scripts/test-release-v200.cjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0",
+    "@supabase/supabase-js": "2.120.1",
     "express": "4.22.3",
     "multer": "2.5.0",
     "sql.js": "1.17.0"
@@ -104,8 +104,8 @@
   "license": "MIT",
   "author": "Gentil Robot",
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14",
-    "electron": "45.7.0",
+    "@electric-sql/pglite": "0.3.16",
+    "electron": "45.8.1",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0",
