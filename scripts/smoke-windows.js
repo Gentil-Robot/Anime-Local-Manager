@@ -1,11 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {runCommand,atomicJson,fileHash,redact}=require('./release-utils');
-function smokeEnvironment(profile,nonce,source=process.env){
- const env={...source};
- for(const key of Object.keys(env))if(/^(ELECTRON_RUN_AS_NODE|ELECTRON_NO_ASAR|NODE_OPTIONS|NODE_PATH|ALM_DATA_DIR|ALM_IMAGES_DIR|ALM_CONFIG_KEY|ALM_SESSION_TOKEN|ALM_TEST_PROFILE|ALM_RELEASE_SMOKE|ALM_RELEASE_PROFILE|ALM_RELEASE_NONCE)$/i.test(key))delete env[key];
- return {...env,ALM_RELEASE_SMOKE:'1',ALM_RELEASE_PROFILE:profile,ALM_RELEASE_NONCE:nonce};
-}
+const {smokeEnvironment,validateProof}=require('./windows-smoke-proof');
 function readProof(file){try{return {value:JSON.parse(fs.readFileSync(file,'utf8'))};}catch(error){return {error:error.code==='ENOENT'?'Rapport de l’application absent.':'Rapport de l’application illisible.'};}}
 function failureDetails(result,proof){
  const code=Number.isInteger(result.code)?result.code:null;
@@ -21,7 +17,6 @@ function preserveFailure(profile,phase,result,proof,{log,diagnosticsDir}={}){
  atomicJson(file,JSON.parse(redact(JSON.stringify({schema:1,phase,exitCode:result.code??null,signal:result.signal||null,launchError:result.error||null,proof:proof.value||null,proofError:proof.error||null,output:(result.output||'').slice(-131072),chromium}))));
  log?.write('[smoke] Diagnostic conservé : '+file+'\n');return file;
 }
-function validateProof(value,{nonce,phase,version,expectedCount,electron}){if(value?.status!=='passed'||value.nonce!==nonce||value.phase!==phase||value.version!==version||value.packaged!==true||!value.ui||!Number.isSafeInteger(expectedCount)||value.catalogueCount!==expectedCount||electron&&value.runtime?.electron!==electron||value.episodesSeen!==3||value.imported!==1||!value.backup||phase==='verify'&&value.persistence!==true)throw Error('Résultat de démarrage absent ou incohérent.');return value;}
 async function testApp(executable,{version,expectedCount,electron,log,signal,run=runCommand,diagnosticsDir}={}){
  const profile=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'alm-release-'))),nonce=crypto.randomBytes(32).toString('hex'),results=[];
  try{for(const phase of ['seed','verify']){

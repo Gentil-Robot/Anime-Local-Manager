@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const U=require('./release-utils'),{checkSource}=require('./check-source-files');
-const {runWithRetry,buildCommand}=require('./build-windows-retry');
+const {runWithRetry,buildCommand}=require('./windows-build-tools');
 const {openWorkspace,assertNsisInputs}=require('./release-workspace');
 const {removeBuildTree}=require('./build-cleanup');
 const {verifyProject}=require('./verify-project'),{checkArtifacts,artifactPaths}=require('./check-windows-artifacts');

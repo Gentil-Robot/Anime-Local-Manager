@@ -8,7 +8,7 @@ Anime Local Manager (ALM) est une application **locale, gratuite et open source 
 
 ## V2.2.0 VM TEST — développement non publié
 
-Cette branche réunit les chantiers Cockpit, association locale de fichiers, progression d'installation, communauté et contrôles de sécurité pour la V2.2.1. **Electron 45.8.1**, Node.js embarqué **24.24.0**, Chromium **156.0.8078.157** ; Node.js de construction **24.24.0 LTS** (correctifs du 9 décembre). Le plancher de sécurité du runtime est atteint dans les versions annoncées ; les contrôles binaires, les 207 suites prévues et les recettes natives sur le candidat doivent encore confirmer cette conformité avant toute distribution. La recette interactive reste obligatoire. Les sources conservent leur identité technique de test ; seul un paquet VM isolé peut être construit avant approbation. [Recette VM](docs/RECETTE-V220-VM-TEST.md).
+Cette branche réunit les chantiers Cockpit, association locale de fichiers, progression d'installation, communauté et contrôles de sécurité pour la V2.2.1. **Electron 45.8.1**, Node.js embarqué **24.24.0**, Chromium **156.0.8078.157** ; Node.js de construction **24.24.0 LTS** (correctifs du 9 décembre). Le plancher de sécurité du runtime est atteint dans les versions annoncées ; les contrôles binaires, les 208 suites prévues et les recettes natives sur le candidat doivent encore confirmer cette conformité avant toute distribution. La recette interactive reste obligatoire. Les sources conservent leur identité technique de test ; seul un paquet VM isolé peut être construit avant approbation. [Recette VM](docs/RECETTE-V220-VM-TEST.md).
 
 ## V2.1.3 Bêta stable — version publique de référence
 

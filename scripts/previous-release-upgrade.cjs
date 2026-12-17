@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {runCommand,atomicJson,fileHash}=require('./release-utils');
-const {smokeEnvironment,validateProof}=require('./smoke-windows');
+const {smokeEnvironment,validateProof}=require('./windows-smoke-proof');
 // Cross-version compatibility uses the released binary and a disposable fixture,
 // never the real user's profile. Preview uses separate identities; distribution
 // explicitly installs the new binary over the previous installation.

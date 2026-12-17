@@ -697,8 +697,8 @@
     },
     {
       "path": "docs/GRAPHIFY.md",
-      "bytes": 5546,
-      "sha256": "45cced251e06b09664f6a999e1683d2b0c2370799e78d65f35287a9c8f0e756a"
+      "bytes": 6667,
+      "sha256": "096305f66de6fdd07bf65693c24984e3ade824ce11d76ebba8357c1de7c95900"
     },
     {
       "path": "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
@@ -2898,7 +2898,7 @@
     {
       "path": "README.md",
       "bytes": 7031,
-      "sha256": "a647c6faa4b9c61c74ca85387a89f67153f6fb07638d8b61a6d70709ecf4e4a5"
+      "sha256": "559a64b429739e5df4bb5addd7e58bc54dc6c649d0e59c182ccd7f5aa3978041"
     },
     {
       "path": "release-version.json",
@@ -2942,8 +2942,8 @@
     },
     {
       "path": "scripts/build-windows-retry.js",
-      "bytes": 3648,
-      "sha256": "09027584673a223a72e1b4c3ff36c0906b3b7a5de4167bda7b32ee1dccf83dae"
+      "bytes": 589,
+      "sha256": "e0e7de2285bd25a2658c572fe9fa43e339d3434ed0ac6ea8118a72ca42786d3c"
     },
     {
       "path": "scripts/check-packaged-integrity.js",
@@ -2952,8 +2952,8 @@
     },
     {
       "path": "scripts/check-source-files.js",
-      "bytes": 7306,
-      "sha256": "ffb99c5dc2876d55252c8b9d6a19182739463d08ab1d710018f7d22cf020c96e"
+      "bytes": 7416,
+      "sha256": "aca4863ab89d7bacd00ba79689665c86207e919b98fe7f60d01f3623c6434437"
     },
     {
       "path": "scripts/check-web-security.cjs",
@@ -3187,8 +3187,8 @@
     },
     {
       "path": "scripts/previous-release-upgrade.cjs",
-      "bytes": 7256,
-      "sha256": "329f39c2ea65df057d4e5932d47fd8f4365d202f84d1975ca5b179472be89cde"
+      "bytes": 7262,
+      "sha256": "f7cd4544ce2102f49c541e3146997afacd6da67d0c79dca52a4f676848a7addd"
     },
     {
       "path": "scripts/probe-windows-update-helper.cjs",
@@ -3213,7 +3213,7 @@
     {
       "path": "scripts/release-windows.js",
       "bytes": 23692,
-      "sha256": "e7e8717c3207d29c8576383baaf1595eeb5ced61d1003da5a09cd321e691903c"
+      "sha256": "259e8b5c7c8e94cd4a8da2ba86207afbd09429c7c584d9477d31f7ae0e87ee22"
     },
     {
       "path": "scripts/release-workspace.js",
@@ -3262,8 +3262,8 @@
     },
     {
       "path": "scripts/smoke-windows.js",
-      "bytes": 9350,
-      "sha256": "6cbfce909a75b7bd4caab1c9a62eefed3bc9a96bfb0390453ea0245e9f60999e"
+      "bytes": 8471,
+      "sha256": "0e1e4752c3f9b7d7f7d9f197588bb6ed0ed7d0f38a4a18a02d922bfd785a24b9"
     },
     {
       "path": "scripts/sql-mfa-fixture.cjs",
@@ -4601,6 +4601,11 @@
       "sha256": "3bbc870fc0c8b612b4c532fada5ae6746b79978d3b4e10eaf7b5a044a99789c8"
     },
     {
+      "path": "scripts/test-v221-build-import-cycles.cjs",
+      "bytes": 3002,
+      "sha256": "85b3c4789e76035c136b120c154496827d6450f6956fcf3798b04a1cbe083026"
+    },
+    {
       "path": "scripts/test-v221-desktop-boundary.cjs",
       "bytes": 5342,
       "sha256": "4a1c5c14469005ffc0b58c31472cc522b2aa107fe8a76e69de57eb752920737a"
@@ -4637,8 +4642,8 @@
     },
     {
       "path": "scripts/verification-plan.json",
-      "bytes": 8450,
-      "sha256": "92eb5e26a399df353ce751c0e277464c39003d5bc81272904fd2edef8531107d"
+      "bytes": 8499,
+      "sha256": "defec171bcd50e9af4640b3536b04a4788623e8cfc44449610f7f25f9c862a9b"
     },
     {
       "path": "scripts/verify-native.cjs",
@@ -4649,6 +4654,16 @@
       "path": "scripts/verify-project.js",
       "bytes": 12053,
       "sha256": "6d8bdd6f844bd77fa7b360480b80dbeed779ff934de08d1bff9578fa31c79ebb"
+    },
+    {
+      "path": "scripts/windows-build-tools.js",
+      "bytes": 3211,
+      "sha256": "edc2f998479cf0e9d8aed0c4f77ac0ef4453a9537e3f9b05b4e75dbcb6b23070"
+    },
+    {
+      "path": "scripts/windows-smoke-proof.js",
+      "bytes": 1091,
+      "sha256": "bb08bd6500b329966fac9d5f292d1e1319d2d5cfe3b0794cd0ed7a5fd678b389"
     },
     {
       "path": "SECURITY.md",
