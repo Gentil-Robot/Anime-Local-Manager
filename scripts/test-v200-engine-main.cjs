@@ -7,7 +7,7 @@ async function main(){
  const app=new EventEmitter(),handlers={},engines=[],windows=[],dialogs=[],order=[];
  Object.assign(app,{getVersion:()=>require('../package.json').version,isPackaged:false,commandLine:{appendSwitch(){}},getPath:()=>directory,getLocale:()=> 'fr',requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),quit(){},setPath(){},exit(){}});
  class Window extends EventEmitter {
-  constructor(){super();this.urls=[];this.webContents=new EventEmitter();Object.assign(this.webContents,{focus(){},session:{setPermissionRequestHandler(){},setPermissionCheckHandler(){}},setWindowOpenHandler(){},setZoomFactor(){},send(){}});windows.push(this);}
+  constructor(){super();this.urls=[];this.webContents=new EventEmitter();Object.assign(this.webContents,{id:windows.length+1,focus(){},session:{webRequest:{onBeforeSendHeaders(){}},setPermissionRequestHandler(){},setPermissionCheckHandler(){}},setWindowOpenHandler(){},setZoomFactor(){},send(){}});windows.push(this);}
   loadFile(){return Promise.resolve();}loadURL(url){this.urls.push(url);return Promise.resolve();}isDestroyed(){return false;}isMinimized(){return false;}isMaximized(){return false;}
   isFullScreen(){return false;}setFullScreen(){}setBounds(){}unmaximize(){}maximize(){}show(){}focus(){}getBounds(){return {x:0,y:0,width:1000,height:700};}getNormalBounds(){return this.getBounds();}
  }Window.getAllWindows=()=>windows;

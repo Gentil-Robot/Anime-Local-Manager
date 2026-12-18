@@ -4,29 +4,24 @@
 
 Anime Local Manager (ALM) est une application **locale, gratuite et open source (MIT)** pour organiser sa collection d'animés sous Windows et Linux. La bibliothèque reste locale par défaut ; la communauté est facultative.
 
-[**Site officiel**](https://animelocalmanager.com/) · [**Téléchargements GitHub**](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) · [**Discord**](https://discord.gg/9KJ8MqhKh7) · [**Notes de la V2.1.3**](docs/RELEASE-NOTES-V2.1.3.md) · [**Historique technique**](docs/)
+[**Site officiel**](https://animelocalmanager.com/) · [**Téléchargements GitHub**](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) · [**Discord**](https://discord.gg/9KJ8MqhKh7) · [**Notes de la V2.2.1**](docs/RELEASE-NOTES-V2.2.1.md) · [**Historique technique**](docs/)
 
-## V2.2.0 VM TEST — développement non publié
+## V2.2.1 Bêta stable en préparation
 
-Cette branche prépare le Cockpit, l'association locale de fichiers, la progression d'installation et les contrôles de sécurité. **Electron 45.5.0**, Node.js embarqué **24.22.3**, Chromium **156.0.8078.109**. Node.js de construction reste épinglé à 24.22.3 LTS. Les 180 suites et les contrôles natifs séparés doivent réussir avant de distribuer un installateur VM isolé. La recette interactive reste obligatoire. Les sources démarrent automatiquement avec le profil de test ; seul un paquet à identité VM isolée peut être construit avant approbation. [Recette VM](docs/RECETTE-V220-VM-TEST.md).
+Cette version améliore la reprise des recherches de nouvelles saisons et renforce les contrôles du moteur local. Elle embarque Electron 45.8.1, Node.js 24.24.0 et Chromium 156.0.8078.157. La compilation utilise Node.js 24.24.0 LTS.
 
-## V2.1.3 Bêta stable — version publique de référence
-
-La V2.1.3 prépare la **mise à jour de sécurité du moteur Electron et de Node.js**. Les correctifs d’installation, de relance et de nettoyage des installateurs de la V2.1.2 sont conservés, ainsi que les notifications Stable/Bêta, le MFA facultatif et la supervision du moteur.
-
-**Electron 45.3.3**, Node.js **24.22.3** et Chromium **156.0.8078.100** embarqués ; Node.js **24.22.3 LTS** épinglé pour la compilation. La vérification complète comporte **166 suites**, complétées par les essais natifs Electron et la recette de l'installateur Windows en CI.
+Les paquets VM TEST utilisent une identité distincte et un profil séparé. Ils sont réservés aux essais. La [recette 2.2.1](docs/RECETTE-V221.md) décrit les scénarios à contrôler avant la diffusion.
 
 La V2 représente environ **six mois de travail**, avec de nombreuses bêtas de développement non publiées. La première **V2.0.0 Bêta stable** a été rendue publique le **7 novembre 2026**. Les fichiers et numéros des anciennes bêtas restent dans l'historique technique.
 
 ### Télécharger
 
-- [Release publique V2.1.3](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.1.3) — aucune modification dans cette branche.
+- [Version publique V2.2.0](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.2.0)
+- [Version précédente V2.1.3](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.1.3).
 - [Release publiée V2.1.2](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.1.2) — historique.
 - [Toutes les releases](https://github.com/Gentil-Robot/Anime-Local-Manager/releases), dont la [V2.0.0](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.0.0).
 
-L'installateur attendu est `Anime-Local-Manager-2.1.3-Setup-x64.exe`. Ce nom permet aussi à la V2.0.0 de télécharger la mise à jour intégrée. Le canal reste **bêta publique**, avec la release GitHub marquée « pre-release ». Téléchargez depuis la release officielle et comparez l'empreinte dans `SHA256SUMS.txt` ; l'installateur non signé peut provoquer un avertissement Windows SmartScreen.
-
-Consultez les [notes de version 2.1.3](docs/RELEASE-NOTES-V2.1.3.md) et la [revue de la V2.1.0](docs/REVUE-V2.1.0-2026-11-13.md).
+Le fichier de mise à jour prévu pour Windows est `Anime-Local-Manager-2.2.1-Setup-x64.exe`. Le canal reste **bêta publique**. Après publication, vérifiez l’empreinte SHA-256 de l’installateur à partir de la page GitHub de la version.
 
 ## Fonctionnalités
 
@@ -42,7 +37,7 @@ Consultez les [notes de version 2.1.3](docs/RELEASE-NOTES-V2.1.3.md) et la [revu
 
 **Distribution publique ciblée :** installateur NSIS x64 uniquement. La version portable Windows n'est plus proposée.
 
-Pour compiler les sources sous Windows, installer Node.js `24.22.3` LTS (version épinglée en CI), npm 10+, Git et Git LFS, puis :
+Pour compiler les sources sous Windows, installer Node.js `24.24.0` LTS (version épinglée en CI), npm 10+, Git et Git LFS, puis :
 
 ```powershell
 npm ci
@@ -55,7 +50,7 @@ Lancer ensuite `Publier Installateur Windows.bat` pour les vérifications et la 
 
 Les sources fonctionnent aussi sur Linux. Les paquets **AppImage** et **DEB** sont prévus, mais leur publication binaire doit faire l'objet d'une validation distincte de la recette Windows.
 
-Après installation de Node.js 24.22.3 LTS (ou 22.23.5+ dans la branche 22), npm et Git LFS :
+Après installation de Node.js 24.24.0 LTS (ou 22.24.0+ dans la branche 22), npm et Git LFS :
 
 ```bash
 git lfs pull
@@ -82,11 +77,11 @@ Les données principales restent sur l'ordinateur de l'utilisateur. Faites une s
 
 ### Documentation et historique technique
 
-Les anciennes itérations et les correctifs de développement sont conservés dans le dossier [`docs/`](docs/) à des fins de traçabilité, mais **V2.2.0 Bêta stable (candidate non publiée)** est la version préparée ici. Les noms historiques des scripts de test et des migrations Supabase sont conservés pour garantir leur compatibilité et leur suivi.
+Les anciennes itérations et les correctifs de développement sont conservés dans le dossier [`docs/`](docs/) à des fins de traçabilité, mais **V2.2.1 Bêta stable (candidate non publiée)** est la version préparée ici. Les noms historiques des scripts de test et des migrations Supabase sont conservés pour garantir leur compatibilité et leur suivi.
 
 - [Notes de version V2.0.0](docs/RELEASE-NOTES-V2.0.0-BETA.md)
 - [Préparation de la publication open source](docs/PUBLICATION-OPEN-SOURCE-V2.md)
-- [Recette technique Electron actuelle](docs/ELECTRON-45.3.3-RECETTE-2026-11-12.md)
+- [Recette historique Electron 45.3.3](docs/ELECTRON-45.3.3-RECETTE-2026-11-12.md)
 - [Documentation et archives de développement](docs/)
 
 ---

@@ -40,6 +40,9 @@ for(const name of fs.readdirSync(path.join(root,'community/site')).filter(name=>
 }
 {
  const crypto=require('node:crypto'),directory=path.join(root,'community/site'),files=[];
- function visit(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const file=path.join(dir,entry.name);if(entry.isDirectory())visit(file);else if(entry.isFile()&&entry.name!=='release-manifest.json'){const bytes=fs.readFileSync(file);files.push({path:path.relative(directory,file).split(path.sep).join('/'),bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});}}}
- visit(directory);fs.writeFileSync(path.join(directory,'release-manifest.json'),JSON.stringify({schema:1,version:require('../package.json').version,baselineArchiveSha256:'350a12828dd6fb474ca0f7f07cdfa97aed713c34acd407693bda8b1553300dea',files},null,2)+'\n');
+ function visit(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name,'en-US'))){const file=path.join(dir,entry.name);if(entry.isDirectory())visit(file);else if(entry.isFile()&&entry.name!=='release-manifest.json'){const bytes=fs.readFileSync(file);files.push({path:path.relative(directory,file).split(path.sep).join('/'),bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});}}}
+ visit(directory);
+ const manifestFile=path.join(directory,'release-manifest.json');
+ const current=fs.existsSync(manifestFile)?JSON.parse(fs.readFileSync(manifestFile,'utf8')):{};
+ fs.writeFileSync(manifestFile,JSON.stringify({...current,schema:1,version:require('../package.json').version,baselineArchiveSha256:current.baselineArchiveSha256||'350a12828dd6fb474ca0f7f07cdfa97aed713c34acd407693bda8b1553300dea',files},null,2)+'\n');
 }

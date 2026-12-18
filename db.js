@@ -25,6 +25,8 @@ let _useJson = false;
 let _dbSaveTimer = null;
 let _mirrorTimer = null, _storageError = "", _hasSearchIndex = false;
 let titleIndex=null,titleIndexRevision=0,titleIndexPending=null,titleIndexWorker=null;
+// Content changes can invalidate worker snapshots without changing season identity.
+let metadataContentRevision=0,catalogFacetsCache=null;
 const titleSearchCache=new Map();
 function invalidateMetadataTitleIndex(){titleIndexRevision++;titleIndex=null;titleSearchCache.clear();}
 function getMetadataRevision(){return titleIndexRevision;}
@@ -34,12 +36,12 @@ async function prepareMetadataTitleIndex(){
  if(_useJson||!_db)return false;
  if(titleIndex)return true;
  if(titleIndexPending){await titleIndexPending;return !!titleIndex;}
- const revision=titleIndexRevision;
+ const revision=titleIndexRevision,contentRevision=metadataContentRevision;
  const rows=_all('SELECT * FROM metadata').map(_rowToMetadata).filter(Boolean);
  titleIndexPending=new Promise(resolve=>{
   const worker=new (require('node:worker_threads').Worker)(path.join(__dirname,'lib/catalogue-index-worker.js'),{workerData:{rows}});titleIndexWorker=worker;
   let settled=false;const finish=value=>{if(settled)return;settled=true;titleIndexWorker=null;resolve(value);};
-  worker.once('message',value=>{if(revision===titleIndexRevision)titleIndex={...value,rows};finish(!!titleIndex);});
+  worker.once('message',value=>{if(revision===titleIndexRevision&&contentRevision===metadataContentRevision)titleIndex={...value,rows};finish(!!titleIndex);});
   worker.once('error',()=>finish(false));worker.once('exit',()=>finish(!!titleIndex));
  });
  try{return await titleIndexPending;}finally{titleIndexPending=null;}
@@ -906,10 +908,12 @@ function importMetadataRows(rows, options = {}) {
         row.duration
       ]);
       imported++;
-      if (!indexChanged) indexUpdates.push(_rowToMetadata(row));
+      // No in-memory rows need patching when the title index is absent.
+      if (!indexChanged && titleIndex) indexUpdates.push(_rowToMetadata(row));
     }
 
     _db.run("COMMIT");
+    if(imported>0||options.clear===true){metadataContentRevision++;catalogFacetsCache=null;}
     const after = getMetadataCount();
     if(indexChanged)invalidateMetadataTitleIndex();else{
       if(titleIndex){const updates=new Map(indexUpdates.map(a=>[Number(a.malId),a]));titleIndex.rows=titleIndex.rows.map(row=>updates.get(Number(row.malId))||row);}
@@ -950,15 +954,16 @@ function browseMetadata(options = {}) {
   const rows=_all('SELECT m.* FROM metadata m WHERE '+where+' ORDER BY '+(orders[options.sort]||orders.relevance)+', m.malId ASC LIMIT ? OFFSET ?',[...params,pageSize,(page-1)*pageSize]);
   return {items:rows.map(_rowToMetadata).filter(Boolean),total,page,pageSize};
 }
-let catalogFacetsCache=null;
 function catalogFacets(){
   if(_useJson||!_db)return {years:[],genres:[],studios:[],types:[]};
-  const count=getMetadataCount();if(catalogFacetsCache?.count===count&&catalogFacetsCache.until>Date.now())return catalogFacetsCache.value;
+  // All supported metadata mutations invalidate this cache after commit.
+  // Avoid a COUNT(*) query on each cache hit and reject stale same-count data.
+  if(catalogFacetsCache?.revision===metadataContentRevision&&catalogFacetsCache.until>Date.now())return structuredClone(catalogFacetsCache.value);
   const value={years:[],genres:[],studios:[],types:[]};
   value.years=_all("SELECT DISTINCT substr(startDate,1,4) AS year FROM metadata WHERE startDate GLOB '[12][0-9][0-9][0-9]-*' ORDER BY year DESC").map(r=>r.year);
   value.types=_all("SELECT DISTINCT type FROM metadata WHERE type<>'' AND type IS NOT NULL ORDER BY type").map(r=>r.type);
   for(const field of ['genres','studios']){const set=new Set();for(const row of _all('SELECT DISTINCT '+field+' AS valuesJson FROM metadata')){try{for(const v of JSON.parse(row.valuesJson))if(typeof v==='string'&&v.trim())set.add(v);}catch{}}value[field]=[...set].sort();}
-  catalogFacetsCache={count,until:Date.now()+300000,value};return value;
+  catalogFacetsCache={revision:metadataContentRevision,until:Date.now()+300000,value};return structuredClone(value);
 }
 
 function searchMetadataByTitle(q, limit = 20) {
@@ -1667,6 +1672,7 @@ function clearMetadata() {
   try {
     const before = getMetadataCount();
     _run("DELETE FROM metadata");
+    metadataContentRevision++;catalogFacetsCache=null;
     invalidateMetadataTitleIndex();
     _saveDb();
     return { ok: true, before, after: 0, deleted: before };
@@ -1724,6 +1730,7 @@ function flush() { if (_mirrorTimer || (_db?.disk && _storageError)) {clearTimeo
 // recovery-mirror write must release all three SQLite file handles.
 function close() {
   titleIndexWorker?.terminate();titleIndexWorker=null;titleIndex=null;
+  metadataContentRevision++;catalogFacetsCache=null;titleSearchCache.clear();
   let failure;
   try { flush(); } catch (error) { failure = error; }
   finally {

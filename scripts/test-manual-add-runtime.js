@@ -12,6 +12,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const Module = require("module");
+const { performance } = require("node:perf_hooks");
 
 const ROOT = path.resolve(__dirname, "..");
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "alm-manual-add-runtime-"));
@@ -67,20 +68,39 @@ Module._load = function patchedModuleLoad(request, parent, isMain) {
 // Simule une panne complète des API externes. Le comportement attendu reste
 // strict : même avec « Infos auto » activé (valeur par défaut), la fiche saisie
 // manuellement doit être persistée, puis enrichissable plus tard.
+let fetchCount = 0;
 global.fetch = async function unavailableFetch(resource) {
+  fetchCount++;
   throw new Error(`Réseau simulé indisponible : ${resource}`);
 };
 
+function readLibrary() {
+  return JSON.parse(fs.readFileSync(path.join(dataDir, "animes.json"), "utf8"));
+}
+
 function makeResponse() {
   let statusCode = 200;
-  let payload = null;
+  let response;
+  const initialFetchCount = fetchCount;
+  const startedAt = performance.now();
   return {
     status(value) { statusCode = value; return this; },
-    json(value) { payload = value; return this; },
+    json(payload) {
+      // Mesurer le premier envoi, avant les microtâches de démarrage et
+      // la relecture du test. L'écriture par la route reste chronométrée.
+      const responseMs = performance.now() - startedAt;
+      assert(!response, "réponse JSON envoyée deux fois");
+      assert.strictEqual(fetchCount, initialFetchCount, "appel fetch avant la réponse d'ajout");
+      response = { statusCode, payload, responseMs, onDisk: readLibrary() };
+      return this;
+    },
     end() { return this; },
     setHeader() {},
     redirect() { throw new Error("redirection inattendue"); },
-    snapshot() { return { statusCode, payload }; }
+    snapshot() {
+      assert(response, "réponse JSON absente");
+      return response;
+    }
   };
 }
 
@@ -104,24 +124,27 @@ async function main() {
     ];
 
     for (const title of titles) {
-      const startedAt = Date.now();
       const result = await invoke(route, {
         title,
         status: "Plan to Watch",
         type: "TV"
       });
-      const responseMs = Date.now() - startedAt;
-      assert(responseMs < 500, `l'ajout manuel ne doit pas attendre les API externes (${responseMs} ms pour ${title})`);
+      const { responseMs } = result;
+      console.log(`Ajout manuel → réponse JSON : ${responseMs.toFixed(1)} ms pour ${title}`);
+      assert(responseMs < 500, `réponse d'ajout trop lente (${responseMs.toFixed(1)} ms pour ${title})`);
       assert.strictEqual(result.statusCode, 200, JSON.stringify(result.payload));
       assert.strictEqual(result.payload?._addOutcome?.status, "added", `ajout non confirmé pour ${title}`);
       assert(result.payload?.id, `identifiant local absent pour ${title}`);
 
-      const persisted = JSON.parse(fs.readFileSync(path.join(dataDir, "animes.json"), "utf8"));
-      assert(persisted.some(item => Number(item.id) === Number(result.payload.id)), `fiche non persistée : ${title}`);
-      assert(persisted.some(item => String(item.title || "").toLowerCase() === title.toLowerCase()), `titre absent après relecture : ${title}`);
+      assert.strictEqual(result.payload._addOutcome.backgroundEnrichment, true);
+      for (const rows of [result.onDisk, readLibrary()]) {
+        const stored = rows.find(item => Number(item.id) === Number(result.payload.id));
+        assert(stored, `fiche non persistée : ${title}`);
+        assert.strictEqual(stored.title.toLowerCase(), title.toLowerCase());
+      }
     }
 
-    const beforeDuplicate = JSON.parse(fs.readFileSync(path.join(dataDir, "animes.json"), "utf8"));
+    const beforeDuplicate = readLibrary();
     const duplicate = await invoke(route, {
       title: "yomi no tsugai",
       status: "Plan to Watch",
@@ -130,7 +153,9 @@ async function main() {
     assert.strictEqual(duplicate.statusCode, 200, JSON.stringify(duplicate.payload));
     assert.strictEqual(duplicate.payload?._addOutcome?.status, "existing", "un doublon doit être signalé comme déjà présent");
 
-    const afterDuplicate = JSON.parse(fs.readFileSync(path.join(dataDir, "animes.json"), "utf8"));
+    const afterDuplicate = readLibrary();
+    assert.strictEqual(duplicate.onDisk.length, beforeDuplicate.length);
+    assert.strictEqual(duplicate.payload.id, beforeDuplicate.find(item => item.title === "yomi no tsugai").id);
     assert.strictEqual(afterDuplicate.length, beforeDuplicate.length, "un doublon ne doit pas créer une troisième fiche");
     assert.strictEqual(afterDuplicate.length, 2, "les deux titres utilisateur doivent être présents exactement une fois");
   } finally {

@@ -4,24 +4,23 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const pkg=JSON.parse(read('package.json')),lock=JSON.parse(read('package-lock.json'));
 const pin=read('.node-version').trim();
-assert.equal(pin,'24.22.3');
+assert.equal(pin,'24.24.0');
 assert.equal(read('.nvmrc').trim(),pin);
 const floor=version=>{
  const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(version);
- return !!m&&((+m[1]===22&&(+m[2]>23||+m[2]===23&&+m[3]>=5))||(+m[1]===24&&(+m[2]>22||+m[2]===22&&+m[3]>=3)));
+ return !!m&&[22,24].includes(+m[1])&&+m[2]>=24;
 };
 assert(floor(process.versions.node),'Unpatched or unsupported build Node: '+process.versions.node);
 if(process.env.GITHUB_ACTIONS==='true')assert.equal(process.versions.node,pin);
-assert.equal(pkg.devDependencies.electron,'45.5.0');
+assert.equal(pkg.devDependencies.electron,'45.8.1');
 assert.equal(lock.packages[''].devDependencies.electron,pkg.devDependencies.electron);
 assert.equal(lock.packages['node_modules/electron'].version,pkg.devDependencies.electron);
 assert.match(lock.packages['node_modules/electron'].integrity,/^sha512-[A-Za-z0-9+/]{86}==$/);
 // CVE-2026-118764: vulnerable minimatch copies may exist only in dev tooling
 // until the compatible stable upstream builder release is available.
 for(const [location,dependency] of Object.entries(lock.packages)){
- if(!/(?:^|\/)node_modules\/minimatch$/.test(location))continue;
- const parts=String(dependency.version).split('.').map(Number);
- if(parts[0]>=7&&(parts[0]<11||parts[0]===11&&parts[1]===0&&parts[2]===0))assert.equal(dependency.dev,true,'Affected minimatch in production dependency tree: '+location);
+ if(!/(?:^|\/)node_modules\/(?:glob|minimatch)$/.test(location))continue;
+ assert.equal(dependency.dev,true,'Build-only matcher in production dependency tree: '+location);
 }
 assert(!process.env.ELECTRON_OVERRIDE_DIST_PATH,'External Electron runtime override refused');
 const probe=spawnSync(require('electron'),['-p','JSON.stringify(process.versions)'],{
@@ -31,8 +30,11 @@ assert.ifError(probe.error);
 assert.equal(probe.status,0,probe.stderr);
 const runtime=JSON.parse(probe.stdout.trim());
 assert.equal(runtime.electron,pkg.devDependencies.electron);
-assert.equal(runtime.node,pin);
-assert.equal(runtime.chrome,'156.0.8078.109');
+// The pinned runtime now includes the patched Node floor. The native
+// distribution guard remains independent; a version claim is not approval.
+assert.equal(runtime.node,'24.24.0');
+assert(floor(runtime.node),'ALM_RUNTIME_RELEASE_HOLD: embedded Node security floor not met');
+assert.equal(runtime.chrome,'156.0.8078.157');
 const inventory=[];
 function scan(file){
  const text=read(file),lines=text.split(/\r?\n/);

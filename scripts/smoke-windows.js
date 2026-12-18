@@ -1,11 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
 const {runCommand,atomicJson,fileHash,redact}=require('./release-utils');
-function smokeEnvironment(profile,nonce,source=process.env){
- const env={...source};
- for(const key of Object.keys(env))if(/^(ELECTRON_RUN_AS_NODE|ELECTRON_NO_ASAR|NODE_OPTIONS|NODE_PATH|ALM_DATA_DIR|ALM_IMAGES_DIR|ALM_CONFIG_KEY|ALM_SESSION_TOKEN|ALM_TEST_PROFILE|ALM_RELEASE_SMOKE|ALM_RELEASE_PROFILE|ALM_RELEASE_NONCE)$/i.test(key))delete env[key];
- return {...env,ALM_RELEASE_SMOKE:'1',ALM_RELEASE_PROFILE:profile,ALM_RELEASE_NONCE:nonce};
-}
+const {smokeEnvironment,validateProof}=require('./windows-smoke-proof');
 function readProof(file){try{return {value:JSON.parse(fs.readFileSync(file,'utf8'))};}catch(error){return {error:error.code==='ENOENT'?'Rapport de l’application absent.':'Rapport de l’application illisible.'};}}
 function failureDetails(result,proof){
  const code=Number.isInteger(result.code)?result.code:null;
@@ -21,7 +17,6 @@ function preserveFailure(profile,phase,result,proof,{log,diagnosticsDir}={}){
  atomicJson(file,JSON.parse(redact(JSON.stringify({schema:1,phase,exitCode:result.code??null,signal:result.signal||null,launchError:result.error||null,proof:proof.value||null,proofError:proof.error||null,output:(result.output||'').slice(-131072),chromium}))));
  log?.write('[smoke] Diagnostic conservé : '+file+'\n');return file;
 }
-function validateProof(value,{nonce,phase,version,expectedCount,electron}){if(value?.status!=='passed'||value.nonce!==nonce||value.phase!==phase||value.version!==version||value.packaged!==true||!value.ui||!Number.isSafeInteger(expectedCount)||value.catalogueCount!==expectedCount||electron&&value.runtime?.electron!==electron||value.episodesSeen!==3||value.imported!==1||!value.backup||phase==='verify'&&value.persistence!==true)throw Error('Résultat de démarrage absent ou incohérent.');return value;}
 async function testApp(executable,{version,expectedCount,electron,log,signal,run=runCommand,diagnosticsDir}={}){
  const profile=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'alm-release-'))),nonce=crypto.randomBytes(32).toString('hex'),results=[];
  try{for(const phase of ['seed','verify']){
@@ -51,7 +46,7 @@ async function smokeWindows({root,unpacked,installer,installerSmoke=false,verify
  const check="$ErrorActionPreference='Stop'; $items=@(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Anime Local Manager' }); Write-Output ([bool]($items.Count -gt 0))";
  const exists=await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',check],{log,signal,timeoutMs:30000});if(exists.code!==0||!/^false\s*$/i.test(exists.output.trim()))throw Error('Essai NSIS refusé : installation ALM existante ou contrôle du registre indisponible.');
  const productionUpgrade=process.env.ALM_VERIFY_PREVIOUS_RELEASE==='1';
- if(productionUpgrade&&(process.env.GITHUB_ACTIONS!=='true'||process.env.ALM_INSTALLER_TEST_DISPOSABLE!=='1'||pkg.build.appId!=='fr.gentilrobot.animelocalmanager'||exeName!=='Anime Local Manager.exe'||pkg.version!=='2.2.0'))throw Error('ALM_DISTRIBUTION_UPGRADE_GUARD');
+ if(productionUpgrade&&(process.env.GITHUB_ACTIONS!=='true'||process.env.ALM_INSTALLER_TEST_DISPOSABLE!=='1'||pkg.build.appId!=='fr.gentilrobot.animelocalmanager'||exeName!=='Anime Local Manager.exe'||pkg.version!=='2.2.1'))throw Error('ALM_DISTRIBUTION_UPGRADE_GUARD');
  const installDir=fs.mkdtempSync(path.join(os.tmpdir(),'alm-install- é '));let installed=false;
  try{
   const result=await run(installer,['/S','/D='+installDir],{log,signal,timeoutMs:180000,windowsVerbatimArguments:true});if(result.code!==0)throw Error('Installation NSIS silencieuse échouée.');installed=true;
@@ -67,7 +62,7 @@ async function smokeWindows({root,unpacked,installer,installerSmoke=false,verify
  }
  if(productionUpgrade){
   // The ordinary fresh install has been uninstalled. The shared helper can
-  // now install 2.1.3 and replace it in place using the final NSIS package.
+  // now install 2.2.0 and replace it in place using the final NSIS package.
   const remaining=await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',check],{log,signal,timeoutMs:30000});
   if(remaining.code!==0||!/^false\s*$/i.test(remaining.output.trim()))throw Error('ALM_DISTRIBUTION_UPGRADE_EXISTING_INSTALLATION');
   report.previousVersion=await require('./previous-release-upgrade.cjs').verifyPreviousVersion(null,{...proofOptions,upgradeInstaller:installer,expectedExeSha256:report.application.exeSha256,expectedAsarSha256:report.installer.asarSha256});

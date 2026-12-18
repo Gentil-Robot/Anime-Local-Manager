@@ -9,6 +9,10 @@ const nativeFetch=global.fetch,imageCalls=[];global.fetch=(u,o)=>{
 };
 (async()=>{
  const server=require('../server'),db=require('../db');await db.whenReady();
+ // The startup migration resolves verified seasons asynchronously after the
+ // catalogue index is ready. Seed only after migration so this fixture tests
+ // the status endpoint, not concurrent automatic startup repair.
+ assert.equal(await server.__test.whenLibraryStartupReady(),true);
  const common={type:'TV',synopsis:'A sufficiently detailed synopsis for this isolated fixture only.',genres:['Fantasy'],startDate:'2020-01-01',episodesTotal:'12',poster:'/images/personal.jpg'};
  const base={id:1,malId:985001,title:'Gate Fixture',betaseriesId:'gate',betaseriesSeason:1,episodesSeen:'12',status:'Completed',...common};
  const unresolved={id:2,title:'Gate Fixture — Saison 2',betaseriesSeriesId:'gate',manualSeasonNumber:2,betaseriesSeason:2,episodesSeen:'8',episodesTotal:'',tags:['saison à identifier'],status:'Watching',score:'9',notes:'Keep this note'};
@@ -19,7 +23,8 @@ const nativeFetch=global.fetch,imageCalls=[];global.fetch=(u,o)=>{
  let progress;
  async function api(url,body,method='POST'){const r=await nativeFetch(origin+url,body===undefined?{}:{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();assert.equal(r.status,200,JSON.stringify(data));return data;}
  for(const status of ['Watching','Plan to Watch','Completed']){await api('/api/animes/1/season-status',{status},'PATCH');const a=db.getAnimeById(1);assert.equal(a.status,status);assert.equal(a.episodesSeen,'12');}
- await api('/api/animes/2/season-status',{status:'Completed'},'PATCH');assert.equal(db.getAnimeById(2).episodesTotal,'');assert.equal(db.getAnimeById(2).episodesSeen,'8');
+ assert.equal(db.getAnimeById(2).episodesTotal,'');assert(!db.getAnimeById(2).malId);
+ await api('/api/animes/2/season-status',{status:'Completed'},'PATCH');const stillUnresolved=db.getAnimeById(2);assert.equal(stillUnresolved.episodesTotal,'');assert(!stillUnresolved.malId);assert.equal(stillUnresolved.episodesSeen,'8');assert.equal(stillUnresolved.score,'9');assert.equal(stillUnresolved.notes,'Keep this note');
  await api('/api/animes/1/season-status',{season:3,status:'Plan to Watch'},'PATCH');assert.equal(db.getAnimeById(1).seriesSeasonStatuses[3],'Plan to Watch');
  const invalid=await nativeFetch(origin+'/api/animes/1/season-status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'invalid'})});assert.equal(invalid.status,400);
  // Exercise the online image source before deliberate outages can open the

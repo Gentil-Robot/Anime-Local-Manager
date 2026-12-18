@@ -15,19 +15,26 @@ fs.mkdirSync(process.env.ALM_DATA_DIR,{recursive:true});fs.writeFileSync(path.jo
 const timeout=setTimeout(()=>{console.error('ALM_NATIVE_RECOVERY_TIMEOUT');for(const child of children)child.kill();app.exit(1);},60000);
 async function run(){
  await app.whenReady();assert.equal(process.versions.electron,require('../package.json').devDependencies.electron);
+ let token,firstToken;
+ const configKey=crypto.randomBytes(32).toString('base64');
  const create=()=>{
-  process.env.ALM_SESSION_TOKEN=crypto.randomBytes(32).toString('hex');
-  return engine=createServerProcess({fork(...args){const child=utilityProcess.fork(...args);children.push(child);return child;}});
+  token=crypto.randomBytes(32).toString('hex');
+  return engine=createServerProcess({fork(...args){const child=utilityProcess.fork(...args);children.push(child);return child;}},{credentials:{token,configKey}});
  };
- let port,cookie,firstCookie,seen=0,resolveRecovered,rejectRecovered;
+ let port,seen=0,resolveRecovered,rejectRecovered;
  const recovered=new Promise((resolve,reject)=>{resolveRecovered=resolve;rejectRecovered=reject;});
  const connect=async candidate=>{
   const resource=await candidate.startServer(3123);port=resource.almPort;
-  const page=await fetch('http://127.0.0.1:'+port);cookie=page.headers.get('set-cookie').split(';')[0];
+  const page=await fetch('http://127.0.0.1:'+port);assert.equal(page.headers.get('set-cookie'),null);
+  const base='http://127.0.0.1:'+port;
+  assert.equal((await fetch(base+'/api/animes')).status,403);
+  assert.equal((await fetch(base+'/api/animes',{headers:{cookie:'alm_session='+token}})).status,403);
+  assert.equal((await fetch(base+'/images/fixture.png')).status,403);
+  assert(JSON.parse(fs.readFileSync(path.join(process.env.ALM_DATA_DIR,'config.json'),'utf8')).__protected);
   return resource;
  };
- const first=create();await connect(first);firstCookie=cookie;
- const request=(suffix,options={})=>fetch('http://127.0.0.1:'+port+suffix,{...options,headers:{cookie,...options.headers},signal:AbortSignal.timeout(10000)});
+ const first=create();await connect(first);firstToken=token;
+ const request=(suffix,options={})=>fetch('http://127.0.0.1:'+port+suffix,{...options,headers:{'x-alm-desktop-session':token,...options.headers},signal:AbortSignal.timeout(10000)});
  const response=await request('/api/animes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Fictional native recovery',status:'Watching',episodesSeen:'3',episodesTotal:'12',score:'8',notes:'Fictional persisted note',autoInfo:false})});
  assert.equal(response.status,200,await response.text());
  const before=await(await request('/api/animes')).json();assert.equal(before.length,1);
@@ -40,8 +47,8 @@ async function run(){
   }catch(error){rejectRecovered(error);}
  }});
  children[0].kill();await recovered;
- assert.equal(seen,1);assert.equal(children.length,2);assert.notEqual(cookie,firstCookie);
- assert.equal((await request('/api/animes',{headers:{cookie:firstCookie}})).status,403,'Old local session cookie is rejected after replacement');
+ assert.equal(seen,1);assert.equal(children.length,2);assert.notEqual(token,firstToken);
+ assert.equal((await request('/api/animes',{headers:{'x-alm-desktop-session':firstToken}})).status,403,'Old local proof is rejected after replacement');
  const after=await(await request('/api/animes')).json();assert.deepEqual(after,before);
  assert.equal((await engine.ping()).ok,true);
  console.log('ALM_NATIVE_RECOVERY_OK '+JSON.stringify({electron:process.versions.electron,node:process.versions.node,utilities:children.length,portFallback:true,localTokenRotated:true,persistedRows:after.length,notesPreserved:after[0].notes==='Fictional persisted note'}));

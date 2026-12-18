@@ -31,6 +31,16 @@ function middle(values){return [...values].sort((a,b)=>a-b)[Math.floor(values.le
    const second=process.hrtime.bigint();assert.equal(copyProductionModules(src,b,listing),10);newMs.push(Number(process.hrtime.bigint()-second)/1e6);
    assert.deepEqual(list(a),list(b),'Copied production tree must be byte-for-byte identical');
   }
+  const shim=path.join(nm,'lib-0','node_modules','.bin');fs.mkdirSync(shim);
+  const target=path.join(nm,'lib-0','node_modules','leaf-0','file-0.txt');
+  if(process.platform==='win32')fs.writeFileSync(path.join(shim,'fixture.cmd'),'synthetic CLI shim');
+  else fs.symlinkSync(target,path.join(shim,'fixture'));
+  const clean=path.join(temp,'no-shims');copyProductionModules(src,clean,listing);
+  assert(!fs.existsSync(path.join(clean,'node_modules','lib-0','node_modules','.bin')));
+  if(process.platform!=='win32'){
+   fs.symlinkSync(target,path.join(nm,'lib-0','unexpected-link'));
+   assert.throws(()=>copyProductionModules(src,path.join(temp,'reject-link'),listing),/ALM_PACKAGED_LINK/);
+  }
   const data={schema:1,scenario:'10 parent packages, 50 nested packages, 750 files, seven independent repetitions',oldMedianMs:middle(oldMs),newMedianMs:middle(newMs),oldMs,newMs,copiesBefore:60,copiesAfter:10,identical:true};
   console.log('ALM_PRODUCTION_COPY_BENCH '+JSON.stringify(data));
   console.log('OK Beta82: copy root selection, exact file hashes and rejection of external paths.');

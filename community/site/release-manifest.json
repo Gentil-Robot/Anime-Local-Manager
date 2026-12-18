@@ -1,8 +1,13 @@
 {
   "schema": 1,
-  "version": "2.2.0",
+  "version": "2.2.1",
   "baselineArchiveSha256": "350a12828dd6fb474ca0f7f07cdfa97aed713c34acd407693bda8b1553300dea",
   "files": [
+    {
+      "path": ".vercelignore",
+      "bytes": 334,
+      "sha256": "64df8a1d9d48a5575f2d8626c896343b28378d72f3c6aa4668c13c58d0cbd3e2"
+    },
     {
       "path": "assets/anime-local-manager-logo.png",
       "bytes": 207644,
@@ -176,7 +181,7 @@
     {
       "path": "design-core.js",
       "bytes": 4510,
-      "sha256": "058d45be16f6e7cdf8a9d8bac70ebf91eeaa286636f042c5bdfbcb6b5102836b"
+      "sha256": "9e86ed680d51d50fce4954e3ddedfd2554036d999561a5511e49fa4b9ee972e4"
     },
     {
       "path": "index.html",
@@ -206,7 +211,7 @@
     {
       "path": "release-version.js",
       "bytes": 589,
-      "sha256": "6f01e14ffa171e7571831c0a32299b116974049467e73398a6578300486c4b92"
+      "sha256": "918d8b2dbee1c72586769f4fb6479c7fb7ba0d9efecadae4b53d7fd09933b2d7"
     },
     {
       "path": "scroll-progress.css",
@@ -215,8 +220,8 @@
     },
     {
       "path": "scroll-progress.js",
-      "bytes": 12333,
-      "sha256": "4fc2cc32d8ed4a7bc26b03efd541ff82386ca59ae25f5cb7ff06c57794673a39"
+      "bytes": 12344,
+      "sha256": "b0b23c98a2111e0be5c12d62e286f51d519615a49a719c0e0aba37cf45bde434"
     },
     {
       "path": "season-reference.js",
@@ -246,12 +251,12 @@
     {
       "path": "THIRD-PARTY-NOTICES.txt",
       "bytes": 11983,
-      "sha256": "0af776ed96b2b261632e231dbe3dc0e2c124defd2a3f1826dcbb7d35cc4458e3"
+      "sha256": "99fae94a0a5defa90cd1684b675ac7df1a3ce5c3260d390f091125534b12c822"
     },
     {
       "path": "vercel.json",
-      "bytes": 1121,
-      "sha256": "4558ebe1f59c0004af4767717a2598841512aa1898f5c1466ba7ecb8c5229d2f"
+      "bytes": 2544,
+      "sha256": "cf6b4604614a7cb0024ea695750dc5e775e5c32ce97b6059290efe09f84c8cb5"
     },
     {
       "path": "watch-status.js",
@@ -260,11 +265,11 @@
     },
     {
       "path": "web-client.js",
-      "bytes": 243297,
-      "sha256": "17b5abebee9b9657be0668fa94d7d8d02a7f44b8fd70f178303aab4aaa0810b4"
+      "bytes": 249985,
+      "sha256": "b92e1f335ac8628ce7c0efd2c5da438e23e606d3f9b01d9d1626fcf1e93620ac"
     }
   ],
-  "releaseId": "v220-beta-candidate-20261127",
+  "releaseId": "v221-beta-candidate-20261218",
   "sourceArchiveSha256": "bbf8b99c9faa2d014069e3f1320c75f01535a758b5c9ec6caf39b473a32dae00",
-  "previousValidatedVersion": "2.1.3"
+  "previousValidatedVersion": "2.2.0"
 }

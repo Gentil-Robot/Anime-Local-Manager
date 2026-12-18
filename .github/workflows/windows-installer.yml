@@ -2,12 +2,12 @@ name: ALM — installateur Windows (validation uniquement)
 on:
   workflow_dispatch:
   push:
-    branches: ['release/v2.2.0']
+    branches: ['release/v2.2.1']
 permissions:
   contents: read
 jobs:
   update-helper:
-    if: github.ref == 'refs/heads/release/v2.2.0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    if: github.ref == 'refs/heads/release/v2.2.1' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     concurrency:
       group: alm-helper-${{ github.ref }}
       cancel-in-progress: true
@@ -25,7 +25,7 @@ jobs:
       - name: Confirmation native du lanceur Windows
         run: node scripts/probe-windows-update-helper.cjs
   installer:
-    if: github.ref == 'refs/heads/release/v2.2.0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    if: github.ref == 'refs/heads/release/v2.2.1' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     concurrency:
       group: alm-build-${{ github.ref }}
       cancel-in-progress: true
@@ -82,9 +82,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $report = Get-Content dist/release-check.json -Raw | ConvertFrom-Json
           if ($report.distribution.status -ne 'approved-staging' -or $report.distribution.commit -cne $env:GITHUB_SHA -or $report.distribution.stagedMetadataSha256 -notmatch '^[0-9a-f]{64}$') { throw 'ALM_DISTRIBUTION_APPROVAL_MISSING' }
-          if ($report.status -ne 'passed' -or $report.smoke.installer.status -ne 'passed' -or $report.smoke.updater.status -ne 'passed' -or $report.smoke.previousVersion.status -ne 'passed' -or $report.smoke.previousVersion.productionIdentityReplacement -ne $true) { throw 'ALM_DISTRIBUTION_VALIDATION_INCOMPLETE' }
+          if ($report.status -ne 'passed' -or $report.smoke.installer.status -ne 'passed' -or $report.smoke.updater.status -ne 'passed' -or $report.smoke.previousVersion.status -ne 'passed' -or $report.smoke.previousVersion.from -ne '2.2.0' -or $report.smoke.previousVersion.to -ne '2.2.1' -or $report.smoke.previousVersion.productionIdentityReplacement -ne $true) { throw 'ALM_DISTRIBUTION_VALIDATION_INCOMPLETE' }
           $installers = @(Get-ChildItem dist -File -Filter '*Setup-x64.exe')
-          if ($installers.Count -ne 1 -or $installers[0].Name -ne 'Anime-Local-Manager-2.2.0-Setup-x64.exe') { throw 'ALM_DISTRIBUTION_ARTIFACT_MISMATCH' }
+          if ($installers.Count -ne 1 -or $installers[0].Name -ne 'Anime-Local-Manager-2.2.1-Setup-x64.exe') { throw 'ALM_DISTRIBUTION_ARTIFACT_MISMATCH' }
           $files = @($installers[0], (Get-Item dist/release-check.json))
           $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - name: Installateur et rapport final

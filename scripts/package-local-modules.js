@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const archiveName=name=>String(name).replace(/\\/g,'/').replace(/^\/+/, '');
 // Inspect literal local CommonJS imports in the actual payload.
 function localModules(files,read){
+ if(files.has('lib/desktop-session.js')&&!files.has('lib/desktop-host.js'))throw Error('Missing desktop bootstrap');
  const visited=new Set(),queue=[...files].filter(name=>/^(?:main|preload|server|db|csv-worker)\.js$|^lib\/.*\.js$/.test(name));
  if(files.has('lib/server-process.js')&&!files.has('lib/server-host.js'))throw Error('Module local absent du paquet : lib/server-host.js');
  function resolve(from,request){
