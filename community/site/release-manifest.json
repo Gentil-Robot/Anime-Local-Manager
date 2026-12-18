@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2.2.0",
+  "version": "2.2.1",
   "baselineArchiveSha256": "350a12828dd6fb474ca0f7f07cdfa97aed713c34acd407693bda8b1553300dea",
   "files": [
     {
@@ -181,7 +181,7 @@
     {
       "path": "design-core.js",
       "bytes": 4510,
-      "sha256": "058d45be16f6e7cdf8a9d8bac70ebf91eeaa286636f042c5bdfbcb6b5102836b"
+      "sha256": "9e86ed680d51d50fce4954e3ddedfd2554036d999561a5511e49fa4b9ee972e4"
     },
     {
       "path": "index.html",
@@ -211,7 +211,7 @@
     {
       "path": "release-version.js",
       "bytes": 589,
-      "sha256": "6f01e14ffa171e7571831c0a32299b116974049467e73398a6578300486c4b92"
+      "sha256": "918d8b2dbee1c72586769f4fb6479c7fb7ba0d9efecadae4b53d7fd09933b2d7"
     },
     {
       "path": "scroll-progress.css",
@@ -269,7 +269,7 @@
       "sha256": "b92e1f335ac8628ce7c0efd2c5da438e23e606d3f9b01d9d1626fcf1e93620ac"
     }
   ],
-  "releaseId": "v220-beta-candidate-20261127",
+  "releaseId": "v221-beta-candidate-20261218",
   "sourceArchiveSha256": "bbf8b99c9faa2d014069e3f1320c75f01535a758b5c9ec6caf39b473a32dae00",
-  "previousValidatedVersion": "2.1.3"
+  "previousValidatedVersion": "2.2.0"
 }

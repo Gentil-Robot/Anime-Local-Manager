@@ -18,7 +18,7 @@ const wanted = new Map([
   ['node_modules/ws', ['8.23.2', 'sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==']],
   ['node_modules/cross-spawn', ['7.1.2', 'sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==']],
 ]);
-assert.equal(pkg.version, '2.2.0');
+assert.equal(pkg.version, '2.2.1');
 assert.equal(lock.version, pkg.version);
 assert.equal(lock.lockfileVersion, 3);
 assert.equal(pkg.dependencies.multer, '2.5.0');

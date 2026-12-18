@@ -56,7 +56,7 @@ function electronRuntimeReady(root,version,platform=process.platform){
 // distribution-validation workflow. The repository and ordinary development
 // builds remain candidates; no publishing credential or action is introduced.
 function assertDistributionContext({env=process.env,platform=process.platform,installerSmoke=false,resume=false}={}){
- const branch='refs/heads/release/v2.2.0',repo='gentil-robot/anime-local-manager';
+ const branch='refs/heads/release/v2.2.1',repo='gentil-robot/anime-local-manager';
  if(platform!=='win32'||!installerSmoke||resume||env.GITHUB_ACTIONS!=='true'||env.RUNNER_OS!=='Windows'||String(env.GITHUB_REPOSITORY||'').toLowerCase()!==repo||env.GITHUB_REF!==branch||
   String(env.GITHUB_WORKFLOW_REF||'').toLowerCase()!==repo+'/.github/workflows/windows-installer.yml@'+branch||
   !['push','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA||'')||
@@ -69,7 +69,7 @@ function prepareDistributionCandidate(root,stage,options){
  const sourceFile=path.join(stage,'SOURCE-MANIFEST.json'),source=JSON.parse(fs.readFileSync(sourceFile,'utf8'));
  if(U.fileHash(sourceFile)!==U.fileHash(path.join(root,'SOURCE-MANIFEST.json'))||!checkSource(stage).ok)throw Error('ALM_DISTRIBUTION_STAGE_INTEGRITY');
  const metadataFile=path.join(stage,'release-version.json'),candidate=JSON.parse(fs.readFileSync(metadataFile,'utf8')),pkg=JSON.parse(fs.readFileSync(path.join(stage,'package.json'),'utf8'));
- if(candidate.technicalVersion!=='2.2.0'||candidate.previousValidatedVersion!=='2.1.3'||candidate.releaseCandidate!==true||candidate.qualifier!=='Bêta stable'||candidate.distributionChannel!=='beta'||candidate.githubPrerelease!==true||
+ if(candidate.technicalVersion!=='2.2.1'||candidate.previousValidatedVersion!=='2.2.0'||candidate.releaseCandidate!==true||candidate.qualifier!=='Bêta stable'||candidate.distributionChannel!=='beta'||candidate.githubPrerelease!==true||
   pkg.version!==candidate.technicalVersion||pkg.build?.appId!=='fr.gentilrobot.animelocalmanager')throw Error('ALM_DISTRIBUTION_CANDIDATE_MISMATCH');
  const originalMetadataSha256=U.fileHash(metadataFile),metadata={...candidate,releaseCandidate:false};
  const siteFile=path.join(stage,'community/site/release-manifest.json'),site=JSON.parse(fs.readFileSync(siteFile,'utf8'));

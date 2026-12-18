@@ -7,10 +7,10 @@ const release=yaml.load(read('.github/workflows/windows-installer.yml'));
 assert.equal(source.permissions.contents,'read');
 assert.deepEqual(release.permissions,{contents:'read'});
 assert.deepEqual(Object.keys(release.on).sort(),['push','workflow_dispatch']);
-assert.deepEqual(release.on.push,{branches:['release/v2.2.0']});
+assert.deepEqual(release.on.push,{branches:['release/v2.2.1']});
 assert.equal(release.on.workflow_dispatch,null);
 assert.deepEqual(Object.keys(release.jobs).sort(),['installer','update-helper']);
-const allowedRef="github.ref == 'refs/heads/release/v2.2.0' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')";
+const allowedRef="github.ref == 'refs/heads/release/v2.2.1' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')";
 for(const job of Object.values(release.jobs)){
  assert.equal(job.if,allowedRef);assert(!job.permissions||JSON.stringify(job.permissions)===JSON.stringify({contents:'read'}));
  for(const step of job.steps){
@@ -38,8 +38,8 @@ assert(!JSON.stringify(release).includes('secrets.'));
 assert.match(read('Preparer-GitHub-V2.ps1'),/if \(\$PublierBranche\) \{ throw 'ALM_V220_PUBLICATION_SUSPENDED'/);
 assert.match(read('Publier-GitHub-V2.ps1'),/if \(\$Publier\) \{ throw 'ALM_V220_PUBLICATION_SUSPENDED'/);
 const candidate=JSON.parse(read('release-version.json'));
-assert.equal(candidate.technicalVersion,'2.2.0');
-assert.equal(candidate.previousValidatedVersion,'2.1.3');
+assert.equal(candidate.technicalVersion,'2.2.1');
+assert.equal(candidate.previousValidatedVersion,'2.2.0');
 assert.equal(candidate.releaseCandidate,true);
 assert.match(read('main.js'),/releaseMetadata\.releaseCandidate===true/);
 assert.match(read('scripts/prepare-metadata-release.js'),/ALM_CANDIDATE_VM_ONLY/);
@@ -76,10 +76,20 @@ assert.match(read('scripts/v220-smoke-linux.cjs'),/assert\.equal\(process\.env\.
 // Exercise the real staging guard against wrong branch, context and resume,
 // and verify the conversion never mutates the source candidate or its manifest.
 const R=require('./release-windows'),U=require('./release-utils'),{REQUIRED,checkSource}=require('./check-source-files');
-const env={GITHUB_ACTIONS:'true',RUNNER_OS:'Windows',GITHUB_REPOSITORY:'Gentil-Robot/Anime-Local-Manager',GITHUB_REF:'refs/heads/release/v2.2.0',
- GITHUB_WORKFLOW_REF:'Gentil-Robot/Anime-Local-Manager/.github/workflows/windows-installer.yml@refs/heads/release/v2.2.0',
+const env={GITHUB_ACTIONS:'true',RUNNER_OS:'Windows',GITHUB_REPOSITORY:'Gentil-Robot/Anime-Local-Manager',GITHUB_REF:'refs/heads/release/v2.2.1',
+ GITHUB_WORKFLOW_REF:'Gentil-Robot/Anime-Local-Manager/.github/workflows/windows-installer.yml@refs/heads/release/v2.2.1',
  GITHUB_EVENT_NAME:'push',GITHUB_SHA:'a'.repeat(40),ALM_DISTRIBUTION_VALIDATION:'1',ALM_INSTALLER_TEST_DISPOSABLE:'1',ALM_VERIFY_PREVIOUS_RELEASE:'1'};
 const options={env,platform:'win32',installerSmoke:true};
+const {upgradeSource}=require('./previous-release-upgrade.cjs');
+const upgrade={version:'2.2.1',upgradeInstaller:'candidate.exe',expectedExeSha256:'a'.repeat(64),expectedAsarSha256:'b'.repeat(64)};
+const vmEnv={...previewContext,ALM_INSTALLER_TEST_DISPOSABLE:'1',ALM_VM_PREVIEW_TARGET:'2.2.1'};
+assert.equal(upgradeSource(null,upgrade,env).version,'2.2.0');
+assert.equal(upgradeSource('vm.exe',{version:'2.2.1'},vmEnv).version,'2.2.0');
+assert.throws(()=>upgradeSource(null,upgrade,vmEnv),/ALM_UPGRADE_DISTRIBUTION_REQUIRED/);
+assert.throws(()=>upgradeSource(null,upgrade,{...env,ALM_VM_PREVIEW_BUILD:'1'}),/ALM_UPGRADE_DISTRIBUTION_REQUIRED/);
+assert.throws(()=>upgradeSource(null,upgrade,{...env,GITHUB_REF:'refs/heads/release/v2.2.0'}),/ALM_UPGRADE_DISTRIBUTION_REQUIRED/);
+assert.throws(()=>upgradeSource(null,{...upgrade,expectedExeSha256:''},env),/ALM_UPGRADE_EXPECTED_HASHES_REQUIRED/);
+assert.throws(()=>upgradeSource(null,{...upgrade,version:'2.2.0'},env),/ALM_UPGRADE_TARGET_MISMATCH/);
 assert.equal(R.assertDistributionContext(options).commit,env.GITHUB_SHA);
 for(const [key,value] of Object.entries(env))assert.throws(()=>R.assertDistributionContext({...options,env:{...env,[key]:'invalid'}}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/,key);
 assert.throws(()=>R.assertDistributionContext({...options,platform:'linux'}),/ALM_DISTRIBUTION_CONTEXT_REQUIRED/);

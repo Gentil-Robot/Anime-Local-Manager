@@ -16,11 +16,11 @@ if(process.env.ALM_VM_PREVIEW_BUILD!=='1')throw Error('ALM_PREVIEW_BUILD_NOT_AUT
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const save=(name,data)=>fs.writeFileSync(path.join(root,name),data);
 const pkg=JSON.parse(read('package.json'));
-if(pkg.version!=='2.2.0')throw Error('ALM_PREVIEW_UNEXPECTED_BASE');
-const target=process.env.ALM_VM_PREVIEW_TARGET||'2.2.0';
-if(!['2.2.0','2.2.1'].includes(target))throw Error('ALM_PREVIEW_TARGET');
+if(pkg.version!=='2.2.1')throw Error('ALM_PREVIEW_UNEXPECTED_BASE');
+const target=process.env.ALM_VM_PREVIEW_TARGET;
+if(target!==pkg.version)throw Error('ALM_PREVIEW_TARGET');
 if(target==='2.2.1')assertV221PreviewContext(process.env);
-const previous=target==='2.2.1'?'2.2.0':'2.1.3';
+const previous='2.2.0';
 pkg.version=target;
 pkg.description='Anime Local Manager V'+target+' VM TEST (isolated preview)';
 pkg.build.appId='fr.gentilrobot.animelocalmanager.vmtest';
@@ -43,7 +43,7 @@ const lock=JSON.parse(read('package-lock.json'));
 lock.name=pkg.name;lock.version=pkg.version;lock.packages[''].name=pkg.name;lock.packages[''].version=pkg.version;
 save('package-lock.json',JSON.stringify(lock,null,2)+'\n');
 const release=JSON.parse(read('release-version.json'));
-if(release.technicalVersion!=='2.2.0'||release.releaseCandidate!==true||release.previousValidatedVersion!=='2.1.3')throw Error('ALM_PREVIEW_CANDIDATE_REQUIRED');
+if(release.technicalVersion!==target||release.releaseCandidate!==true||release.previousValidatedVersion!==previous)throw Error('ALM_PREVIEW_CANDIDATE_REQUIRED');
 release.technicalVersion=target;
 release.qualifier='VM TEST';
 release.publicVersion='V'+target+' VM TEST';
@@ -55,9 +55,9 @@ save('release-version.json',JSON.stringify(release,null,2)+'\n');
 const productScript='// VM preview generated from release-version.json.\n'+
  "(()=>{'use strict';window.ALM_RELEASE=Object.freeze("+JSON.stringify(release)+');})();\n';
 save('public/release-version.js',productScript);
-save('public/index.html',read('public/index.html').replace(/V2\.2\.0 Bêta stable/g,'V'+target+' VM TEST'));
-save('public/design-core.js',read('public/design-core.js').replace(/window\.ALM_RELEASE\?\.technicalVersion \|\| "2\.2\.0"/g,'window.ALM_RELEASE?.technicalVersion || '+JSON.stringify(target))
- .replace(/window\.ALM_RELEASE\?\.publicVersion \|\| "V2\.2\.0 Bêta stable"/g,'window.ALM_RELEASE?.publicVersion || '+JSON.stringify('V'+target+' VM TEST')));
+save('public/index.html',read('public/index.html').replace(/V2\.2\.1 Bêta stable/g,'V'+target+' VM TEST'));
+save('public/design-core.js',read('public/design-core.js').replace(/window\.ALM_RELEASE\?\.technicalVersion \|\| "2\.2\.1"/g,'window.ALM_RELEASE?.technicalVersion || '+JSON.stringify(target))
+ .replace(/window\.ALM_RELEASE\?\.publicVersion \|\| "V2\.2\.1 Bêta stable"/g,'window.ALM_RELEASE?.publicVersion || '+JSON.stringify('V'+target+' VM TEST')));
 // Fail closed if any of the normal updater/scheduler/identity paths change.
 let main=read('main.js');
 const replaceCount=(pattern,value,count)=>{const found=[...main.matchAll(pattern)];if(found.length!==count)throw Error('ALM_PREVIEW_HOOK_COUNT '+pattern+' '+found.length);main=main.replace(pattern,value);};

@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repoName = 'Gentil-Robot/Anime-Local-Manager'
 $remoteUrl = 'https://github.com/Gentil-Robot/Anime-Local-Manager.git'
-$branchName = 'release/v2.2.0'
+$branchName = 'release/v2.2.1'
 if ($PublierBranche) { throw 'ALM_V220_PUBLICATION_SUSPENDED' }
 $source = Split-Path -Parent $MyInvocation.MyCommand.Path
 
@@ -70,7 +70,7 @@ if ($PublierBranche) {
         if ($LASTEXITCODE -eq 0 -and $existing) {
             Write-Host "PR existante : $existing"
         } else {
-            & gh pr create --repo $repoName --head $branchName --base main --draft --title 'V2.2.0 Beta stable - publication du code source (revue)' --body-file (Join-Path $RepertoireTravail 'docs\PUBLICATION-OPEN-SOURCE-V2.md')
+            & gh pr create --repo $repoName --head $branchName --base main --draft --title 'V2.2.1 Beta stable - publication du code source (revue)' --body-file (Join-Path $RepertoireTravail 'docs\PUBLICATION-OPEN-SOURCE-V2.md')
             if ($LASTEXITCODE -ne 0) { Write-Warning 'La branche est poussee, mais la PR brouillon est a creer depuis GitHub.' }
         }
     } else {
@@ -83,8 +83,8 @@ if (Test-Path -LiteralPath $RepertoireTravail) {
     throw "Le dossier cible existe deja : $RepertoireTravail. Utiliser un nouveau RepertoireTravail."
 }
 $nodeVersion = ((& node --version) | Out-String).Trim()
-if ($nodeVersion -ne 'v22.23.4') {
-    throw "Node.js $nodeVersion detecte ; version attendue v22.23.4 pour cette livraison."
+if ($nodeVersion -ne 'v24.24.0') {
+    throw "Node.js $nodeVersion detecte ; version attendue v24.24.0 pour cette livraison."
 }
 Write-Host 'Controle du manifeste des sources et des secrets avant toute operation Git...'
 & node (Join-Path $source 'scripts\check-source-files.js')
@@ -137,7 +137,7 @@ if ($missing.Count -gt 0 -or $unexpected.Count -gt 0) {
 # Keep the maintainer's personal email OUT of the public Git history.
 Run-Git -ArgsToRun @('-C', $RepertoireTravail, 'config', 'user.name', 'Gentil Robot')
 Run-Git -ArgsToRun @('-C', $RepertoireTravail, 'config', 'user.email', '288048240+Gentil-Robot@users.noreply.github.com')
-Run-Git -ArgsToRun @('-C', $RepertoireTravail, 'commit', '-m', 'feat: prepare Anime Local Manager V2.2.0 beta stable open source')
+Run-Git -ArgsToRun @('-C', $RepertoireTravail, 'commit', '-m', 'feat: prepare Anime Local Manager V2.2.1 beta stable open source')
 Write-Host "Branche locale prete : $branchName"
 Write-Host "Dossier de travail : $RepertoireTravail"
 Write-Host 'Aucun push effectue. Aucun EXE publie. Aucun service modifie.'

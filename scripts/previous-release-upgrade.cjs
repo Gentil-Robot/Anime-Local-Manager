@@ -5,11 +5,6 @@ const {smokeEnvironment,validateProof}=require('./windows-smoke-proof');
 // Cross-version compatibility uses the released binary and a disposable fixture,
 // never the real user's profile. Preview uses separate identities; distribution
 // explicitly installs the new binary over the previous installation.
-const previousV213=Object.freeze({
- version:'2.1.3',electron:'45.3.3',expectedCount:30430,bytes:363697627,
- sha256:'22d8b1c17aaf6be232ea37bfc253ca3c4727170fb6b2ee1e11dc7afe65debbc4',
- url:'https://github.com/Gentil-Robot/Anime-Local-Manager/releases/download/v2.1.3/Anime-Local-Manager-2.1.3-Setup-x64.exe'
-});
 const previousV220=Object.freeze({
  version:'2.2.0',electron:'45.5.0',expectedCount:30430,bytes:363924395,
  sha256:'6b4f7743a4af32aad895d2391a89d13addb7f65cf4bd92a75a328aba59ef6244',
@@ -31,15 +26,29 @@ function fixtureSnapshot(profile,nonce){
   return {id:Number(item.id),malId:Number(item.malId),score:Number(item.score),episodesSeen:Number(item.episodesSeen),status:item.status,notes:item.notes};
  }finally{db.close();}
 }
+function upgradeSource(installedExe,options,env=process.env){
+ if(env.GITHUB_ACTIONS!=='true'||env.ALM_INSTALLER_TEST_DISPOSABLE!=='1')throw Error('ALM_UPGRADE_DISPOSABLE_RUNNER_REQUIRED');
+ if(options.version!=='2.2.1')throw Error('ALM_UPGRADE_TARGET_MISMATCH');
+ if(options.upgradeInstaller){
+  const branch='refs/heads/release/v2.2.1';
+  const repo='gentil-robot/anime-local-manager';
+  if(installedExe!==null||env.ALM_DISTRIBUTION_VALIDATION!=='1'||env.ALM_VERIFY_PREVIOUS_RELEASE!=='1'||
+     env.ALM_VM_PREVIEW_BUILD||env.ALM_VM_PREVIEW_TARGET||env.RUNNER_OS!=='Windows'||
+     String(env.GITHUB_REPOSITORY||'').toLowerCase()!==repo||env.GITHUB_REF!==branch||
+     String(env.GITHUB_WORKFLOW_REF||'').toLowerCase()!==repo+'/.github/workflows/windows-installer.yml@'+branch||
+     !['push','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME)||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA||''))throw Error('ALM_UPGRADE_DISTRIBUTION_REQUIRED');
+  if(![options.expectedAsarSha256,options.expectedExeSha256].every(hash=>/^[a-f0-9]{64}$/.test(hash||'')))throw Error('ALM_UPGRADE_EXPECTED_HASHES_REQUIRED');
+ }else{
+  if(!installedExe||env.ALM_VM_PREVIEW_TARGET!=='2.2.1'||env.ALM_VERIFY_PREVIOUS_RELEASE==='1')throw Error('ALM_V221_PREVIOUS_PREVIEW_REQUIRED');
+  require('./build-v220-vm-preview.cjs').assertV221PreviewContext(env);
+ }
+ return previousV220;
+}
 async function verifyPreviousVersion(installedExe,options){
- if(process.env.GITHUB_ACTIONS!=='true'||process.env.ALM_INSTALLER_TEST_DISPOSABLE!=='1')throw Error('ALM_UPGRADE_DISPOSABLE_RUNNER_REQUIRED');
- const preview221=options.version==='2.2.1';
- if(preview221&&(process.env.ALM_VM_PREVIEW_TARGET!=='2.2.1'||options.upgradeInstaller))throw Error('ALM_V221_PREVIOUS_PREVIEW_REQUIRED');
- const previousRelease=preview221?previousV220:previousV213;
+ const previousRelease=upgradeSource(installedExe,options);
  const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'alm-previous-installer-')),profile=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'alm-release-'))),nonce=crypto.randomBytes(32).toString('hex');
  const oldInstaller=path.join(temporary,'previous.exe'),installDir=path.join(temporary,'installed'),proofFile=path.join(profile,'smoke-result.json');
  const replace=Boolean(options.upgradeInstaller);
- if(replace&&(!options.expectedAsarSha256||!options.expectedExeSha256))throw Error('ALM_UPGRADE_EXPECTED_HASHES_REQUIRED');
  let installed=false;
  const exec=async(command,args,opts={})=>{const result=await runCommand(command,args,{timeoutMs:180000,...opts});if(result.code!==0)throw Error('ALM_UPGRADE_COMMAND_FAILED '+command+' '+(result.output||'').slice(-2000));return result;};
  const phase=async(executable,version,electron,expectedCount,mode)=>{
@@ -62,7 +71,7 @@ async function verifyPreviousVersion(installedExe,options){
   let candidateExe=installedExe;
   if(replace){
    // The production appId/executable identity is verified by smokeWindows.
-   // Install the candidate over the real 2.1.3 installation, not into a fresh dir.
+   // Install the candidate over the real 2.2.0 installation, not into a fresh dir.
    await exec(options.upgradeInstaller,['/S','/D='+installDir],{windowsVerbatimArguments:true});
    candidateExe=oldExe;
    assert.equal(fileHash(candidateExe),options.expectedExeSha256,'In-place upgrade executable does not match the candidate');
@@ -85,4 +94,4 @@ async function verifyPreviousVersion(installedExe,options){
   }finally{fs.rmSync(temporary,{recursive:true,force:true,maxRetries:10,retryDelay:500});fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:500});}
  }
 }
-module.exports={verifyPreviousVersion};
+module.exports={verifyPreviousVersion,upgradeSource};

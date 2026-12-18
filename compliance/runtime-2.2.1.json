@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "version": "2.2.1",
+  "baseVersion": "2.2.0",
+  "inheritAllFrom": "compliance/release-gates.json",
+  "baseSha256": "cb0c7ee482a98a3f743475248b240eb6e8fd0100e3d135d4a06a2b8def2f342c",
+  "runtime": {
+    "electron": "45.8.1",
+    "node": "24.24.0",
+    "chromium": "156.0.8078.157"
+  },
+  "minimumSuites": 208
+}
