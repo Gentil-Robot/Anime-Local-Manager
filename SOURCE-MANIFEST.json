@@ -4252,8 +4252,8 @@
     },
     {
       "path": "scripts/test-manual-add-runtime.js",
-      "bytes": 5643,
-      "sha256": "799aef1c27e06165429341a76bee4823b959cee2751b06b0c93752a2cbd7f304"
+      "bytes": 6514,
+      "sha256": "a79a3a9b4e1acd866bd91e763e2afbb1a0ff76a33603312916593fd282fc2791"
     },
     {
       "path": "scripts/test-news-progressive.js",
