@@ -3317,8 +3317,8 @@
     },
     {
       "path": "scripts/test-beta17-final-polish.js",
-      "bytes": 4061,
-      "sha256": "112fa810bd6129321f53c3c6b644ad5f47a0a0b5e4467787d6a50949bee46e5e"
+      "bytes": 4105,
+      "sha256": "f3582a1c38027b602e908bb0b00254523f8b0dc139eeb1bb0fa0610bd7f86aa7"
     },
     {
       "path": "scripts/test-beta18-final-ui.js",
@@ -3327,18 +3327,18 @@
     },
     {
       "path": "scripts/test-beta19-ux.js",
-      "bytes": 2730,
-      "sha256": "ca1761201f49c0b3cdb30ed3247f15c6dc4be1b3fca9e89d482e4b7c7234e54f"
+      "bytes": 2774,
+      "sha256": "e025aec4f37d9df9fa234b1ddcfef6202fa462daa3811d2d659bad6af347e545"
     },
     {
       "path": "scripts/test-beta21-final.js",
-      "bytes": 1517,
-      "sha256": "9739580223a7e11a2cbfdffbc0b09af58432120f99fcb4c18c7d3f307b71aa76"
+      "bytes": 1561,
+      "sha256": "c50f9aab53645b20fb656a18ee0d8dbc5d4db0f098a27e098b7618f5d9c814d5"
     },
     {
       "path": "scripts/test-beta23-final.js",
-      "bytes": 4206,
-      "sha256": "c9ca9012d223232f216db0959777b92272a61d7861ab0286a9fddc7371021dc1"
+      "bytes": 4250,
+      "sha256": "cac794fb8ff2bb93a4e1f58544a0a319776cef53d592ee00769e10ef2b096b44"
     },
     {
       "path": "scripts/test-beta23-multiseason-runtime.js",
@@ -3347,13 +3347,13 @@
     },
     {
       "path": "scripts/test-beta24-final.js",
-      "bytes": 2951,
-      "sha256": "9b9db89718b2ea342e2900bb282985dc908cb49241c733d47d425777470aaed9"
+      "bytes": 2995,
+      "sha256": "292f0fd8bac669c472429aa57d798688a44285616b0dcd24ed9255eb3b595a07"
     },
     {
       "path": "scripts/test-beta25-final.js",
-      "bytes": 7134,
-      "sha256": "bc38748a1ddac29d1ff951904c77494c244daf255a19ff7c0b26fac91b360f6c"
+      "bytes": 7178,
+      "sha256": "e62b60871dd8ca4f673d7f1c44b74a40c50fc266a15e199d67389e383798296f"
     },
     {
       "path": "scripts/test-beta26-overflow-runtime.js",
@@ -3362,13 +3362,13 @@
     },
     {
       "path": "scripts/test-beta27-final.js",
-      "bytes": 3848,
-      "sha256": "19fa9e3fea99ea6a21250d9f65257fdb442ec88c124e6ec4d53271f88f9dfcff"
+      "bytes": 3892,
+      "sha256": "17a25f0036d464dc766ea59c7d5e07b504110cca81cb20f8531f9dd7ac7fb99f"
     },
     {
       "path": "scripts/test-beta28-final.js",
-      "bytes": 4771,
-      "sha256": "437e7a0dd6f06895b3ff708d45729a3a38a13fc8d9d2688246ccc890913b5cc0"
+      "bytes": 4815,
+      "sha256": "ac4a73c4f6beb0af7836eb2514ed183e4406ab0a88412704bf6c33f5f5fe5a06"
     },
     {
       "path": "scripts/test-beta34-browser.py",
