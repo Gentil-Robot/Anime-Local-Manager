@@ -1,0 +1,23 @@
+# Only web runtime artifacts; keep source manifests for offline verification.
+/*
+!/assets/
+!/api/
+!/vercel.json
+!/*.html
+!/*.css
+!/*.js
+!/community-config.json
+!/THIRD-PARTY-NOTICES.txt
+**/*.map
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.log
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/.*
+/release-manifest.json
+/SOURCE-MANIFEST.json

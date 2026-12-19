@@ -2,56 +2,87 @@
 
 **Votre bibliothèque d'animés, vos saisons et vos souvenirs, au même endroit.**
 
-Anime Local Manager (ALM) est une application **gratuite, locale et open source (licence MIT)** pour organiser sa collection d'animés sous Windows et Linux. Votre bibliothèque reste sur votre ordinateur par défaut ; les fonctions communautaires sont facultatives.
+Anime Local Manager (ALM) est une application **locale, gratuite et open source (MIT)** pour organiser sa collection d'animés sous Windows et Linux. La bibliothèque reste locale par défaut ; la communauté est facultative.
 
-[**Site officiel**](https://animelocalmanager.com/) · [**Téléchargements**](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) · [**Discord**](https://discord.gg/9KJ8MqhKh7) · [**Sources de la V2**](https://github.com/Gentil-Robot/Anime-Local-Manager/tree/publication/v2.0.0-beta-stable) · [**Notes de version V2**](https://github.com/Gentil-Robot/Anime-Local-Manager/blob/publication/v2.0.0-beta-stable/docs/RELEASE-NOTES-V2.0.0-BETA.md)
+[**Site officiel**](https://animelocalmanager.com/) · [**Téléchargements GitHub**](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) · [**Discord**](https://discord.gg/9KJ8MqhKh7) · [**Notes de la V2.2.1**](docs/RELEASE-NOTES-V2.2.1.md) · [**Historique technique**](docs/)
 
-## V2.0.0 Bêta stable
+## V2.2.1 Bêta stable en préparation
 
-<!-- ALM-V2:STATUS:START -->
-**Statut : V2.0.0 Bêta stable validée sous Windows.** La release GitHub et son installateur sont préparés en **brouillon** ; la publication publique attend encore l'activation de la préversion.
-<!-- ALM-V2:STATUS:END -->
+Cette version améliore la reprise des recherches de nouvelles saisons et renforce les contrôles du moteur local. Elle embarque Electron 45.8.1, Node.js 24.24.0 et Chromium 156.0.8078.157. La compilation utilise Node.js 24.24.0 LTS.
 
-- **153 suites de tests réussies** sur GitHub Actions pour la révision `6c2c350`.
-- **Installateur Windows NSIS x64 compilé**, avec tests de démarrage et de persistance sur le runner de validation. Cela ne remplace pas tous les essais d'installation sur un PC neuf.
-- **Electron 45.2.1** ; **Node.js 22.23.4** recommandé pour compiler les sources.
-- **Audit des dépendances de production : aucune alerte** lors de la validation citée ; **15 alertes modérées** recensées dans l'outillage de compilation.
-- **Linux : sources disponibles** ; paquets AppImage et DEB encore soumis à une validation de distribution distincte.
+Les paquets VM TEST utilisent une identité distincte et un profil séparé. Ils sont réservés aux essais. La [recette 2.2.1](docs/RECETTE-V221.md) décrit les scénarios à contrôler avant la diffusion.
 
-La branche [`publication/v2.0.0-beta-stable`](https://github.com/Gentil-Robot/Anime-Local-Manager/tree/publication/v2.0.0-beta-stable) contient les **sources V2**. La branche `main` conserve **les sources V1**, en attendant la revue et la fusion de la [pull request de publication](https://github.com/Gentil-Robot/Anime-Local-Manager/pull/2).
+La V2 représente environ **six mois de travail**, avec de nombreuses bêtas de développement non publiées. La première **V2.0.0 Bêta stable** a été rendue publique le **7 novembre 2026**. Les fichiers et numéros des anciennes bêtas restent dans l'historique technique.
 
-## Fonctionnalités de la V2
+### Télécharger
 
-- **Bibliothèque personnelle :** fiches, progression, épisodes, statuts, favoris, notes, filtres, sauvegarde et restauration.
-- **Imports et catalogue hors ligne :** listes BetaSeries (CSV) et XML ; **30 430 fiches** embarquées.
-- **Découverte :** recherche, recommandations, saisons et suites, classement, calendrier et actualités.
-- **Anime DNA, Mes souvenirs et dictionnaire :** profils d'animés, historique personnel et **161 termes** illustrés.
-- **Communauté facultative :** amis, bibliothèques partagées, animés en commun, recommandations et réglages de confidentialité.
-- **Protection des utilisateurs :** contrôles d'âge, préférences de partage et procédures de suppression de compte.
+- [Version publique V2.2.0](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.2.0)
+- [Version précédente V2.1.3](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.1.3).
+- [Release publiée V2.1.2](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.1.2) — historique.
+- [Toutes les releases](https://github.com/Gentil-Robot/Anime-Local-Manager/releases), dont la [V2.0.0](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.0.0).
+
+Le fichier de mise à jour prévu pour Windows est `Anime-Local-Manager-2.2.1-Setup-x64.exe`. Le canal reste **bêta publique**. Après publication, vérifiez l’empreinte SHA-256 de l’installateur à partir de la page GitHub de la version.
+
+## Fonctionnalités
+
+- **Bibliothèque personnelle :** fiches, statuts, épisodes, favoris, notes, filtres, sauvegardes et restauration.
+- **Imports et catalogue :** listes BetaSeries (CSV) et XML ; **30 430 fiches** de catalogue embarquées pour un fonctionnement local.
+- **Découverte :** recherche, recommandations, nouvelles saisons, classement, calendrier et actualités.
+- **Anime DNA et Mes souvenirs :** exploration des profils d'animés, historique personnel et carnet de souvenirs.
+- **Dictionnaire :** 162 termes illustrés autour de l'animation japonaise.
+- **Communauté facultative :** amis, bibliothèques partagées, animés en commun, recommandations et contrôles d'âge et de confidentialité.
 - **Sept langues :** français, anglais, espagnol, allemand, japonais, portugais brésilien et chinois simplifié.
 
-## Télécharger Anime Local Manager
+## Windows
 
-<!-- ALM-V2:DOWNLOAD:START -->
-**Version actuellement téléchargeable :** [Anime Local Manager V1](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v1.0).
+**Distribution publique ciblée :** installateur NSIS x64 uniquement. La version portable Windows n'est plus proposée.
 
-**V2.0.0 Bêta stable :** l'installateur Windows x64, le rapport de validation et son empreinte SHA-256 sont prêts dans le brouillon GitHub. Ils deviendront disponibles sur la [page officielle des téléchargements](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) après publication de la préversion.
+Pour compiler les sources sous Windows, installer Node.js `24.24.0` LTS (version épinglée en CI), npm 10+, Git et Git LFS, puis :
 
-**Sécurité du téléchargement :** l'installateur n'est pas signé numériquement et peut entraîner un avertissement Windows SmartScreen. Une fois publié, téléchargez-le uniquement depuis GitHub Releases et comparez son SHA-256 avec `SHA256SUMS.txt`.
-<!-- ALM-V2:DOWNLOAD:END -->
+```powershell
+npm ci
+npm run verify
+```
 
-Pour tester ou compiler la V2 avant publication, consultez les [instructions de la branche V2](https://github.com/Gentil-Robot/Anime-Local-Manager/blob/publication/v2.0.0-beta-stable/README.md). **Compiler `main` construit encore la V1, pas la V2.**
+Lancer ensuite `Publier Installateur Windows.bat` pour les vérifications et la construction ; `REPRENDRE_BUILD_WINDOWS.bat` permet de reprendre une construction interrompue. Les fichiers de sortie et le rapport `release-check.json` sont produits dans `dist/`. La compilation ne publie pas automatiquement de release GitHub.
 
-## Confidentialité, sécurité et contributions
+## Linux
 
-La bibliothèque principale est locale. La communauté nécessite une activation volontaire et respecte les paramètres de partage. Pensez à sauvegarder régulièrement vos données.
+Les sources fonctionnent aussi sur Linux. Les paquets **AppImage** et **DEB** sont prévus, mais leur publication binaire doit faire l'objet d'une validation distincte de la recette Windows.
 
-Le dépôt V2 inclut les schémas SQL, migrations, fonctions et modèles de courriels Supabase nécessaires au développement open source. **Les secrets serveur doivent rester dans les variables d'environnement et ne doivent jamais être intégrés au dépôt.** Les migrations historiques doivent conserver leurs identifiants d'origine.
+Après installation de Node.js 24.24.0 LTS (ou 22.24.0+ dans la branche 22), npm et Git LFS :
 
-- [Contribuer au projet](https://github.com/Gentil-Robot/Anime-Local-Manager/blob/publication/v2.0.0-beta-stable/CONTRIBUTING.md)
-- [Signaler une vulnérabilité](https://github.com/Gentil-Robot/Anime-Local-Manager/blob/publication/v2.0.0-beta-stable/SECURITY.md)
-- [Historique des versions](CHANGELOG.md) · [Documentation technique de la V2](https://github.com/Gentil-Robot/Anime-Local-Manager/tree/publication/v2.0.0-beta-stable/docs)
-- [Licence MIT](LICENSE) — les images, métadonnées et autres contenus tiers restent soumis à leurs licences respectives.
+```bash
+git lfs pull
+npm ci
+npm run app
+```
+
+La construction Linux peut se lancer avec `bash "Creer App Linux.sh"`. Elle produit les livrables dans `dist/` si l'environnement est compatible.
+
+## Développement et contributions
+
+```bash
+npm ci
+npm run app             # application Electron
+npm run verify          # vérification du projet
+npm run build:community # génération locale des fichiers du site communautaire
+```
+
+Consultez [CONTRIBUTING.md](CONTRIBUTING.md) pour contribuer, [SECURITY.md](SECURITY.md) pour signaler un problème de sécurité et [LICENSE](LICENSE) pour la licence MIT du code. **Les contenus tiers, métadonnées et jaquettes conservent leurs conditions de licence propres.** La publication du code ou la compilation ne déploie pas Vercel, Supabase, Cloudflare ou Resend.
+
+### Sauvegardes et Confidentialité
+
+Les données principales restent sur l'ordinateur de l'utilisateur. Faites une sauvegarde avant toute migration importante. Les fonctionnalités de communauté demandent une activation volontaire et appliquent les restrictions de partage et d'âge.
+
+### Documentation et historique technique
+
+Les anciennes itérations et les correctifs de développement sont conservés dans le dossier [`docs/`](docs/) à des fins de traçabilité, mais **V2.2.1 Bêta stable (candidate non publiée)** est la version préparée ici. Les noms historiques des scripts de test et des migrations Supabase sont conservés pour garantir leur compatibilité et leur suivi.
+
+- [Notes de version V2.0.0](docs/RELEASE-NOTES-V2.0.0-BETA.md)
+- [Préparation de la publication open source](docs/PUBLICATION-OPEN-SOURCE-V2.md)
+- [Recette historique Electron 45.3.3](docs/ELECTRON-45.3.3-RECETTE-2026-11-12.md)
+- [Documentation et archives de développement](docs/)
 
 ---
 

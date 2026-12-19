@@ -1,0 +1,115 @@
+name: ALM — installateur Windows (validation uniquement)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/v2.2.1']
+permissions:
+  contents: read
+jobs:
+  update-helper:
+    if: github.ref == 'refs/heads/release/v2.2.1' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    concurrency:
+      group: alm-helper-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sources du lanceur
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Node epingle
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+      - name: Confirmation native du lanceur Windows
+        run: node scripts/probe-windows-update-helper.cjs
+  installer:
+    if: github.ref == 'refs/heads/release/v2.2.1' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    concurrency:
+      group: alm-build-${{ github.ref }}
+      cancel-in-progress: true
+    needs: update-helper
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      - name: Node et cache npm
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Vérification du verrou de sécurité cross-spawn
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lock = Get-Content package-lock.json -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+          $entry = $lock['packages']['node_modules/cross-spawn']
+          if ($entry.version -ne '7.1.2' -or $entry.dev -ne $true) { throw 'ALM_CROSS_SPAWN_LOCK' }
+          $metadata = npm view cross-spawn@7.1.2 dist --json --registry=https://registry.npmjs.org/
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dist = ($metadata -join "`n") | ConvertFrom-Json
+          if ($dist.integrity -cne $entry.integrity -or $dist.tarball -cne $entry.resolved) { throw 'ALM_CROSS_SPAWN_REGISTRY_MISMATCH' }
+          Write-Output 'cross-spawn 7.1.2 : registre npm et lockfile concordants.'
+      - name: Cache des téléchargements Electron et NSIS
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6, official tag verified 2026-10-25
+        with:
+          path: ${{ runner.temp }}/alm-downloads
+          key: alm-downloads-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: alm-downloads-${{ runner.os }}-
+      - name: Construction, contrôles et essais de l’installation
+        env:
+          ELECTRON_CACHE: ${{ runner.temp }}/alm-downloads/electron
+          ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/alm-downloads/builder
+          ALM_INSTALLER_TEST_DISPOSABLE: '1'
+          ALM_VERIFY_PREVIOUS_RELEASE: '1'
+          ALM_DISTRIBUTION_VALIDATION: '1'
+        run: |
+          node scripts/release-windows.js --ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Parcours natifs moteur et MFA
+        run: |
+          node scripts/verify-native.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Contrôle final et empreintes SHA-256
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Get-Content dist/release-check.json -Raw | ConvertFrom-Json
+          if ($report.distribution.status -ne 'approved-staging' -or $report.distribution.commit -cne $env:GITHUB_SHA -or $report.distribution.stagedMetadataSha256 -notmatch '^[0-9a-f]{64}$') { throw 'ALM_DISTRIBUTION_APPROVAL_MISSING' }
+          if ($report.status -ne 'passed' -or $report.smoke.installer.status -ne 'passed' -or $report.smoke.updater.status -ne 'passed' -or $report.smoke.previousVersion.status -ne 'passed' -or $report.smoke.previousVersion.from -ne '2.2.0' -or $report.smoke.previousVersion.to -ne '2.2.1' -or $report.smoke.previousVersion.productionIdentityReplacement -ne $true) { throw 'ALM_DISTRIBUTION_VALIDATION_INCOMPLETE' }
+          $installers = @(Get-ChildItem dist -File -Filter '*Setup-x64.exe')
+          if ($installers.Count -ne 1 -or $installers[0].Name -ne 'Anime-Local-Manager-2.2.1-Setup-x64.exe') { throw 'ALM_DISTRIBUTION_ARTIFACT_MISMATCH' }
+          $files = @($installers[0], (Get-Item dist/release-check.json))
+          $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Installateur et rapport final
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ALM-Windows-${{ github.sha }}
+          path: |
+            dist/*Setup-x64.exe
+            dist/release-check.json
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Journaux de vérification
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ALM-Diagnostics-${{ github.run_id }}
+          path: |
+            logs/
+            .release-work/*/verification.json
+            .release-work/*/verification.log
+            .release-work/*/audit-production.json
+            .release-work/*/audit-outillage.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
