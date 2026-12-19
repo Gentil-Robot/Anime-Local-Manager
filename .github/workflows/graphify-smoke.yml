@@ -4,8 +4,6 @@ on:
     branches: ['release/**']
     paths:
       - '.graphifyignore'
-      - 'AGENTS.md'
-      - 'docs/GRAPHIFY.md'
       - 'scripts/graphify-local.cjs'
       - 'scripts/graphify-constraints.txt'
       - 'scripts/review-graphify.cjs'

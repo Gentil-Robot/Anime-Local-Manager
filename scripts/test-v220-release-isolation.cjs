@@ -5,6 +5,8 @@ const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p
 const source=yaml.load(read('.github/workflows/source-review.yml'));
 const release=yaml.load(read('.github/workflows/windows-installer.yml'));
 assert.equal(source.permissions.contents,'read');
+assert(source.on.push.branches.includes('main'));
+assert(source.on.pull_request.branches.includes('main'));
 assert.deepEqual(release.permissions,{contents:'read'});
 assert.deepEqual(Object.keys(release.on).sort(),['push','workflow_dispatch']);
 assert.deepEqual(release.on.push,{branches:['release/v2.2.1']});
@@ -35,8 +37,21 @@ for(const job of ['vm-preview-installer','linux-preview']){
  assert(j.if.includes("github.base_ref == 'release/v2.2.0'"));
 }
 assert(!JSON.stringify(release).includes('secrets.'));
-assert.match(read('Preparer-GitHub-V2.ps1'),/if \(\$PublierBranche\) \{ throw 'ALM_V220_PUBLICATION_SUSPENDED'/);
-assert.match(read('Publier-GitHub-V2.ps1'),/if \(\$Publier\) \{ throw 'ALM_V220_PUBLICATION_SUSPENDED'/);
+const policy=require('./public-source-policy.cjs');
+const paths=JSON.parse(read('SOURCE-MANIFEST.json')).files.map(f=>f.path);
+policy.checkPaths(paths);
+for(const file of ['publish.ps1','scripts/publish.PS1','scripts/ops/export.sql','private/notes.txt',
+ 'docs/verification/run.log','docs/report.json','docs/security/rollback.sql','supabase/.temp/cache',
+ 'internal/notes.md','scripts/build.diff','data/profile.sqlite','data/archive.sql.gz','build/installer.exe',
+ 'scripts/secret.env.local','public/.env','scripts/../data/x','scripts/verification/trace.txt',
+ 'scripts/performance/old.txt','scripts/AGENTS.md','public/Claude outputs/plan.md','scripts/debug.patch']){
+ assert.throws(()=>policy.checkPaths([file]),/ALM_PUBLIC_PATH_REJECTED/,file);
+}
+for(const file of ['scripts/verification-plan.json','docs/RELEASE-NOTES-V2.2.1.md','data/database/metadata-full.sql.gz',
+ 'supabase/migrations/20260101_schema.sql','scripts/test-release-v200.cjs']) assert(policy.isPublicPath(file),file);
+assert(source.jobs.verify.steps.some(s=>s.run?.includes('node scripts/audit-publication.cjs')));
+assert(read('scripts/audit-publication.cjs').includes('publicSource.checkIndex('));
+assert(read('scripts/refresh-release-manifests.cjs').includes('public-source-policy.cjs'));
 const candidate=JSON.parse(read('release-version.json'));
 assert.equal(candidate.technicalVersion,'2.2.1');
 assert.equal(candidate.previousValidatedVersion,'2.2.0');

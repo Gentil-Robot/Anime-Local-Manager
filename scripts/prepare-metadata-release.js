@@ -9,7 +9,7 @@
  * - Sinon, le script restaure une copie locale vérifiée, sans API publique.
  * - Ensuite il écrit/actualise metadata-manifest.json pour que le snapshot soit packagé.
  *
- * Ce script est appelé par les .bat, par npm run build, npm run build-installer,
+ * Ce script est appelé par npm run build, npm run build-installer,
  * et par le hook electron-builder beforePack. Les utilisateurs finaux de l’application
  * n'exécutent jamais ce script : ils reçoivent seulement le snapshot déjà inclus.
  */

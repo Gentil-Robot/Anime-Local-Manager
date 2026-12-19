@@ -66,10 +66,12 @@ async function main(){
  ok('deep Windows publication directory uses atomic mkdir instead of mkdtemp');
  await pipelineFixture(source,cacheOptions);
  const project=path.resolve(__dirname,'..');
- for(const name of ['Publier Installateur Windows.bat','REPRENDRE_BUILD_WINDOWS.bat']){
-  const text=fs.readFileSync(path.join(project,name),'utf8');assert(text.startsWith('@echo off\r\n'));assert(text.includes('node scripts\\release-windows.js --resume'));assert(text.includes('cd /d "%~dp0"'));assert(text.includes('DisableDelayedExpansion'));
- }
- ok('same publish/resume buttons, automatic resume and quoted source directory');
+ const cli=fs.readFileSync(path.join(project,'scripts/release-windows.js'),'utf8');
+ assert(cli.includes("resume:args.includes('--resume')"));
+ const workflow=fs.readFileSync(path.join(project,'.github/workflows/windows-installer.yml'),'utf8');
+ assert(workflow.includes('node scripts/release-windows.js --ci'));
+ assert(!workflow.includes('--resume'));
+ ok('resume remains available to the CLI and the distribution build starts clean');
  const plan=JSON.parse(fs.readFileSync(path.join(project,'scripts/verification-plan.json'),'utf8'));assert(plan.steps.includes('scripts/test-beta82-build.cjs'));assert(plan.steps.includes('scripts/test-beta69-package.cjs'));assert(plan.steps.includes('scripts/test-beta71-package.cjs'));ok('new regression gate added without removing previous package tests');
  console.log(count+' build82 checks passed. Native Windows/NSIS execution still requires Windows.');
 }

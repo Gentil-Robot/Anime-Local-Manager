@@ -928,15 +928,10 @@ check("Scripts Linux valides et portables entre Windows et Linux", () => {
   assert(builder.includes("SHA256SUMS-V2.2.1-Beta-Stable.txt"));
 });
 
-check("Scripts Windows V2.2.1 Bêta stable", () => {
-  for (const name of ["Publier Installateur Windows.bat", "REPRENDRE_BUILD_WINDOWS.bat"]) {
-    const content = read(name);
-    assert(content.includes("V2.2.1 Bêta stable"), `${name}: version absente`);
-    assert(content.includes("Node.js 22"), `${name}: controle Node absent`);
-    assert(content.includes("release-windows.js"), `${name}: publication centralisée absente`);
-  }
-  // Vérifie le constructeur local, les cibles et la propagation des erreurs,
-  // plutôt qu'une ancienne forme littérale de commande npx.
+check("Windows et installation NSIS", () => {
+  assert.strictEqual(packageJson.scripts["build-installer"], "node scripts/build-windows-retry.js nsis");
+  assert(read(".github/workflows/windows-installer.yml").includes("node scripts/release-windows.js --ci"));
+  assert(read("LANCER_ALM_WINDOWS.bat").includes("npm run app"));
   runNodeTestScript("scripts/test-build-windows-retry.js");
 });
 
@@ -1470,50 +1465,28 @@ check("Copie de publication exclue des contrôles des sources", () => {
   }
 });
 
-check("Documentation V2, archives techniques et maintenance accessibles", () => {
+check("Documentation publique et notes de version", () => {
   const readme = read("README.md");
-  // Garder la liste *exacte* des documents de livraison et de contribution.
-  // Toute documentation ajoutée pour l'open source doit être revue ici.
   const docs = walk(ROOT, file => file.endsWith(".md")).map(rel).sort();
-  for (const required of [
-    "CONTRIBUTING.md",
-    "README.md",
-    "SECURITY.md",
-    "docs/BETA82-PROFILAGE-SECURITE-2026-10-24.md",
-    "docs/BETA82-RECETTE-PREPUBLICATION.md",
-    "docs/CORRECTIF-UX-2026-10-24.md",
-    "docs/ELECTRON-45.2.1-RECETTE-ET-PUBLICATION.md",
-    "docs/HARMONISATION-AFFICHAGE-PUBLICATION-V200-2026-10-25.md",
-    "docs/PUBLICATION-OPEN-SOURCE-V2.md",
-    "docs/RECETTE-V200-BETA-STABLE-2026-10-25.md",
-    "docs/RELEASE-CHECKUP-2026-10-25.md",
-    "docs/RELEASE-NOTES-V2.0.0-BETA.md",
-    "docs/SIGNPATH-OPEN-SOURCE.md",
-  ]) assert(docs.includes(required), `Document source historique manquant : ${required}`);
-  // La release V2 doit inclure des notes de version utilisables par les lecteurs GitHub.
+  const currentNotes = "docs/RELEASE-NOTES-V" + packageJson.version + ".md";
+  for (const name of ["CONTRIBUTING.md", "README.md", "SECURITY.md", currentNotes]) {
+    assert(docs.includes(name), "Document manquant " + name);
+  }
+  assert(readme.includes(currentNotes));
+  assert(read(currentNotes).includes(packageJson.version));
+  assert(read("CONTRIBUTING.md").includes("scripts/public-source-policy.cjs"));
+  assert(read("SECURITY.md").includes("Private vulnerability reporting"));
   const releaseNotes = read("docs/RELEASE-NOTES-V2.0.0-BETA.md");
   assert(releaseNotes.includes("Bêta stable") && releaseNotes.includes("Windows NSIS x64"));
-  assert(readme.includes("docs/"), "Le README doit rendre les archives techniques accessibles");
-  const profilage = read("docs/BETA82-PROFILAGE-SECURITE-2026-10-24.md");
-  assert(profilage.includes("safeStorage") && profilage.includes("test-beta82-safe-storage.cjs"));
-  // Les archives historiques restent testées sans imposer leurs titres dans le README public.
-  const recette = read("docs/BETA82-RECETTE-PREPUBLICATION.md");
-  assert(recette.includes("Beta 82") && recette.includes("Verifier Beta82 Windows.bat"));
-  assert(readme.includes("docs/RELEASE-NOTES-V2.0.0-BETA.md"), "Notes V2 absentes du README");
-  const correctif = read("docs/CORRECTIF-UX-2026-10-24.md");
-  assert(correctif.includes("Mes souvenirs") && correctif.includes("Windows"));
-  assert(readme.includes("docs/PUBLICATION-OPEN-SOURCE-V2.md"), "Documentation des sources V2 absente du README");
-  const finalCheckup = read("docs/RELEASE-CHECKUP-2026-10-25.md");
-  assert(finalCheckup.includes("Windows") && finalCheckup.includes("Supabase"));
-  assert(readme.includes("[`docs/`](docs/)"), "Lien vers les archives historiques absent du README");
+  assert(readme.includes("docs/"));
   assert(readme.includes(packageJson.version));
   for (const command of ["npm ci", "npm run app", "npm run verify", "npm run build:community"]) assert(readme.includes(command));
-  for (const file of ["Publier Installateur Windows.bat", "REPRENDRE_BUILD_WINDOWS.bat"]) assert(readme.includes(file));
+  assert(readme.includes("NSIS") && readme.includes("Git LFS"));
   assert(readme.includes("AppImage") && readme.includes("DEB"));
   assert(readme.includes("Sauvegardes") && readme.includes("Confidentialité"));
 });
 
-console.log("Anime Local Manager V2.0.0 Bêta stable — validation technique\n");
+console.log("Anime Local Manager V" + packageJson.version + " — validation technique\n");
 for (const line of results) console.log(line);
 console.log(`\n${results.length - failures}/${results.length} contrôles réussis.`);
 if (failures) process.exitCode = 1;

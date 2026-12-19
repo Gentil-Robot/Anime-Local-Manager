@@ -1,6 +1,6 @@
 # Contribuer a Anime Local Manager
 
-Merci de contribuer a **Anime Local Manager V2.0.0 Beta stable** !
+Merci de contribuer à **Anime Local Manager** !
 
 ## Avant de commencer
 
@@ -12,7 +12,7 @@ Merci de contribuer a **Anime Local Manager V2.0.0 Beta stable** !
 
 ## Environnement
 
-- Node.js : version exacte dans `.node-version` (actuellement `22.23.4`).
+- Node.js : version exacte dans `.node-version`.
 - Windows x64 pour la recette et le seul installateur officiellement publie (NSIS).
 - Git LFS pour `public/assets/alm-clip-complet-1080p.mp4` (clip original conserve sans perte).
 
@@ -37,6 +37,16 @@ node scripts/check-source-files.js
 ```
 
 Si la modification concerne une page du site communautaire, assurez-vous que le manifeste du site a egalement ete regenere. Une modification de ce manifeste n'est pas un deploiement.
+
+## Avant chaque envoi
+
+Réservez le dépôt au code, aux tests reproductibles et aux notes de version. Gardez les rapports, journaux de validation, outils d’administration et consignes de travail en dehors du dépôt. Utilisez des données fictives pour les tests. Après avoir préparé les fichiers dans Git, vérifiez la liste des chemins et le contenu avant de pousser.
+
+```sh
+git diff --cached --stat
+node scripts/public-source-policy.cjs
+node scripts/audit-publication.cjs
+```
 
 ## Controles et revue
 

@@ -53,19 +53,14 @@ assert.throws(()=>chooseAsset({available:true,latest:target,prerelease:true,asse
 assert.match(read('lib/maintenance.js'),/DEFAULTS=\{enabled:false,[^\n]+channel:'beta'/);
 const site=JSON.parse(read('community/site/release-manifest.json'));
 assert.equal(site.version,pkg.version);
-// Keep all existing gates and verify the release-specific runtime supplement.
-const comp=JSON.parse(read('compliance/runtime-2.2.1.json'));
-assert.equal(comp.version,pkg.version);
-assert.equal(comp.inheritAllFrom,'compliance/release-gates.json');
-const inherited=read(comp.inheritAllFrom);
-assert.equal(require('node:crypto').createHash('sha256').update(inherited).digest('hex'),comp.baseSha256);
-assert.equal(JSON.parse(inherited).version,comp.baseVersion);
-assert.equal(comp.baseVersion,release.previousValidatedVersion);
-assert.equal(comp.runtime.electron,pkg.devDependencies.electron);
-assert.equal(comp.runtime.node,read('.node-version').trim());
-assert.equal(comp.runtime.chromium,'156.0.8078.157');
-assert.equal(comp.minimumSuites,208);
-assert(JSON.parse(read('scripts/verification-plan.json')).steps.length>=comp.minimumSuites);
+// Independently pin the public runtime contract and minimum regression coverage.
+assert.equal(pkg.devDependencies.electron,'45.8.1');
+assert.equal(lock.packages['node_modules/electron'].version,pkg.devDependencies.electron);
+assert.equal(read('.node-version').trim(),'24.24.0');
+const runtimeReview=read('scripts/test-v220-runtime-security.cjs');
+assert(runtimeReview.includes("assert.equal(runtime.chrome,'156.0.8078.157')"));
+assert(runtimeReview.includes("assert.equal(runtime.node,'24.24.0')"));
+assert(JSON.parse(read('scripts/verification-plan.json')).steps.length>=208);
 for(const file of fs.readdirSync(path.join(root,'community/site')).filter(f=>f.endsWith('.html'))){
  assert.match(read('community/site/'+file),/release-version.js/);
 }

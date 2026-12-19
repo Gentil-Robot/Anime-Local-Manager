@@ -6,6 +6,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'SOURCE-MANIFEST.json'), 'utf8'));
+const publicSource = require('./public-source-policy.cjs');
+publicSource.checkPaths(manifest.files.map(entry=>entry.path));
+if (fs.existsSync(path.join(root,'.git'))) publicSource.checkIndex(manifest.files);
 const prohibitedNames = [
   /(^|\/)\.env(?:\.|$)/i,
   /(^|\/)(?:node_modules|\.git|dist|logs|\.release-work|\.vercel)(?:\/|$)/i,

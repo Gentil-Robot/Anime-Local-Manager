@@ -4,13 +4,13 @@
 
 Anime Local Manager (ALM) est une application **locale, gratuite et open source (MIT)** pour organiser sa collection d'animés sous Windows et Linux. La bibliothèque reste locale par défaut ; la communauté est facultative.
 
-[**Site officiel**](https://animelocalmanager.com/) · [**Téléchargements GitHub**](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) · [**Discord**](https://discord.gg/9KJ8MqhKh7) · [**Notes de la V2.2.1**](docs/RELEASE-NOTES-V2.2.1.md) · [**Historique technique**](docs/)
+[**Site officiel**](https://animelocalmanager.com/) · [**Téléchargements GitHub**](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) · [**Discord**](https://discord.gg/9KJ8MqhKh7) · [**Notes de la V2.2.1**](docs/RELEASE-NOTES-V2.2.1.md) · [**Historique des versions**](docs/)
 
 ## V2.2.1 Bêta stable en préparation
 
 Cette version améliore la reprise des recherches de nouvelles saisons et renforce les contrôles du moteur local. Elle embarque Electron 45.8.1, Node.js 24.24.0 et Chromium 156.0.8078.157. La compilation utilise Node.js 24.24.0 LTS.
 
-Les paquets VM TEST utilisent une identité distincte et un profil séparé. Ils sont réservés aux essais. La [recette 2.2.1](docs/RECETTE-V221.md) décrit les scénarios à contrôler avant la diffusion.
+Les sources de la branche `main` correspondent à la 2.2.1. Pour installer ALM, choisissez une version publiée sur GitHub. Les paquets VM TEST sont réservés aux essais et utilisent un profil séparé.
 
 La V2 représente environ **six mois de travail**, avec de nombreuses bêtas de développement non publiées. La première **V2.0.0 Bêta stable** a été rendue publique le **7 novembre 2026**. Les fichiers et numéros des anciennes bêtas restent dans l'historique technique.
 
@@ -44,7 +44,7 @@ npm ci
 npm run verify
 ```
 
-Lancer ensuite `Publier Installateur Windows.bat` pour les vérifications et la construction ; `REPRENDRE_BUILD_WINDOWS.bat` permet de reprendre une construction interrompue. Les fichiers de sortie et le rapport `release-check.json` sont produits dans `dist/`. La compilation ne publie pas automatiquement de release GitHub.
+Pour lancer l’application depuis les sources, utilisez `npm run app`. La création de l’installateur NSIS de diffusion est réservée à la branche de livraison et au processus de validation Windows. Les contrôles incluent l’installation, la reprise des données et la mise à jour depuis la version précédente.
 
 ## Linux
 
@@ -75,14 +75,9 @@ Consultez [CONTRIBUTING.md](CONTRIBUTING.md) pour contribuer, [SECURITY.md](SECU
 
 Les données principales restent sur l'ordinateur de l'utilisateur. Faites une sauvegarde avant toute migration importante. Les fonctionnalités de communauté demandent une activation volontaire et appliquent les restrictions de partage et d'âge.
 
-### Documentation et historique technique
+### Historique des versions
 
-Les anciennes itérations et les correctifs de développement sont conservés dans le dossier [`docs/`](docs/) à des fins de traçabilité, mais **V2.2.1 Bêta stable (candidate non publiée)** est la version préparée ici. Les noms historiques des scripts de test et des migrations Supabase sont conservés pour garantir leur compatibilité et leur suivi.
-
-- [Notes de version V2.0.0](docs/RELEASE-NOTES-V2.0.0-BETA.md)
-- [Préparation de la publication open source](docs/PUBLICATION-OPEN-SOURCE-V2.md)
-- [Recette historique Electron 45.3.3](docs/ELECTRON-45.3.3-RECETTE-2026-11-12.md)
-- [Documentation et archives de développement](docs/)
+Les [notes de version](docs/) décrivent les changements apportés à chaque version depuis la [V2.0.0](docs/RELEASE-NOTES-V2.0.0-BETA.md).
 
 ---
 

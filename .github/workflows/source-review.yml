@@ -1,6 +1,8 @@
-name: ALM - controle des sources (PR)
+name: ALM - contrôle des sources
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main, master, 'release/**']
   workflow_dispatch:

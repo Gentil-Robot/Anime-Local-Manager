@@ -35,9 +35,11 @@ const quiet = { stdout: { write() {} }, stderr: { write() {} } };
     }
   }
   assert(!fs.existsSync(path.join(root,'Creer EXE Portable.bat')));
-  for(const name of ['Publier Installateur Windows.bat','REPRENDRE_BUILD_WINDOWS.bat']){
-    const content=fs.readFileSync(path.join(root,name),'utf8');assert(content.startsWith('@echo off\r\n'));assert(content.includes('cd /d "%~dp0"'));assert(content.includes('node scripts\\release-windows.js'));assert(content.includes('if errorlevel 1 goto :error'));if(name.startsWith('REPRENDRE'))assert(content.includes('--resume'));assert(!content.includes(' portable'));
-  }
+  const workflow = fs.readFileSync(path.join(root,'.github/workflows/windows-installer.yml'),'utf8');
+  assert(workflow.includes('node scripts/release-windows.js --ci'));
+  assert(workflow.includes('if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'));
+  assert(!workflow.includes('--publish always'));
+  assert.deepEqual(fs.readdirSync(root).filter(name=>/\.(?:bat|ps1)$/i.test(name)),['LANCER_ALM_WINDOWS.bat']);
   assert.equal(manifests.scripts.build,'node scripts/build-windows-retry.js nsis');
   assert.equal(manifests.scripts['build-installer'],'node scripts/build-windows-retry.js nsis');
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'alm build & test '));

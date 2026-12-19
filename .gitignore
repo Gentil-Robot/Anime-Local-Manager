@@ -1,31 +1,67 @@
-# Installed dependencies, generated releases, local build caches and diagnostics.
+# Dependencies, builds, caches and local settings
 node_modules/
 dist/
 .release-work/
 logs/
 verification/
-*.log
-# Historical release evidence under docs is part of SOURCE-MANIFEST.json.
-!docs/**/*.log
-
-# Local databases, private configuration and generated workstation files.
+.vercel/
+.supabase/
+supabase/.temp/
+.cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
 .env
 .env.*
-!.env.example
+.npmrc
+.netrc
+
+# Internal instructions, reports and operational material
+AGENTS.md
+CLAUDE.md
+Claude outputs/
+.claude/
+.codex/
+graphify-out/
+GRAPH_REPORT.md
+private/
+internal/
+ops/
+compliance/
+/docs/*
+!/docs/RELEASE-NOTES-V*.md
+/scripts/performance/*.txt
+*.log
+*.diff
+*.patch
+*.ps1
+*.psm1
+*.psd1
+*.bat
+!/LANCER_ALM_WINDOWS.bat
+*.cmd
+*.tmp
+*.bak
+*.dump
+*.zip
+*.exe
+*.msi
+*.7z
+*.tar
+*.tgz
+*.gz
+!/data/database/metadata-full.sql.gz
+!/data/database/metadata-recovery.sql.gz
+
+# Secrets and user databases
 *.pfx
 *.p12
 *.pem
 *.key
 *.crt
-*.sqlite
-*.sqlite3
+*.sqlite*
 *.db
-*.bak
-*.tmp
 *.secret
-.vscode/
-.idea/
-.vercel/
-.supabase/
-.DS_Store
-Thumbs.db
+id_rsa
+id_ed25519

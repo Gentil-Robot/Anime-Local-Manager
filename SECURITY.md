@@ -1,8 +1,8 @@
-# Securite - Anime Local Manager
+# Sécurité d’Anime Local Manager
 
-## Versions prises en charge
+## Versions
 
-La branche `main` represente le code propose a la communaute. La version **V2.0.0 Beta stable** reste une prerelease tant que la recette de securite et la signature de l'installateur ne sont pas terminees.
+Consultez les [versions publiées](https://github.com/Gentil-Robot/Anime-Local-Manager/releases) pour identifier l’installateur à utiliser. La branche `main` peut contenir des changements en attente de diffusion.
 
 ## Signaler une vulnerabilite
 

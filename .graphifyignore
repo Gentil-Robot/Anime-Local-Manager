@@ -12,7 +12,6 @@
 !/supabase/
 !/package.json
 !/start_mac_linux.sh
-!/AGENTS.md
 # Large/generated data and non-code assets
 /public/assets/
 /public/karaoke/
