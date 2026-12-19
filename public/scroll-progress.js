@@ -131,7 +131,7 @@
       }
       if(reader){
         const box=reader.querySelector('.news-reader-modal-box'),body=()=>reader.querySelector('.news-reader-modal-body');
-        if(box&&body()){const pair=ensure('newsReader',box,body,'reader');hide(pair.wrap,!readerVisible||openDialogs.length>0||!scrollable(body()));if(!pair.wrap.hidden)paint(pair,body());}
+        if(box&&body()){const pair=ensure('newsReader',box,body,'reader');hide(pair.wrap,!readerVisible||(topDialog&&topDialog!==reader)||!scrollable(body()));if(!pair.wrap.hidden)paint(pair,body());}
       }
       for(const [key,pair]of pairs)if(!pair.container.isConnected){if(pair.observed)resize.unobserve(pair.observed);pairs.delete(key);}
       // Ignore our own synchronous paint, but observe removals or hiding by other UI code.
