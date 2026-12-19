@@ -1,8 +1,8 @@
-# Anime Local Manager V1.0
+# Anime Local Manager V2.0.0 Bêta stable
 
 Organisez votre bibliothèque d’animés, suivez vos épisodes et retrouvez vos favoris. Les données de la bibliothèque sont conservées localement.
 
-[Site officiel](https://animelocalmanager.com/) · [Télécharger V1.0](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v1.0) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
+[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.0.0 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.0.0) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
 
 
 ## Lancer l’application depuis les sources
@@ -10,6 +10,7 @@ Organisez votre bibliothèque d’animés, suivez vos épisodes et retrouvez vos
 Ce dépôt contient le code de l’application de bureau. Pour obtenir les médias, clonez le dépôt avec Git LFS. Utilisez la version de Node.js indiquée dans `.node-version` si ce fichier est présent.
 
 ```sh
+git lfs pull
 npm ci
 npm run app
 ```
