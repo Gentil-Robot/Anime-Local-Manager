@@ -1,0 +1,2 @@
+* -text
+public/assets/alm-clip-complet-1080p.mp4 filter=lfs diff=lfs merge=lfs -text
