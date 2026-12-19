@@ -1,6 +1,6 @@
 'use strict';
 // Reproducible hashes for the public site and entire source archive.
-// Run only after editing sources and reports. --check is read-only.
+// Run after editing public sources. --check is read-only.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),release=require('../release-version.json');
 const excluded=new Set(['node_modules','.release-work','dist','logs','.git','__pycache__','.cache']);
@@ -27,6 +27,8 @@ function save(relative,obj){const file=path.join(root,relative),expected=JSON.st
 const site=path.join(root,'community/site');
 const currentSite=JSON.parse(fs.readFileSync(path.join(site,'release-manifest.json'),'utf8'));
 const siteFiles=walk(site);
+const {checkPaths}=require('./public-source-policy.cjs');
+checkPaths(siteFiles.map(entry=>'community/site/'+entry.path));
 assert(siteFiles.some(x=>x.path==='release-version.js'));
 assert(siteFiles.some(x=>x.path==='index.html'));
 const siteManifest={...currentSite,version:release.technicalVersion,files:siteFiles,releaseId:'v221-beta-candidate-20261218',sourceArchiveSha256:baseline,previousValidatedVersion:release.previousValidatedVersion};
@@ -36,7 +38,7 @@ const sourceFiles=walk(root);
 assert(sourceFiles.some(x=>x.path==='community/site/release-manifest.json'));
 assert(sourceFiles.some(x=>x.path==='data/database/metadata-full.sql.gz'));
 assert(sourceFiles.some(x=>x.path==='docs/RELEASE-NOTES-V'+release.technicalVersion+'.md'));
-require('./public-source-policy.cjs').checkPaths(sourceFiles.map(entry=>entry.path));
+checkPaths(sourceFiles.map(entry=>entry.path));
 const candidate={...old,version:release.technicalVersion,releaseId:'v221-beta-candidate-20261218',sourceArchiveSha256:baseline,previousValidatedVersion:release.previousValidatedVersion,files:sourceFiles};
 save('SOURCE-MANIFEST.json',candidate);
 console.log(`${check?'OK':'Updated'} release manifest: site ${siteFiles.length} files, source ${sourceFiles.length} files, SHA-256 verified.`);

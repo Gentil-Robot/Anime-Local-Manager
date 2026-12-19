@@ -2482,8 +2482,8 @@
     },
     {
       "path": "scripts/refresh-release-manifests.cjs",
-      "bytes": 3166,
-      "sha256": "92200f6ebf81be9c01faf4a26eeee5dc3d4d5b7eb67880bfc7deb4a701fc4af4"
+      "bytes": 3240,
+      "sha256": "c0b0535690ccae779f88c3d75827dd756abdcb8f52fa3bdd261e2102262e2815"
     },
     {
       "path": "scripts/release-utils.js",
@@ -2492,8 +2492,8 @@
     },
     {
       "path": "scripts/release-windows.js",
-      "bytes": 23692,
-      "sha256": "6e0fbbb8cc79d4a27f774f1ee92af8791ac628f3a1adaaeb1fa4c45706943202"
+      "bytes": 23704,
+      "sha256": "de64c1fe20b3a682ec7881ec109afa550bc8792bbc58573c2de4c04c9792beb5"
     },
     {
       "path": "scripts/release-workspace.js",
@@ -3487,8 +3487,8 @@
     },
     {
       "path": "scripts/test-build-windows-retry.js",
-      "bytes": 4979,
-      "sha256": "3fa605f7506cc2fd591ca0bfd89958dc3ecc1a2470aa52920f4b770f98a7c4b4"
+      "bytes": 5278,
+      "sha256": "eaf0fb235f560facac33785d73d65ad584350b411b2d09490adb036e9acf3c23"
     },
     {
       "path": "scripts/test-core-regressions-runtime.js",

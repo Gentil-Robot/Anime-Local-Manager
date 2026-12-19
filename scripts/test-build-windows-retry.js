@@ -42,6 +42,10 @@ const quiet = { stdout: { write() {} }, stderr: { write() {} } };
   assert.deepEqual(fs.readdirSync(root).filter(name=>/\.(?:bat|ps1)$/i.test(name)),['LANCER_ALM_WINDOWS.bat']);
   assert.equal(manifests.scripts.build,'node scripts/build-windows-retry.js nsis');
   assert.equal(manifests.scripts['build-installer'],'node scripts/build-windows-retry.js nsis');
+  assert.equal(manifests.scripts['release:resume'],'node scripts/release-windows.js --resume');
+  const releaseScript = fs.readFileSync(path.join(root,'scripts/release-windows.js'),'utf8');
+  assert(releaseScript.includes('npm run release:resume'));
+  assert.doesNotMatch(releaseScript,/\.bat\b/i);
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'alm build & test '));
   try {
     fs.writeFileSync(path.join(fixture, 'package.json'), JSON.stringify({ devDependencies: { 'electron-builder': '26.16.1' } }));
