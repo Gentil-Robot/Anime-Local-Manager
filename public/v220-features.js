@@ -10,13 +10,13 @@ const D={
  'zh-CN':{files:'我的文件',intro:'只读扫描电脑、移动硬盘或 NAS 上的视频。',choose:'选择文件夹',scanning:'正在扫描…',noScan:'请选择文件夹开始。',empty:'未找到支持的视频。',filesFound:'个视频',truncated:'为保证性能限制了结果数量。',file:'文件',proposed:'建议关联作品',associate:'关联',dissociate:'取消关联',linked:'已关联',unknown:'没有可靠匹配',search:'搜索我的资料库…',next:'显示更多',readOnly:'只读扫描：不会移动或共享文件，关联信息仅保存在本机。',failed:'无法读取文件夹',sequelTitle:'错过的续作',sequelIntro:'仅使用本地已验证的季度关系。',sequelNone:'没有找到已验证的缺失续作。',sequelAdd:'加入待看',sequelAdded:'已加入',sequelFrom:'前作',sequelLoading:'正在查询本地目录…',sequelError:'续作暂不可用',confirm:'加入待看列表？',localBadge:'已关联本地视频',more:'其他文件'}
 };
 const EXTRA={
- fr:{saved:'Mes associations locales',savedInfo:'Conservées sur ce PC, même hors connexion.',noSaved:'Aucune vidéo associée pour le moment.',openVideo:'Ouvrir le fichier',unavailable:'Ce fichier est actuellement indisponible. Vérifie le disque ou le NAS.',online:'Connexion détectée',offline:'Hors connexion · données locales',exact:'Titre identifié',review:'À confirmer',noEpisode:'Numéro d’épisode incertain',missing:'Épisodes sans association locale',missingInfo:'Numéros absents entre deux épisodes associés. Cela ne prouve pas que les vidéos sont absentes du disque.',noneMissing:'Aucun écart détecté parmi les épisodes associés.',seeFiles:'Voir mes fichiers',missingNumber:'Non associés',goWatching:'En cours',goSeasons:'Saisons',folder:'Dossier',unknownFile:'Épisode inconnu'},
- en:{saved:'My local links',savedInfo:'Saved on this device, even when offline.',noSaved:'No videos linked yet.',openVideo:'Open file',unavailable:'This file is currently unavailable. Check your disk or NAS.',online:'Connection detected',offline:'Offline · local data',exact:'Title matched',review:'Needs confirmation',noEpisode:'Episode number uncertain',missing:'Unlinked episode numbers',missingInfo:'Gaps between two linked episodes. This does not mean videos are absent from your disk.',noneMissing:'No gaps detected in linked episodes.',seeFiles:'See my files',missingNumber:'Not linked',goWatching:'Watching',goSeasons:'Seasons',folder:'Folder',unknownFile:'Unknown episode'},
- es:{saved:'Mis asociaciones locales',savedInfo:'Guardadas en este equipo, incluso sin conexión.',noSaved:'Todavía no hay vídeos asociados.',openVideo:'Abrir archivo',unavailable:'El archivo no está disponible. Comprueba el disco o NAS.',online:'Conexión detectada',offline:'Sin conexión · datos locales',exact:'Título identificado',review:'Requiere confirmación',noEpisode:'Episodio incierto',missing:'Episodios sin asociar',missingInfo:'Huecos entre episodios asociados; pueden existir en otros lugares.',noneMissing:'Sin huecos entre episodios asociados.',seeFiles:'Ver mis archivos',missingNumber:'Sin asociar',goWatching:'En curso',goSeasons:'Temporadas',folder:'Carpeta',unknownFile:'Episodio desconocido'},
- de:{saved:'Meine lokalen Zuordnungen',savedInfo:'Auf diesem Gerät gespeichert, auch offline.',noSaved:'Noch keine Videos zugeordnet.',openVideo:'Datei öffnen',unavailable:'Datei nicht erreichbar. Laufwerk oder NAS prüfen.',online:'Verbindung erkannt',offline:'Offline · lokale Daten',exact:'Titel erkannt',review:'Bitte bestätigen',noEpisode:'Folgennummer unsicher',missing:'Nicht zugeordnete Folgen',missingInfo:'Lücken zwischen zugeordneten Folgen. Dateien können anderswo vorhanden sein.',noneMissing:'Keine Lücken in zugeordneten Folgen.',seeFiles:'Meine Dateien anzeigen',missingNumber:'Nicht zugeordnet',goWatching:'Laufend',goSeasons:'Staffeln',folder:'Ordner',unknownFile:'Unbekannte Folge'},
- ja:{saved:'ローカルの関連付け',savedInfo:'オフラインでもこの端末に保存されます。',noSaved:'関連付けされた動画はありません。',openVideo:'ファイルを開く',unavailable:'ファイルを開けません。ディスクまたはNASを確認してください。',online:'ネットワーク接続あり',offline:'オフライン · ローカルデータ',exact:'作品名を特定',review:'確認が必要',noEpisode:'話数が不明',missing:'未関連付けの話数',missingInfo:'関連付け済み話数の間の欠番です。実ファイルの欠落を意味しません。',noneMissing:'関連付け内に欠番はありません。',seeFiles:'ファイルを見る',missingNumber:'未関連付け',goWatching:'視聴中',goSeasons:'シーズン',folder:'フォルダー',unknownFile:'話数不明'},
- 'pt-BR':{saved:'Associações locais',savedInfo:'Salvas neste dispositivo, mesmo offline.',noSaved:'Nenhum vídeo associado ainda.',openVideo:'Abrir arquivo',unavailable:'Arquivo indisponível. Verifique o disco ou NAS.',online:'Conexão detectada',offline:'Offline · dados locais',exact:'Título reconhecido',review:'Confirmar',noEpisode:'Episódio incerto',missing:'Episódios não associados',missingInfo:'Lacunas entre episódios associados; não prova ausência de arquivos.',noneMissing:'Nenhuma lacuna nas associações.',seeFiles:'Ver meus arquivos',missingNumber:'Não associado',goWatching:'Em andamento',goSeasons:'Temporadas',folder:'Pasta',unknownFile:'Episódio desconhecido'},
- 'zh-CN':{saved:'本地关联',savedInfo:'保存在本机，离线也可访问。',noSaved:'尚未关联视频。',openVideo:'打开文件',unavailable:'文件暂不可用，请检查磁盘或NAS。',online:'检测到网络',offline:'离线 · 本地数据',exact:'标题已匹配',review:'需要确认',noEpisode:'集数不确定',missing:'未关联的集数',missingInfo:'两集已关联视频之间的缺号，不代表视频不在其他位置。',noneMissing:'已关联集数之间没有缺号。',seeFiles:'查看我的文件',missingNumber:'未关联',goWatching:'观看中',goSeasons:'季度',folder:'文件夹',unknownFile:'未知集数'}
+ fr:{reviewEpisodes:'Vérifier mes épisodes',saved:'Mes associations locales',savedInfo:'Conservées sur ce PC, même hors connexion.',noSaved:'Aucune vidéo associée pour le moment.',openVideo:'Ouvrir le fichier',unavailable:'Ce fichier est actuellement indisponible. Vérifie le disque ou le NAS.',online:'Connexion détectée',offline:'Hors connexion · données locales',exact:'Titre identifié',review:'À confirmer',noEpisode:'Numéro d’épisode incertain',missing:'Épisodes sans association locale',missingInfo:'Numéros absents entre deux épisodes associés. Cela ne prouve pas que les vidéos sont absentes du disque.',noneMissing:'Aucun écart détecté parmi les épisodes associés.',seeFiles:'Voir mes fichiers',missingNumber:'Non associés',goWatching:'En cours',goSeasons:'Saisons',folder:'Dossier',unknownFile:'Épisode inconnu'},
+ en:{reviewEpisodes:'Check my episodes',saved:'My local links',savedInfo:'Saved on this device, even when offline.',noSaved:'No videos linked yet.',openVideo:'Open file',unavailable:'This file is currently unavailable. Check your disk or NAS.',online:'Connection detected',offline:'Offline · local data',exact:'Title matched',review:'Needs confirmation',noEpisode:'Episode number uncertain',missing:'Unlinked episode numbers',missingInfo:'Gaps between two linked episodes. This does not mean videos are absent from your disk.',noneMissing:'No gaps detected in linked episodes.',seeFiles:'See my files',missingNumber:'Not linked',goWatching:'Watching',goSeasons:'Seasons',folder:'Folder',unknownFile:'Unknown episode'},
+ es:{reviewEpisodes:'Revisar mis episodios',saved:'Mis asociaciones locales',savedInfo:'Guardadas en este equipo, incluso sin conexión.',noSaved:'Todavía no hay vídeos asociados.',openVideo:'Abrir archivo',unavailable:'El archivo no está disponible. Comprueba el disco o NAS.',online:'Conexión detectada',offline:'Sin conexión · datos locales',exact:'Título identificado',review:'Requiere confirmación',noEpisode:'Episodio incierto',missing:'Episodios sin asociar',missingInfo:'Huecos entre episodios asociados; pueden existir en otros lugares.',noneMissing:'Sin huecos entre episodios asociados.',seeFiles:'Ver mis archivos',missingNumber:'Sin asociar',goWatching:'En curso',goSeasons:'Temporadas',folder:'Carpeta',unknownFile:'Episodio desconocido'},
+ de:{reviewEpisodes:'Meine Folgen prüfen',saved:'Meine lokalen Zuordnungen',savedInfo:'Auf diesem Gerät gespeichert, auch offline.',noSaved:'Noch keine Videos zugeordnet.',openVideo:'Datei öffnen',unavailable:'Datei nicht erreichbar. Laufwerk oder NAS prüfen.',online:'Verbindung erkannt',offline:'Offline · lokale Daten',exact:'Titel erkannt',review:'Bitte bestätigen',noEpisode:'Folgennummer unsicher',missing:'Nicht zugeordnete Folgen',missingInfo:'Lücken zwischen zugeordneten Folgen. Dateien können anderswo vorhanden sein.',noneMissing:'Keine Lücken in zugeordneten Folgen.',seeFiles:'Meine Dateien anzeigen',missingNumber:'Nicht zugeordnet',goWatching:'Laufend',goSeasons:'Staffeln',folder:'Ordner',unknownFile:'Unbekannte Folge'},
+ ja:{reviewEpisodes:'エピソードを確認',saved:'ローカルの関連付け',savedInfo:'オフラインでもこの端末に保存されます。',noSaved:'関連付けされた動画はありません。',openVideo:'ファイルを開く',unavailable:'ファイルを開けません。ディスクまたはNASを確認してください。',online:'ネットワーク接続あり',offline:'オフライン · ローカルデータ',exact:'作品名を特定',review:'確認が必要',noEpisode:'話数が不明',missing:'未関連付けの話数',missingInfo:'関連付け済み話数の間の欠番です。実ファイルの欠落を意味しません。',noneMissing:'関連付け内に欠番はありません。',seeFiles:'ファイルを見る',missingNumber:'未関連付け',goWatching:'視聴中',goSeasons:'シーズン',folder:'フォルダー',unknownFile:'話数不明'},
+ 'pt-BR':{reviewEpisodes:'Verificar meus episódios',saved:'Associações locais',savedInfo:'Salvas neste dispositivo, mesmo offline.',noSaved:'Nenhum vídeo associado ainda.',openVideo:'Abrir arquivo',unavailable:'Arquivo indisponível. Verifique o disco ou NAS.',online:'Conexão detectada',offline:'Offline · dados locais',exact:'Título reconhecido',review:'Confirmar',noEpisode:'Episódio incerto',missing:'Episódios não associados',missingInfo:'Lacunas entre episódios associados; não prova ausência de arquivos.',noneMissing:'Nenhuma lacuna nas associações.',seeFiles:'Ver meus arquivos',missingNumber:'Não associado',goWatching:'Em andamento',goSeasons:'Temporadas',folder:'Pasta',unknownFile:'Episódio desconhecido'},
+ 'zh-CN':{reviewEpisodes:'检查我的剧集',saved:'本地关联',savedInfo:'保存在本机，离线也可访问。',noSaved:'尚未关联视频。',openVideo:'打开文件',unavailable:'文件暂不可用，请检查磁盘或NAS。',online:'检测到网络',offline:'离线 · 本地数据',exact:'标题已匹配',review:'需要确认',noEpisode:'集数不确定',missing:'未关联的集数',missingInfo:'两集已关联视频之间的缺号，不代表视频不在其他位置。',noneMissing:'已关联集数之间没有缺号。',seeFiles:'查看我的文件',missingNumber:'未关联',goWatching:'观看中',goSeasons:'季度',folder:'文件夹',unknownFile:'未知集数'}
 };
 const lang=()=>window.ALM_DESIGN?.language?.()||'fr';
 const t=key=>(EXTRA[lang()]||EXTRA.en)[key]||(D[lang()]||D.en)[key]||D.en[key]||key;
@@ -103,7 +103,7 @@ function candidatesFor(file,cache){const key=catalogKey(file.titleGuess);if(!cac
 const summaries=new Map();
 let savedRows=[],airingItems=[],airingCheckedAt='',checkingFiles=false;
 const diskChecks=new Map();
-const stateLabels={fr:['Diffusions confirmées et fichiers locaux','Diffusé','Vu','Non vu','Associé · à vérifier','Fichier présent','Non associé','Fichier inaccessible ou ambigu','Vérifier les fichiers locaux','Vérification en cours…','Aucune diffusion récente confirmée.','Épisode suivant','Associer une vidéo','Dernier contrôle','Contrôle local terminé'],en:['Confirmed broadcasts and local files','Aired','Watched','Unwatched','Linked · not verified','File present','Not linked','File unavailable or ambiguous','Check local files','Checking…','No recent confirmed broadcasts.','Next episode','Link a video','Last checked','Local check complete'],es:['Emisiones y archivos locales','Emitido','Visto','No visto','Vinculado · sin verificar','Archivo presente','Sin vincular','Archivo no disponible o ambiguo','Verificar archivos locales','Verificando…','Sin emisiones confirmadas recientes.','Próximo episodio','Vincular vídeo','Última comprobación','Comprobación local completada'],de:['Bestätigte Ausstrahlungen und lokale Dateien','Ausgestrahlt','Gesehen','Ungesehen','Zugeordnet · ungeprüft','Datei vorhanden','Nicht zugeordnet','Datei fehlt oder ist mehrdeutig','Lokale Dateien prüfen','Prüfung läuft…','Keine bestätigten aktuellen Ausstrahlungen.','Nächste Folge','Video zuordnen','Zuletzt geprüft','Lokale Prüfung abgeschlossen'],ja:['放送済み話数とローカル動画','放送済み','視聴済み','未視聴','関連付け済み・未確認','ファイルあり','未関連付け','ファイル不明・利用不可','ローカル動画を確認','確認中…','最近の確定放送はありません。','次の話','動画を関連付ける','最終確認','ローカル確認完了'],'pt-BR':['Exibições confirmadas e arquivos locais','Exibido','Visto','Não visto','Associado · não verificado','Arquivo presente','Não associado','Arquivo indisponível ou ambíguo','Verificar arquivos locais','Verificando…','Nenhuma exibição recente confirmada.','Próximo episódio','Associar vídeo','Última verificação','Verificação local concluída'],'zh-CN':['已确认播出与本地文件','已播出','已观看','未观看','已关联 · 未验证','文件存在','未关联','文件不可用或有歧义','检查本地文件','检查中…','没有近期已确认播出。','下一集','关联视频','上次检查','本地检查完成']};
+const stateLabels={fr:['Diffusions confirmées et fichiers locaux','Diffusé','Vu','Non vu','Associé · à vérifier','Fichier présent','Non associé','Fichier inaccessible ou ambigu','Vérifier les fichiers locaux','Vérification en cours…','Aucune diffusion récente pour les animés associés à tes fichiers.','Épisode suivant','Associer une vidéo','Dernier contrôle','Contrôle local terminé'],en:['Confirmed broadcasts and local files','Aired','Watched','Unwatched','Linked · not verified','File present','Not linked','File unavailable or ambiguous','Check local files','Checking…','No recent broadcasts for anime linked to your files.','Next episode','Link a video','Last checked','Local check complete'],es:['Emisiones y archivos locales','Emitido','Visto','No visto','Vinculado · sin verificar','Archivo presente','Sin vincular','Archivo no disponible o ambiguo','Verificar archivos locales','Verificando…','Sin emisiones recientes de animes vinculados a tus archivos.','Próximo episodio','Vincular vídeo','Última comprobación','Comprobación local completada'],de:['Bestätigte Ausstrahlungen und lokale Dateien','Ausgestrahlt','Gesehen','Ungesehen','Zugeordnet · ungeprüft','Datei vorhanden','Nicht zugeordnet','Datei fehlt oder ist mehrdeutig','Lokale Dateien prüfen','Prüfung läuft…','Keine aktuellen Ausstrahlungen für Anime mit verknüpften Dateien.','Nächste Folge','Video zuordnen','Zuletzt geprüft','Lokale Prüfung abgeschlossen'],ja:['放送済み話数とローカル動画','放送済み','視聴済み','未視聴','関連付け済み・未確認','ファイルあり','未関連付け','ファイル不明・利用不可','ローカル動画を確認','確認中…','ファイルに紐づくアニメの最近の放送はありません。','次の話','動画を関連付ける','最終確認','ローカル確認完了'],'pt-BR':['Exibições confirmadas e arquivos locais','Exibido','Visto','Não visto','Associado · não verificado','Arquivo presente','Não associado','Arquivo indisponível ou ambíguo','Verificar arquivos locais','Verificando…','Nenhuma exibição recente de animes associados aos seus arquivos.','Próximo episódio','Associar vídeo','Última verificação','Verificação local concluída'],'zh-CN':['已确认播出与本地文件','已播出','已观看','未观看','已关联 · 未验证','文件存在','未关联','文件不可用或有歧义','检查本地文件','检查中…','关联本地文件的动画近期没有播出。','下一集','关联视频','上次检查','本地检查完成']};
 const st=i=>(stateLabels[lang()]||stateLabels.en)[i];
 const connectivity=()=>{const node=$('v220Connectivity');if(node){node.textContent=navigator.onLine===false?t('offline'):t('online');node.dataset.offline=String(navigator.onLine===false);}};
 function mapTitles(){
@@ -132,10 +132,17 @@ function renderSaved(){
  if($('v220SavedTitle'))$('v220SavedTitle').textContent=t('saved');
  if($('v220SavedIntro'))$('v220SavedIntro').textContent=t('savedInfo');
  if(!savedRows.length){host.append(el('p',t('noSaved'),'alm-v220-note'));return;}
- for(const item of savedRows.slice(-35).reverse()){
-  const anime=animeList().find(a=>Number(a.malId)===Number(item.malId));
+ const recent=savedRows.slice(-35).reverse();
+ const pending=new Set(recent.map(item=>Number(item.malId)));
+ const titles=new Map();
+ for(const anime of animeList()){
+  const id=Number(anime.malId);
+  if(pending.delete(id))titles.set(id,anime.title);
+  if(!pending.size)break;
+ }
+ for(const item of recent){
   const row=el('article',null,'alm-v220-saved'),desc=el('div');
-  desc.append(el('strong',anime?.title||item.filename));
+  desc.append(el('strong',titles.get(Number(item.malId))||item.filename));
   const parts=[item.filename,item.wholeWork?mc(3):item.episodeGuess?('E'+item.episodeGuess):t('unknownFile'),item.folder||''];
   desc.append(el('small',parts.filter(Boolean).join(' · ')));
   const button=el('button',t('openVideo'),'alm-v220-action');button.type='button';
@@ -147,8 +154,13 @@ function renderSaved(){
  }
  if(savedRows.length>35)host.append(el('p','+'+(savedRows.length-35)+' '+t('more'),'alm-v220-note'));
 }
+function focusLocalFiles(){
+ $('v220MissingBlock').open=false;
+ $('v220MediaChoose')?.focus();
+}
 function renderMissing(){
  const host=$('v220MissingRows');if(!host)return;
+ if($('v220ReviewLabel'))$('v220ReviewLabel').textContent=t('reviewEpisodes');
  if($('v220MissingTitle'))$('v220MissingTitle').textContent=t('missing');
  if($('v220MissingIntro'))$('v220MissingIntro').textContent=t('missingInfo');
  const gaps=window.ALM_V220_EPISODE_GAPS?.find(animeList(),[...summaries.values()])||[];
@@ -160,15 +172,18 @@ function renderMissing(){
   info.append(el('strong',gap.title));
   info.append(el('small',t('missingNumber')+': '+gap.missing.join(', ')+(gap.truncated?' …':'')+' · '+gap.from+'–'+gap.to));
   const button=el('button',t('seeFiles'),'alm-v220-action');button.type='button';
-  button.addEventListener('click',openImport);
+  button.addEventListener('click',focusLocalFiles);
   card.append(info,button);host.append(card);
  }
 }
-function confirmedRows(){
- const now=Math.floor(Date.now()/1000),all=new Map(animeList().map(a=>[Number(a.id),a])),unique=new Map();
+function confirmedRows(byId){
+ if(!airingItems.length||!summaries.size)return [];
+ const now=Math.floor(Date.now()/1000),all=byId||new Map(animeList().map(a=>[Number(a.id),a])),unique=new Map();
  for(const item of airingItems){
   const a=all.get(Number(item.animeId)),ep=Number(item.episode),at=Number(item.airingAt),mal=Number(a?.malId);
   if(!a||!Number.isSafeInteger(mal)||mal<1||!Number.isSafeInteger(ep)||ep<1||ep>999||item.estimated||!Number.isFinite(at)||at>now||at<now-7*86400)continue;
+  // Only compare airings for a title already linked locally. New episodes may still be missing.
+  if(!(summaries.get(mal)?.count>0))continue;
   unique.set(mal+':'+ep,{anime:a,malId:mal,episode:ep,airingAt:at});
  }
  return [...unique.values()].sort((a,b)=>b.airingAt-a.airingAt).slice(0,40);
@@ -179,18 +194,18 @@ function fileState(malId,episode){
  const checked=diskChecks.get(malId+':'+episode);
  return checked?checked.available?st(5):st(7):st(4);
 }
-function renderPossession(){
+function renderPossession(byId){
  const host=$('v220PossessionRows');if(!host)return;
  host.replaceChildren(el('h3',st(0)));
- const btn=$('v220CheckPossession');if(btn){btn.textContent=checkingFiles?st(9):st(8);btn.disabled=checkingFiles||!window.animeManager?.mediaCheckEpisodes;}
- const rows=confirmedRows();
- if(!rows.length){host.append(el('p',st(10),'alm-v220-note'));return;}
+ const rows=confirmedRows(byId);
+ const btn=$('v220CheckPossession');if(btn){btn.textContent=checkingFiles?st(9):st(8);btn.disabled=checkingFiles||!window.animeManager?.mediaCheckEpisodes||!rows.some(r=>summaries.get(r.malId)?.episodes?.includes(r.episode));}
+ if(!rows.length){if($('v220PossessionStatus'))$('v220PossessionStatus').textContent='';host.append(el('p',st(10),'alm-v220-note'));return;}
  for(const r of rows){
   const card=el('article',null,'alm-v220-possession-row'),body=el('div');
   body.append(el('strong',window.ALM_TITLES?.title?.(r.anime)||r.anime.title));
   const seen=Number(r.anime.episodesSeen)||0;
   body.append(el('small',labels(2)+' '+r.episode+' · '+st(1)+' · '+(seen>=r.episode?st(2):st(3))+' · '+fileState(r.malId,r.episode)));
-  const action=el('button',t('seeFiles'),'alm-v220-action');action.type='button';action.addEventListener('click',openImport);
+  const action=el('button',t('seeFiles'),'alm-v220-action');action.type='button';action.addEventListener('click',focusLocalFiles);
   card.append(body,action);host.append(card);
  }
  if(airingCheckedAt)host.append(el('p',st(13)+' : '+String(airingCheckedAt).slice(0,10),'alm-v220-note'));
@@ -205,6 +220,7 @@ async function checkPossession(){
  try{
   await refreshAiring();
   const requests=confirmedRows().filter(r=>summaries.get(r.malId)?.episodes?.includes(r.episode)).map(({malId,episode})=>({malId,episode}));
+  if(!requests.length)return;
   const result=await window.animeManager.mediaCheckEpisodes(requests);
   diskChecks.clear();for(const row of result||[])diskChecks.set(row.malId+':'+row.episode,row);
   if($('v220PossessionStatus'))$('v220PossessionStatus').textContent=st(14);
@@ -257,7 +273,7 @@ function renderAssociationState(){
    const badge=el('span',t('localBadge')+' ('+have.count+')','alm-v220-local-badge');
    card.querySelector('.card-body .meta')?.appendChild(badge);
   });
-  renderMissing();renderSaved();renderPossession();renderWatchingCards(byId);
+  renderMissing();renderSaved();renderPossession(byId);renderWatchingCards(byId);
 }
 async function choose(){
  if(mediaBusy)return;
@@ -269,6 +285,15 @@ async function choose(){
   scan=result;visible=40;resetCatalog();mediaDrafts.clear();mediaSelected.clear();if($('v220MediaBulkReport'))$('v220MediaBulkReport').textContent='';const catalogOK=await catalogFor((scan.files||[]).slice(0,visible).map(f=>f.titleGuess));mediaBusy=false;renderMedia();if(catalogOK===false)window.notifyApp?.(mc(4),'error');await refreshSummaries();
  }catch(error){showStatus(t('failed')+': '+(error?.message||'unknown'));}finally{mediaBusy=false;button.disabled=false;if(more)more.disabled=false;}
 }
+const reviewReasons={
+ fr:['Saisons contradictoires','Plage invalide','Épisode spécial','Résolution possible','Épisode au-delà du total connu'],
+ en:['Conflicting seasons','Invalid range','Special episode','Possible resolution','Episode exceeds known total'],
+ es:['Temporadas incompatibles','Intervalo no válido','Episodio especial','Posible resolución','Episodio superior al total'],
+ de:['Widersprüchliche Staffeln','Ungültiger Bereich','Sonderfolge','Mögliche Auflösung','Folge über Gesamtzahl'],
+ ja:['シーズンが不一致','話数範囲が無効','特別編','解像度の可能性','総話数を超過'],
+ 'pt-BR':['Temporadas conflitantes','Intervalo inválido','Episódio especial','Possível resolução','Episódio acima do total'],
+ 'zh-CN':['季度冲突','范围无效','特别篇','可能是分辨率','超过已知总集数']
+};
 function makeMediaDraft(file,match,candidate){return {selected:match,term:'',season:String(file.seasonGuess||0),episode:file.episodeGuess?String(file.episodeGuess):'',end:file.episodeEndGuess>file.episodeGuess?String(file.episodeEndGuess):'',wholeWork:file.wholeWork===true,status:'Plan to Watch',candidate:candidate||null,safeMatch:false};}
 function mediaCorrection(draft,sourceScan){
  if(!draft||!sourceScan||draft.season==='')return null;
@@ -333,16 +358,51 @@ async function associateDraft(file,draft,sourceScan,known,created){
  const association=await window.animeManager.mediaAssociate(file.index,chosenId,correction);if(!association?.key)throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
  file.linkedKey=association.key;file.linkedMalId=chosenId;file.seasonGuess=correction.season;file.episodeGuess=correction.episode;file.episodeEndGuess=association.episodeEndGuess||0;file.wholeWork=correction.wholeWork;
  mediaDrafts.delete(file.index);mediaSelected.delete(file.index);
+ return association.receipt;
 }
 async function finishMediaChange(changed,created){
  if(created.size)try{await window.reloadAnimeLibrary?.();}catch(error){window.notifyApp?.(String(error.message||error),'error');}
  if(changed){diskChecks.clear();await refreshSummaries();window.dispatchEvent(new Event('alm:source-links-changed'));}
 }
+const batchCopy={
+ fr:['Annuler les associations','Retirer uniquement ces liens ? Les vidéos et les fiches de la bibliothèque seront conservées.','Lien modifié, absent ou favori. Aucune association retirée.','Associations retirées'],
+ en:['Undo links','Remove only these links? Videos and library records will be kept.','A link changed, is missing or is a favorite. No links removed.','Links removed'],
+ es:['Deshacer asociaciones','¿Quitar solo estos vínculos? Se conservarán los vídeos y las fichas.','Un vínculo ha cambiado, falta o es favorito. No se ha quitado ninguno.','Vínculos eliminados'],
+ de:['Verknüpfungen rückgängig machen','Nur diese Verknüpfungen entfernen? Videos und Bibliothekseinträge bleiben erhalten.','Eine Verknüpfung wurde geändert, fehlt oder ist ein Favorit. Keine entfernt.','Verknüpfungen entfernt'],
+ ja:['関連付けを元に戻す','これらの関連付けだけを解除しますか？動画とライブラリの項目は保持されます。','変更済み、不明、またはお気に入りの関連付けがあります。解除していません。','解除した関連付け'],
+ 'pt-BR':['Desfazer vínculos','Remover somente estes vínculos? Os vídeos e os títulos da biblioteca serão mantidos.','Um vínculo mudou, está ausente ou é favorito. Nenhum vínculo removido.','Vínculos removidos'],
+ 'zh-CN':['撤销关联','仅移除这些关联？视频和媒体库条目将保留。','有关联已更改、不存在或已收藏。未移除任何关联。','已移除关联']
+};
+function offerUndo(report,sourceScan,linked){
+ if(!linked.length||!linked.every(item=>item.receipt)||!window.animeManager.mediaUndoBatch)return;
+ const copy=batchCopy[lang()]||batchCopy.en;
+ const button=el('button',copy[0]+' · '+linked.length,'alm-v220-action');
+ button.type='button';button.dataset.undoMedia='true';
+ button.addEventListener('click',async()=>{
+  if(mediaBusy||scan!==sourceScan)return;
+  mediaBusy=true;
+  const restore=lockMediaControls();
+  try{
+   const summary=linked.slice(0,12).map(({file})=>file.filename).join('\n');
+   if(!await confirmApp(copy[1]+'\n'+summary+(linked.length>12?'\n… +'+(linked.length-12):''),copy[0],copy[0]))return;
+   const result=await window.animeManager.mediaUndoBatch(sourceScan.scanId,linked.map(({file,receipt})=>({index:file.index,receipt})));
+   if(!result?.ok){window.notifyApp?.(copy[2],'error');return;}
+   for(const {file,initial,draft} of linked){
+    Object.assign(file,initial,{linkedKey:'',linkedMalId:0});
+    mediaDrafts.set(file.index,draft);mediaSelected.delete(file.index);
+   }
+   button.replaceWith(document.createTextNode(' · '+copy[3]+' · '+linked.length));
+   await finishMediaChange(true,new Set());
+  }catch{window.notifyApp?.(copy[2],'error');}
+  finally{mediaBusy=false;restore();renderMedia();}
+ });
+ report.append(document.createTextNode(' '),button);
+}
 async function associateAllMedia(){
  if(mediaBusy||!scan||!mediaSelected.size)return;
  const sourceScan=scan,selected=sourceScan.files.filter(file=>mediaSelected.has(file.index)).map(file=>({file,draft:mediaDrafts.get(file.index)})).filter(({file,draft})=>readyDraft(file,draft,sourceScan));
  if(!selected.length)return;
- mediaBusy=true;const restore=lockMediaControls(),created=new Set(),known=new Set(animeList().map(a=>Number(a.malId))),failed=[];let linked=0;
+ mediaBusy=true;const restore=lockMediaControls(),created=new Set(),known=new Set(animeList().map(a=>Number(a.malId))),failed=[],undo=[];let linked=0;
  const status=window.ALM_WATCH_STATUS;
  try{
   // A single confirmation is explicit. Existing entries are never overwritten.
@@ -353,13 +413,18 @@ async function associateAllMedia(){
   if(!await confirmApp(selected.length+' '+t('filesFound')+' · '+unique.size+' '+bulkLabel('bulkAdded','Library additions')+'\n'+summary+(selected.length>12?'\n… +'+(selected.length-12):''),bulkLabel('bulkAssociate','Link selected'),bulkLabel('bulkConfirm','Confirm associations')))return;
   for(const {file,draft} of selected){
    if(scan!==sourceScan)break;
-   try{await associateDraft(file,draft,sourceScan,known,created);linked++;}catch(error){failed.push({file:file.filename,error:String(error.message||error)});}
+   try{
+    const initial={episodeGuess:file.episodeGuess,episodeEndGuess:file.episodeEndGuess,seasonGuess:file.seasonGuess,wholeWork:file.wholeWork};
+    const receipt=await associateDraft(file,draft,sourceScan,known,created);
+    undo.push({file,initial,draft,receipt});linked++;
+   }catch(error){failed.push({file:file.filename,error:String(error.message||error)});}
    $('v220MediaBulkReport').textContent=(linked+failed.length)+' / '+selected.length;
    await new Promise(resolve=>setTimeout(resolve,0));
   }
  }finally{
   await finishMediaChange(linked>0,created);mediaBusy=false;restore();renderMedia();
   const report=$('v220MediaBulkReport');if(linked||failed.length){report.replaceChildren(document.createTextNode(bulkLabel('bulkLinked','Files linked')+': '+linked+' · '+bulkLabel('bulkAdded','Library additions')+': '+created.size+' · '+bulkLabel('bulkFailed','Failures')+': '+failed.length));
+   offerUndo(report,sourceScan,undo);
    if(failed.length){const details=el('details'),summary=el('summary',bulkLabel('bulkFailureDetails','Failure details'));details.append(summary);for(const row of failed)details.append(el('p',row.file+' — '+row.error));report.append(details);}
   }
  }
@@ -390,6 +455,14 @@ function renderMedia(){
    proposal?.candidates?.length?t('review')+': '+proposal.candidates.slice(0,3).map(a=>a.title).join(' / '):
    t('unknown'),'alm-v220-caption');
   const actions=el('div',null,'alm-v220-media-actions');
+  const note=proposal?.reason||file.reviewReason;
+  if(!current&&note==='identity'){
+   const messages={fr:'Année ou identifiant à vérifier',en:'Check year or ID',es:'Revisa el año o el ID',de:'Jahr oder ID prüfen',ja:'年またはIDを確認', 'pt-BR':'Verifique o ano ou o ID','zh-CN':'请核对年份或编号'};
+   caption.prepend((messages[lang()]||messages.en)+' · ');
+  }
+  if(!current&&(file.yearGuess||file.malIdGuess))caption.append(' · '+[file.yearGuess,file.malIdGuess?'MAL #'+file.malIdGuess:''].filter(Boolean).join(' · '));
+  const reasonIndex=['season','range','special','resolution','total'].indexOf(note);
+  if(!current&&reasonIndex>=0)caption.prepend((reviewReasons[lang()]||reviewReasons.en)[reasonIndex]+' · ');
   const draft=mediaDrafts.get(file.index)||makeMediaDraft(file,match,row);
   draft.safeMatch=proposal?.confidence==='high'&&Number(proposal.malId)===Number(draft.selected);
   mediaDrafts.set(file.index,draft);
@@ -559,17 +632,17 @@ async function loadSequels(){
  finally{sequelBusy=false;}
 }
 async function refreshScheduledCaches(){
- const cockpit=$('cockpitPage'),seasons=$('seasonNewsPage');
- const cockpitVisible=cockpit&&!cockpit.classList.contains('hidden'),seasonsVisible=seasons&&!seasons.classList.contains('hidden');
- if(document.hidden||maintenanceBusy||!cockpitVisible&&!seasonsVisible)return;
- if(cockpitVisible&&(sequelSaving||sequelBusy||$('v220SequelRows')?.contains(document.activeElement)||$('animePeekDialog')?.open))return;
+ const cockpit=$('cockpitPage');
+ const cockpitVisible=cockpit&&!cockpit.classList.contains('hidden');
+ if(document.hidden||maintenanceBusy||!cockpitVisible)return;
+ if(sequelSaving||sequelBusy||$('v220SequelRows')?.contains(document.activeElement)||$('animePeekDialog')?.open)return;
  maintenanceBusy=true;
  try{
   const response=await fetch('/api/maintenance/status',{cache:'no-store'});if(!response.ok)return;
   const state=await response.json(),next=JSON.stringify(['seasons','catalog'].map(key=>state.tasks?.[key]?.lastSuccess||''));
   const changed=maintenanceStamp!==null&&maintenanceStamp!==next;
   maintenanceStamp=next;
-  if(changed){if(cockpitVisible)await loadSequels();if(seasonsVisible)await refreshAiring();}
+  if(changed)await loadSequels();
  }catch{}finally{maintenanceBusy=false;}
 }
 function loadSequelsAfter(){return new Promise(resolve=>setTimeout(()=>{loadSequels().finally(resolve);},0));}
@@ -601,9 +674,10 @@ function init(){
  $('v220MediaMore')?.addEventListener('click',async()=>{if(mediaBusy||!scan)return;const sourceScan=scan,start=visible,chooser=$('v220MediaChoose'),more=$('v220MediaMore');mediaBusy=true;chooser.disabled=true;more.disabled=true;
   try{const ok=await catalogFor((scan.files||[]).slice(start,start+40).map(f=>f.titleGuess));if(scan===sourceScan){visible+=40;if(!ok)window.notifyApp?.(mc(4),'error');}}
   finally{mediaBusy=false;chooser.disabled=false;more.disabled=false;if(scan===sourceScan)renderMedia();}});
- $('navSeasonNews')?.addEventListener('click',()=>{renderMissing();void refreshAiring();});
+ const review=$('v220MissingBlock');
+ review?.addEventListener('toggle',()=>{if(review.open)void refreshAiring();});
+ $('importDialog')?.addEventListener('close',()=>{if(review)review.open=false;});
  $('v220CheckPossession')?.addEventListener('click',checkPossession);
- const seasons=$('seasonNewsPage');if(seasons&&typeof MutationObserver==='function'){const observer=new MutationObserver(()=>{if(!seasons.classList.contains('hidden'))void refreshAiring();});observer.observe(seasons,{attributes:true,attributeFilter:['class']});observers.push(observer);}
  $('v220GoWatching')?.addEventListener('click',()=>document.querySelector('.nav-item[data-filter="Watching"]')?.click());
  $('v220GoSeasons')?.addEventListener('click',()=>$('navSeasonNews')?.click());
  window.addEventListener('alm:airing-cache-changed',event=>{airingItems=Array.isArray(event.detail?.items)?event.detail.items:[];airingCheckedAt=event.detail?.checkedAt||'';renderPossession();});
@@ -624,7 +698,7 @@ function init(){
  });
  window.addEventListener('alm:language-changed',translate);
  window.addEventListener('online',connectivity);window.addEventListener('offline',connectivity);
- const cachePoll=setInterval(()=>{if(!document.hidden&&seasons&&!seasons.classList.contains('hidden'))void refreshAiring();void refreshScheduledCaches();},120000);
+ const cachePoll=setInterval(()=>{if(!document.hidden&&review?.open&&review.getClientRects().length)void refreshAiring();void refreshScheduledCaches();},120000);
  window.addEventListener('pagehide',event=>{if(event.persisted)return;clearInterval(cachePoll);if(associationFrame)cancelAnimationFrame(associationFrame);associationFrame=0;for(const observer of observers)observer.disconnect();resetCatalog();},{once:true});
  translate();void refreshSummaries();
 }

@@ -1,3 +1,6 @@
+const offlinePolicy=require('./lib/local-only');
+const strictLocal=offlinePolicy.start(process.env.ALM_DATA_DIR||require('node:path').join(__dirname,'data'));
+if(strictLocal)global.fetch=offlinePolicy.engineFetch(global.fetch);
 const desktopSession = require('./lib/desktop-session');
 const desktopCredentials = desktopSession.take();
 const engineConfigKey = () => desktopCredentials ? desktopCredentials.configKey : process.env.ALM_CONFIG_KEY;
@@ -107,7 +110,7 @@ aniListFetch.configurePauseFile(path.join(DATA_DIR, "cache", "anilist-cooldown.j
 // Current documented degraded quota: 30/min with an additional burst limiter.
 // A single paced start queue is shared by all actual provider traffic.
 if(process.env.ALM_RELEASE_SMOKE!=="1")aniListFetch.configurePacing();
-const albumCovers=require('./lib/cover-cache').createCoverCache({directory:IMAGES_DIR});
+const albumCovers=require('./lib/cover-cache').createCoverCache({directory:IMAGES_DIR,library:()=>db.getAllAnimes()});
 const automation=require('./lib/library-automation').createAutomation(DATA_DIR);
 // One FIFO for review mutations and crossed startup/restore writers. Progress stays available.
 const mediaReviewQueue={tail:Promise.resolve(),run(task){const work=this.tail.then(task);this.tail=work.catch(()=>{});return work;}};
@@ -136,6 +139,7 @@ app.use(localRequestGuard);
 if (desktopCredentials) app.use(['/api','/images'],desktopSession.guard(desktopCredentials.token));
 app.use((req,res,next)=>{
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' blob: https:; connect-src 'self' https://duzwwoyqproxpytmfzdx.supabase.co https://challenges.cloudflare.com; font-src 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  if(strictLocal)res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   const isApi=/^\/api(?:\/|$)/i.test(req.path);
   if(isApi)res.setHeader('Cache-Control','private, no-store');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
@@ -150,6 +154,7 @@ app.use((req,res,next)=>{
 app.use(createLimiter());
 app.use(express.json({limit:'20mb'}));
 app.use('/api', (req,res,next)=>{const size=Buffer.byteLength(JSON.stringify(req.body||{}));const bulk=/^\/api\/(?:animes|import|backup|restore|library\/\d+\/notebook)/.test(req.originalUrl);if(!bulk&&size>256*1024)return res.status(413).json({code:'ALM_REQUEST_SIZE'});next();});
+if(desktopCredentials)require('./lib/local-playback').mountPlayback(app,path.dirname(DATA_DIR));
 app.use("/images", express.static(IMAGES_DIR));
 // The complete 1080p clip is a separately packaged resource on desktop builds.
 // This avoids placing a large, random-access video inside ASAR and makes its
@@ -221,18 +226,22 @@ function writeAnimes(animes) {
 function commitImportedLibrary(before,proposed){
  const old=new Map(before.map(a=>[Number(a.id),a])),latest=readAnimes(),current=new Map(latest.map(a=>[Number(a.id),a]));
  const personal=['title','customTitle','score','status','episodesSeen','notes','personalJournal','watchEvents','completedOn','seriesSeasonStatuses','seasonStatusExplicit','episodesSeenExplicit','manualMetadata','associationResolution','progressResolution','betaseriesEpisode','betaseriesSourceRow','unallocatedEpisodes','automationDecision','followReleases','completionPending','seriesGroupTitle','seriesSeparate','manualSeasonNumber','needsSequelCheck','progressWarning'];
+ // Reserve both ranges before reassigning an ID taken during a yield.
+ // The next proposed row may already own the ID just above the live maximum.
+ let freeId=Math.max(nextId(latest),nextId(proposed));
  const merged=[];
  for(const row of proposed){
   const baseline=old.get(Number(row.id)),now=current.get(Number(row.id));
   if(baseline&&!now)continue; // A deletion during a network wait must win.
   if(baseline&&now){
    const next={...now,...row};for(const key of personal)if(JSON.stringify(now[key])!==JSON.stringify(baseline[key])){if(Object.hasOwn(now,key))next[key]=now[key];else delete next[key];}
-   if(String(now.malId||'')!==String(baseline.malId||'')){merged.push(now);continue;}
+   if(['malId','anilistId'].some(key=>String(now[key]||'')!==String(baseline[key]||''))){merged.push(now);continue;}
    merged.push(metadataPreferences.preserve(now,next));current.delete(Number(row.id));
-  }else{const next={...row};if(current.has(Number(next.id)))next.id=nextId([...latest,...merged]);merged.push(next);}
+  }else{const next={...row};if(current.has(Number(next.id)))next.id=freeId++;merged.push(next);}
  }
  for(const [id,row]of current)if(!old.has(id))merged.push(row);
  writeAnimes(merged);
+ return latest;
 }
 async function readAnimesAsync(captureBaseline=true) {
   await db.whenReady();
@@ -1322,20 +1331,21 @@ async function upsertPendingMediaReviewsUnlocked(items) {
   };
 }
 
-async function markPendingMediaReviewDecision(...args){return mediaReviewQueue.run(()=>markPendingMediaReviewDecisionUnlocked(...args));}
-async function markPendingMediaReviewDecisionUnlocked(key, decision, patch = {}) {
-  const state = await readMediaReviewState();
-  const index = state.pendingImports.findIndex(item => item.key === key);
-  if (index < 0) return null;
-  state.pendingImports[index] = {
-    ...state.pendingImports[index],
-    ...patch,
-    state: decision === "delete" ? "deleted" : (patch.state || decision),
-    decision,
-    updatedAt: new Date().toISOString()
-  };
-  await writeMediaReviewState(state);
-  return state.pendingImports[index];
+async function markImportedMediaReviews(approved) {
+  if (!approved.length) return;
+  const keys = new Set(approved.map(mediaReviewImportKey));
+  // One serialized read/modify/write for the batch, even on a large import.
+  return mediaReviewQueue.run(async () => {
+    const state = await readMediaReviewState();
+    const at = new Date().toISOString();
+    let changed = false;
+    for (const item of state.pendingImports) {
+      if (!keys.has(item.key) || item.state === "imported") continue;
+      Object.assign(item, { state: "imported", decision: "imported", updatedAt: at, importedAt: at });
+      changed = true;
+    }
+    if (changed) await writeMediaReviewState(state);
+  });
 }
 
 function mediaReviewLibraryFingerprint(animes) {
@@ -3487,7 +3497,7 @@ app.get('/api/cover-cache/:malId', async (req,res)=>{
  if(!Number.isSafeInteger(id)||id<1||id>100000000)return res.status(400).end();
  const source=ownedCoverSource(id);
  if(!source)return res.status(404).end();
- const file=await albumCovers.get(source,{offline:process.env.ALM_RELEASE_SMOKE==='1'});
+ const file=await albumCovers.get(source,{offline:strictLocal||process.env.ALM_RELEASE_SMOKE==='1'});
  if(!file)return res.status(404).end();
  res.set('Cache-Control','private, no-cache');
  res.set('X-Content-Type-Options','nosniff');
@@ -7421,8 +7431,7 @@ app.post("/api/import/xml", checkedUpload(upload, "xml").single("file"), async (
 
     const animes = await readAnimesAsync();
     const importBefore = JSON.parse(JSON.stringify(animes));
-    const byTitle = new Map(animes.map(a => [normalizeTitle(a.title), a]));
-    const byMal = new Map(animes.filter(a=>a.malId).map(a=>[String(a.malId),a]));
+    const libraryIndex = require('./lib/import-library-index').createImportIndex(animes);
 
     let added = 0;
     let updated = 0;
@@ -7432,29 +7441,13 @@ app.post("/api/import/xml", checkedUpload(upload, "xml").single("file"), async (
 
     for (let i = 0; i < imported.length; i++) {
       const incoming = imported[i];
-      const key = normalizeTitle(incoming.title);
-      const titleMatch=byTitle.get(key);
-      const existing = incoming.malId ? byMal.get(String(incoming.malId)) || (titleMatch && seasonResolver.sameSeason(titleMatch,incoming) ? titleMatch : null) : titleMatch;
-
-      if (existing) {
-        const index = animes.findIndex(a => Number(a.id) === Number(existing.id));
-        if (index >= 0) {
-          animes[index] = mergeImportedAnime(animes[index],incoming,overwrite);
-          const merged = animes[index];
-          merged.notes = require('./lib/notebook-model').mergeNotes(existing.notes, incoming.notes);
-          byTitle.set(normalizeTitle(merged.title), merged);
-          if (merged.malId) byMal.set(String(merged.malId), merged);
-          updated++;
-        } else {
-          ignored++;
-        }
-      } else {
-        incoming.id = nextId(animes);
-        animes.push(incoming);
-        byTitle.set(key, incoming);
-        if(incoming.malId)byMal.set(String(incoming.malId),incoming);
-        added++;
-      }
+      const action = libraryIndex.apply(incoming, (existing, row) => {
+        const merged = mergeImportedAnime(existing, row, overwrite);
+        merged.notes = require('./lib/notebook-model').mergeNotes(existing.notes, row.notes);
+        return merged;
+      });
+      if (action === 'added') added++;
+      else updated++;
 
       if (i % 25 === 0 || i === imported.length - 1) {
         setXmlImportProgress(progressId, { status: "running", phase: "merge", done: i + 1, total: imported.length, current: incoming.title });
@@ -7865,7 +7858,7 @@ app.post("/api/import/csv/preview", checkedUpload(upload, "csv").single("file"),
       workerResult = await new Promise((resolve, reject) => {
         const worker = new Worker(path.join(__dirname, "csv-worker.js"), {
           env: {},
-          workerData: { rows, matchingCache, betaFastCache, config: {malClientId:readConfig().malClientId || process.env.ALM_MAL_CLIENT_ID || ''}, dataDir: DATA_DIR, networkBudgetMs:Number(process.env.ALM_CSV_ANALYSIS_NETWORK_BUDGET_MS)||undefined }
+          workerData: { localOnly:strictLocal, rows, matchingCache, betaFastCache, config: {malClientId:readConfig().malClientId || process.env.ALM_MAL_CLIENT_ID || ''}, dataDir: DATA_DIR, networkBudgetMs:Number(process.env.ALM_CSV_ANALYSIS_NETWORK_BUDGET_MS)||undefined }
         });
         job.worker = worker;
         let settled = false;
@@ -8109,9 +8102,7 @@ async function executeCsvImport(req,res){
 
     const animes = readAnimes();
     const importBefore=JSON.parse(JSON.stringify(animes));
-    const byTitle = new Map(animes.map(a => [normalizeTitle(a.title), a]));
-    const byMalId = new Map(animes.filter(a => a?.malId).map(a => [String(a.malId), a]));
-    const byAniListId = new Map(animes.filter(a => a?.anilistId).map(a => [String(a.anilistId), a]));
+    const libraryIndex = require('./lib/import-library-index').createImportIndex(animes);
 
     let added = 0;
     let updated = 0;
@@ -8139,31 +8130,9 @@ async function executeCsvImport(req,res){
         progressionToReview++;
       }
 
-      const key = normalizeTitle(incoming.title);
-      const malKey = incoming.malId ? String(incoming.malId) : "";
-      const aniListKey = incoming.anilistId ? String(incoming.anilistId) : "";
-      const existing = (malKey && byMalId.get(malKey)) || (aniListKey && byAniListId.get(aniListKey)) || byTitle.get(key) || animes.find(a=>seasonResolver.sameSeason(a,incoming));
-
-      if (existing) {
-        const existingIndex = animes.findIndex(a => Number(a.id) === Number(existing.id));
-        if (existingIndex >= 0) {
-          animes[existingIndex] = mergeImportedAnime(animes[existingIndex], incoming, overwrite);
-          const merged = animes[existingIndex];
-          if (merged?.title) byTitle.set(normalizeTitle(merged.title), merged);
-          if (merged?.malId) byMalId.set(String(merged.malId), merged);
-          if (merged?.anilistId) byAniListId.set(String(merged.anilistId), merged);
-          updated++;
-        } else {
-          ignored++;
-        }
-      } else {
-        incoming.id = nextId(animes);
-        animes.push(incoming);
-        byTitle.set(key, incoming);
-        if (malKey) byMalId.set(malKey, incoming);
-        if (aniListKey) byAniListId.set(aniListKey, incoming);
-        added++;
-      }
+      const action = libraryIndex.apply(incoming, (existing, row) => mergeImportedAnime(existing, row, overwrite));
+      if (action === 'added') added++;
+      else updated++;
 
       if ((index + 1) % 12 === 0 || index + 1 === selected.length) {
         await yieldToEventLoop();
@@ -8193,19 +8162,14 @@ async function executeCsvImport(req,res){
       current: "Enregistrement final de la bibliothèque…"
     });
 
-    commitImportedLibrary(importBefore,animes);
-    const persisted=readAnimes(),beforeIds=new Set(importBefore.map(a=>Number(a.id)));
-    added=persisted.filter(a=>!beforeIds.has(Number(a.id))).length;
-    updated=persisted.filter(a=>beforeIds.has(Number(a.id))&&JSON.stringify(a)!==JSON.stringify(importBefore.find(b=>Number(b.id)===Number(a.id)))).length;
+    const beforeCommit=commitImportedLibrary(importBefore,animes);
+    const persisted=readAnimes(),beforeById=new Map(beforeCommit.map(a=>[Number(a.id),a]));
+    added=persisted.filter(a=>!beforeById.has(Number(a.id))).length;
+    updated=persisted.filter(a=>beforeById.has(Number(a.id))&&JSON.stringify(a)!==JSON.stringify(beforeById.get(Number(a.id)))).length;
     progressionToReview=completionIssueItems(persisted).filter(a=>a.kind==='progress'||a.kind==='season').length;
     automation.record('import-reconciliation',importBefore,persisted);
 
-    for (const rawItem of approvedRaw) {
-      await markPendingMediaReviewDecision(mediaReviewImportKey(rawItem), "imported", {
-        state: "imported",
-        importedAt: new Date().toISOString()
-      });
-    }
+    await markImportedMediaReviews(approvedRaw);
 
     setCsvImportProgress(progressId, job, {
       status: "done",
@@ -11919,6 +11883,7 @@ function isBlockedNewsArticleHost(hostname) {
 }
 
 async function assertPublicNewsUrl(rawUrl) {
+  offlinePolicy.assertOnline();
   const parsed = new URL(String(rawUrl || "").trim());
   if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Protocole de source non autorisé.");
   if (parsed.username || parsed.password || parsed.port && !["80","443"].includes(parsed.port)) throw new Error("Identifiants ou port URL non autorisés.");
@@ -12179,9 +12144,15 @@ const maintenance=require('./lib/maintenance').createMaintenance({directory:DATA
  catalog:async()=>{await db.whenReady();if(metadataAutonomousJob)return {ok:true,skipped:true,reason:'already-running'};const remote=isMetadataRemoteConfigured()?await almMetadataRemoteSync({startup:true,force:true}):null;if(remote?.ok&&!remote.skipped)return remote;return runMetadataAutonomousUpdate({force:true,wait:true});},
  application:async({settings})=>maintenanceUpdate(settings)
 }});
-if(process.env.ALM_RELEASE_SMOKE!=='1'&&process.env.ALM_MAINTENANCE_MODE!=='1')maintenance.start();
+if(!strictLocal&&process.env.ALM_RELEASE_SMOKE!=='1'&&process.env.ALM_MAINTENANCE_MODE!=='1')maintenance.start();
 app.get('/api/maintenance/status',(_req,res)=>res.json(maintenance.state()));
-app.post('/api/maintenance/run',(_req,res)=>{maintenance.run({force:true}).catch(error=>console.warn('[maintenance]',error.message));res.status(202).json({ok:true});});
+app.post('/api/maintenance/run',(req,res)=>{
+ const task=req.body?.task;
+ if(task!==undefined&&!['news','seasons','catalog','application'].includes(task))return res.status(400).json({error:'ALM_MAINTENANCE_TASK'});
+ if(maintenance.state().running)return res.status(409).json({error:'ALM_MAINTENANCE_BUSY'});
+ maintenance.run({force:true,task}).catch(error=>console.warn('[maintenance]',error.message));
+ res.status(202).json({ok:true});
+});
 app.put('/api/maintenance/settings',(req,res)=>{try{res.json(maintenance.configure(req.body||{}));}catch(error){res.status(409).json({error:error.message});}});
 
 
@@ -13517,7 +13488,7 @@ const libraryStartupReady = dbReady.then(async () => {
   await db.prepareMetadataTitleIndex();
   if(runtimeStopping)return;
   try{upgradeLocalCollection();}catch(error){console.warn('['+PRODUCT_RELEASE.publicVersion+'] Réparation locale différée :',error.message);}
-  if(process.env.ALM_MAINTENANCE_MODE!=='1')await startLibraryAutomation(legacyImportedIds);
+  if(!strictLocal&&process.env.ALM_MAINTENANCE_MODE!=='1')await startLibraryAutomation(legacyImportedIds);
   if(process.env.ALM_MAINTENANCE_MODE==='1')return;
   metadataStartupTimer = setTimeout(() => {
     metadataStartupTimer = null;

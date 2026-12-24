@@ -88,7 +88,14 @@
       more?`<p class="memory-page-hint">${escape(t('moreInNotebook',{count:more}))}</p>`:''].join('');
     return `<article class="memory-card" data-memory-id="${id}"><div class="memory-card-head"><button type="button" class="memory-card-cover" data-memory-detail="${id}" aria-label="${escape(t('openAnime',{title:name}))}"><span aria-hidden="true">✧</span>${cover(row)}</button><div class="memory-card-heading"><h2><button type="button" class="memory-card-title" data-memory-detail="${id}" translate="no">${escape(name)}</button></h2><small>${facts.map(escape).join(' · ')}</small><span class="memory-card-origin">${escape(origin)}</span></div></div><div class="memory-card-content">${content}</div><button type="button" data-memory-open="${id}">${escape(t('editMemory'))}</button></article>`;
   }
+  const moreLabels={fr:'Plus de filtres',en:'More filters',es:'Más filtros',de:'Weitere Filter',ja:'詳細な絞り込み','pt-BR':'Mais filtros','zh-CN':'更多筛选'};
+  function filterLabel(){
+    const button=$('memoryPageMore');if(!button)return;
+    const active=['memoryPageNotebook','memoryPageGenre','memoryPageReleaseYear','memoryPageYear'].filter(id=>value(id)).length+Number(!!$('memoryPageAutomatic')?.checked);
+    button.textContent=(moreLabels[locale()]||moreLabels.en)+(active?' ('+active+')':'');
+  }
   function update() {
+    filterLabel();
     if (!$('memoryPageEntries') || loading) return;
     const query = textKey(value('memoryPageSearch')), year = Number(value('memoryPageYear'))||0, kind = value('memoryPageFilter')||'all', status = value('memoryPageStatus'), notebook = value('memoryPageNotebook'), genre = value('memoryPageGenre'), releaseYear = value('memoryPageReleaseYear'), sort = value('memoryPageSort')||'az', showAutomatic = !!$('memoryPageAutomatic')?.checked;
     const key = JSON.stringify([query,year,kind,status,notebook,genre,releaseYear,sort,showAutomatic]);
@@ -99,7 +106,7 @@
       const chosenAwards = year ? item.awards.filter(award=>Number(award.year)===year) : item.awards;
       if (year && !chosenAwards.length) return [];
       const note = kind==='all'||kind==='notes' ? item.note : '', episodes = kind==='all'||kind==='episodes' ? item.episodes : [], awards = kind==='all'||kind==='awards' ? chosenAwards : [], automatic = showAutomatic&&(kind==='all'||kind==='automatic') ? item.automatic : [];
-      const searchParts = [item.row.title,item.row.titleEn,item.row.titleJa,...Object.values(item.row.localizedTitles||{}),note,...episodes.flatMap(v=>[v.title,v.text,v.number]),...awards.flatMap(v=>[v.text,v.year])];
+      const searchParts = query ? [item.row.title,item.row.titleEn,item.row.titleJa,...Object.values(item.row.localizedTitles||{}),note,...episodes.flatMap(v=>[v.title,v.text,v.number]),...awards.flatMap(v=>[v.text,v.year])] : null;
       // Count annotations that this same selection/search could reveal. A query
       // with no matches must not advertise unrelated hidden notebooks.
       if (!showAutomatic && kind==='all' && item.automatic.length && (!query || textKey([...searchParts,...item.automatic.map(v=>v.text)].join(' ')).includes(query))) hiddenAutomatic += item.automatic.length;
@@ -122,7 +129,10 @@
     filteredCount=visibleRows.length;
     const counts=visibleRows.reduce((count,item)=>({notes:count.notes+(item.note?1:0),episodes:count.episodes+item.episodes.length,awards:count.awards+item.awards.length,automatic:count.automatic+item.automatic.length}),{notes:0,episodes:0,awards:0,automatic:0});
     const pages=Math.max(1,Math.ceil(filteredCount/PER_PAGE));page=Math.max(1,Math.min(page,pages));
-    $('memoryPageSummary').textContent=filteredCount+' · '+t('summary',counts)+(counts.automatic?' · '+t('automaticSummary',{count:counts.automatic}):'');
+    const totals=locale()==='fr'
+      ?[counts.notes+' commentaire'+(counts.notes>1?'s':''), counts.episodes+(counts.episodes>1?' épisodes marquants':' épisode marquant'), counts.awards+(counts.awards>1?' choix annuels':' choix annuel')].join(' · ')
+      :t('summary',counts);
+    $('memoryPageSummary').textContent=(locale()==='fr'?filteredCount+(filteredCount>1?' animés':' animé'):filteredCount)+' · '+totals+(counts.automatic?' · '+t('automaticSummary',{count:counts.automatic}):'');
     $('memoryPageEntries').innerHTML=filteredCount?visibleRows.slice((page-1)*PER_PAGE,page*PER_PAGE).map(entry).join(''):`<div class="memory-page-empty"><span aria-hidden="true">✧</span><p>${escape(t('empty'))}</p></div>`;
     // Keep failed managed covers connected: beta45 owns the bounded same-origin
     // retry after reconnect. The placeholder remains behind the hidden image.
@@ -150,12 +160,19 @@
     } finally {if(version===requestVersion)$('memoryPageEntries').setAttribute('aria-busy','false');}
   }
   function labels() {
+    filterLabel();
     document.querySelectorAll('#memoryPage [data-notebook-text],#navMemories [data-notebook-text]').forEach(node=>node.textContent=t(node.dataset.notebookText));
     $('memoryPagePagination')?.setAttribute('aria-label',t('collectionNotebook'));
   }
   function open(){window.showV2Page?.('memoryPage','navMemories');labels();return load();}
   function init() {
     labels();$('navMemories')?.addEventListener('click',open);
+    $('memoryPageMore')?.addEventListener('click',event=>{
+      const extra=$('memoryPageExtra');
+      extra.hidden=!extra.hidden;
+      event.currentTarget.setAttribute('aria-expanded',String(!extra.hidden));
+      if(!extra.hidden)window.ALM_SELECTS?.refresh();
+    });
     for(const id of ['memoryPageSearch','memoryPageFilter','memoryPageYear','memoryPageStatus','memoryPageNotebook','memoryPageGenre','memoryPageReleaseYear','memoryPageSort','memoryPageAutomatic'])$(id)?.addEventListener('input',()=>{
       if(id==='memoryPageFilter'&&value(id)==='automatic'&&$('memoryPageAutomatic'))$('memoryPageAutomatic').checked=true;
       if(id==='memoryPageAutomatic'&&!$('memoryPageAutomatic').checked&&value('memoryPageFilter')==='automatic'){$('memoryPageFilter').value='all';window.ALM_SELECTS?.refresh();}

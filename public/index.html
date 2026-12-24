@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Anime Local Manager V2.2.1 Bêta stable</title>
+  <title>Anime Local Manager V2.3.0 Bêta stable</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/release-version.js"></script>
   <link rel="icon" href="/assets/anime-local-manager.ico">
@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="/scroll-progress.css"><link rel="stylesheet" href="/beta81.css">
 <link rel="stylesheet" href="/ux-beta82.css">
 <link rel="stylesheet" href="/v220.css">
+<link rel="stylesheet" href="/anime-profile.css">
 </head>
 <body>
   <div class="app-shell">
@@ -41,7 +42,7 @@
         <div>
           <strong>Anime</strong>
           <span>Local Manager</span>
-          <small>V2.2.1 Bêta stable</small>
+          <small>V2.3.0 Bêta stable</small>
         </div>
       </div>
 
@@ -205,17 +206,22 @@
             <label class="memory-page-search"><span data-notebook-text="search">Rechercher dans mes souvenirs…</span><input id="memoryPageSearch" type="search" autocomplete="off" maxlength="160"></label>
             <label><span data-notebook-text="status">Statut</span><select id="memoryPageStatus"><option value="" data-notebook-text="allStatuses">Tous les statuts</option><option value="Completed" data-notebook-text="status_Completed">Terminé</option><option value="Watching" data-notebook-text="status_Watching">En cours</option><option value="On-Hold" data-notebook-text="status_On-Hold">En pause</option><option value="Plan to Watch" data-notebook-text="status_Plan to Watch">À voir</option><option value="Dropped" data-notebook-text="status_Dropped">Abandonné</option></select></label>
             <label><span data-notebook-text="memoryKind">Type de souvenir</span><select id="memoryPageFilter"><option value="all" data-notebook-text="allMemoryKinds">Tous les souvenirs</option><option value="notes" data-notebook-text="withNotes">Avec un commentaire</option><option value="episodes" data-notebook-text="withEpisodes">Épisodes marquants</option><option value="awards" data-notebook-text="withAwards">Choix annuels</option><option value="automatic" data-notebook-text="automaticNote">Annotations automatiques</option></select></label>
+            <label class="memory-page-sort"><span data-notebook-text="sort">Trier</span><select id="memoryPageSort"><option value="az" data-notebook-text="az">Titre A–Z</option><option value="za" data-notebook-text="za">Titre Z–A</option><option value="newest" data-notebook-text="newestRelease">Sorties récentes</option><option value="oldest" data-notebook-text="oldestRelease">Sorties anciennes</option></select></label>
+          </div>
+          <div class="memory-page-toolbar memory-page-secondary">
+            <button type="button" id="memoryPageMore" aria-controls="memoryPageExtra" aria-expanded="false">Plus de filtres</button>
+            <div class="memory-page-actions"><button type="button" id="memoryPageReset" data-notebook-text="resetFilters">Réinitialiser les filtres</button><button type="button" id="memoryPageExport" data-notebook-text="export">Exporter une liste lisible</button></div>
+          </div>
+          <p id="memoryPageSortHint" class="memory-page-hint" hidden></p>
+          <div id="memoryPageExtra" hidden>
+            <div class="memory-page-filters">
             <label><span data-notebook-text="notebookFilter">Carnet</span><select id="memoryPageNotebook"><option value="" data-notebook-text="allNotebooks">Tous les carnets</option></select></label>
             <label><span data-notebook-text="genre">Genre</span><select id="memoryPageGenre"><option value="" data-notebook-text="allGenres">Tous les genres</option></select></label>
             <label><span data-notebook-text="releaseYear">Année de sortie</span><select id="memoryPageReleaseYear"><option value="" data-notebook-text="allYears">Toutes les années</option></select></label>
             <label><span data-notebook-text="year">Année du choix</span><select id="memoryPageYear"><option value="" data-notebook-text="allYears">Toutes les années</option></select></label>
-          </div>
-          <div class="memory-page-toolbar memory-page-secondary">
-            <label class="memory-page-sort"><span data-notebook-text="sort">Trier</span><select id="memoryPageSort"><option value="az" data-notebook-text="az">Titre A–Z</option><option value="za" data-notebook-text="za">Titre Z–A</option><option value="newest" data-notebook-text="newestRelease">Sorties récentes</option><option value="oldest" data-notebook-text="oldestRelease">Sorties anciennes</option></select></label>
-            <div class="memory-page-actions"><button type="button" id="memoryPageReset" data-notebook-text="resetFilters">Réinitialiser les filtres</button><button type="button" id="memoryPageExport" data-notebook-text="export">Exporter une liste lisible</button></div>
-          </div>
-          <p id="memoryPageSortHint" class="memory-page-hint" hidden></p>
+            </div>
           <div class="memory-page-automatic"><label><input id="memoryPageAutomatic" type="checkbox" aria-describedby="memoryPageAutomaticHint"><span data-notebook-text="showAutomatic">Afficher aussi les annotations automatiques</span></label><p id="memoryPageAutomaticHint" class="memory-page-hint" data-notebook-text="autoHint">Les annotations reconnues restent dans les carnets. Les notes ambiguës restent visibles.</p></div>
+          </div>
           <p id="memoryPageSummary" class="memory-page-summary" role="status" aria-live="polite"></p><button type="button" id="memoryPageRetry" data-notebook-text="retry" hidden>Réessayer</button><div id="memoryPageEntries" class="memory-page-grid"></div>
           <nav id="memoryPagePagination" class="memory-page-pagination" aria-label="Mes souvenirs" hidden><button type="button" data-memory-page="first" aria-label="Première page">&lt;&lt;</button><button type="button" data-memory-page="prev" aria-label="Page précédente">&lt;</button><span id="memoryPageNumber" aria-live="polite"></span><button type="button" data-memory-page="next" aria-label="Page suivante">&gt;</button><button type="button" data-memory-page="last" aria-label="Dernière page">&gt;&gt;</button></nav>
         </div>
@@ -488,7 +494,7 @@
 </div></details><details class="studio-detail"><summary>Projet</summary><div class="studio-detail-body">
 
 <p><strong>Nom :</strong> Anime Local Manager</p>
-<p><strong>Version :</strong> V2.2.1 Bêta stable</p>
+<p><strong>Version :</strong> V2.3.0 Bêta stable</p>
 <p><strong>Statut :</strong> bêta stable — phase de validation utilisateur</p>
 <p><strong>Plateformes :</strong> Windows et Linux</p>
 <p><strong>Auteur :</strong> Gentil Robot</p>
@@ -581,6 +587,7 @@
 
     <div id="dnaInsights" class="dna-insights"></div>
 
+    <details id="dnaExplorer" class="dna-dashboard-card" data-no-i18n hidden></details>
     <div class="dna-bottom-grid">
       <section class="dna-dashboard-card" id="dnaScoreDistCard">
         <div class="dna-dashboard-title">📊 Distribution de tes notes</div>
@@ -668,14 +675,6 @@
       <span class="completion-progress-dock-pulse"></span>
       <span id="seasonProgressDockText">Recherche des saisons — préparation…</span>
     </button>
-
-    <section id="v220MissingBlock" class="alm-v220-section" data-no-i18n aria-labelledby="v220MissingTitle">
-      <h2 id="v220MissingTitle">Épisodes non associés</h2>
-      <p id="v220MissingIntro">Repère les numéros absents entre deux épisodes déjà associés dans tes dossiers PC/NAS. Cela ne signifie pas que les vidéos sont indisponibles ailleurs.</p>
-      <div id="v220MissingRows" class="alm-v220-missing-list" aria-live="polite"></div>
-      <div class="alm-v220-toolbar"><button id="v220CheckPossession" type="button" class="studio-button">Vérifier les fichiers locaux</button><span id="v220PossessionStatus" role="status"></span></div>
-      <div id="v220PossessionRows" class="alm-v220-possession-list" aria-live="polite"></div>
-    </section>
 
     <div id="seasonNewsContainer" class="season-news-container">
       <div class="season-news-loading">
@@ -885,7 +884,7 @@
     <div id="recoContainer" class="reco-container"></div>
   </section>
       <footer class="site-footer">
-        <div><strong>Anime Local Manager</strong> — V2.2.1 Bêta stable</div>
+        <div><strong>Anime Local Manager</strong> — V2.3.0 Bêta stable</div>
         <div>Licence MIT • Date de création : 2026 • Auteur : Gentil Robot</div>
         <div class="site-footer-actions">
           <button type="button" data-alm-form="contact" data-design-text="contact" data-no-i18n>Nous contacter</button>
@@ -1100,6 +1099,14 @@
       <div class="alm-v220-toolbar"><button type="button" id="v220MediaChoose">Choisir un dossier</button><button type="button" id="v220MediaLoadCovers" hidden>Charger les jaquettes manquantes</button><span id="v220Connectivity" class="alm-v220-connectivity" role="status"></span>
         <p id="v220MediaStatus" role="status" aria-live="polite">Aucun dossier analysé.</p>
       </div>
+      <details id="v220MissingBlock">
+        <summary id="v220ReviewLabel">Vérifier mes épisodes</summary>
+        <h2 id="v220MissingTitle">Épisodes non associés</h2>
+        <p id="v220MissingIntro">Repère les numéros absents entre deux épisodes déjà associés dans tes dossiers PC/NAS. Cela ne signifie pas que les vidéos sont indisponibles ailleurs.</p>
+        <div id="v220MissingRows" class="alm-v220-missing-list" aria-live="polite"></div>
+        <div class="alm-v220-toolbar"><button id="v220CheckPossession" type="button" class="studio-button">Vérifier les fichiers locaux</button><span id="v220PossessionStatus" role="status"></span></div>
+        <div id="v220PossessionRows" class="alm-v220-possession-list" aria-live="polite"></div>
+      </details>
       <p id="v220MediaRoot"></p>
       <div class="alm-bulk-toolbar" id="v220MediaBulk" hidden><button type="button" id="v220MediaSelectAll">Tout sélectionner</button><button type="button" id="v220MediaDeselectAll">Tout désélectionner</button><label><span id="v220MediaBulkStatusLabel">Statut des nouvelles fiches</span><select id="v220MediaBulkStatus"></select></label><button type="button" id="v220MediaApplyStatus">Appliquer</button><button class="primary" type="button" id="v220MediaAssociateAll">Associer la sélection</button><span id="v220MediaSelection" role="status" aria-live="polite"></span></div>
       <p id="v220MediaBulkReport" role="status" aria-live="polite"></p>
@@ -1346,7 +1353,7 @@
   <script src="/clipboard.js"></script><script src="/karaoke.js"></script>
   <script src="/diagnostics.js"></script>
   <script src="/design.js"></script>
-<script src="/nocturne.js"></script><script src="/content-language.js"></script><script src="/retouches.js"></script><script src="/discovery.js"></script><script src="/navigation.js"></script><script src="/settings-navigation.js"></script><script src="/rankings.js"></script><script src="/selects.js"></script>
+<script src="/nocturne.js"></script><script src="/local-synopses.js"></script><script src="/content-language.js"></script><script src="/retouches.js"></script><script src="/anime-profile.js"></script><script src="/discovery.js"></script><script src="/navigation.js"></script><script src="/settings-navigation.js"></script><script src="/rankings.js"></script><script src="/selects.js"></script>
 <script src="/beta38.js"></script>
 <script src="/release-watch.js"></script>
 <script src="/calendar-companions.js"></script>
@@ -1379,9 +1386,12 @@
 <script src="/community-ui-extra.js"></script>
 <script src="/community-workspace-copy.js"></script><script src="/community-workspace.js"></script><script src="/community-requests.js"></script><script src="/community-charter.js"></script><script src="/community.js"></script><script src="/community-mfa.js"></script><script src="/support-diagnostics.js"></script><script src="/maintenance.js"></script>
 <script src="/v220-watch-model.js"></script>
+<script src="/local-playback.js"></script>
 <script src="/v220-watch-rails.js"></script>
 <script src="/v220-personal-insights-model.js"></script>
 <script src="/v220-personal-insights.js"></script>
+<script src="/dna-explorer.js"></script>
+<script src="/cockpit-layout.js"></script>
 <script src="/v220-media-match.js"></script>
 <script src="/v220-episode-gaps.js"></script>
 <script src="/v220-features.js"></script>

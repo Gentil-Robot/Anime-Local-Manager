@@ -31,10 +31,15 @@
   if(!query||query.length<3||!Array.isArray(library))return {malId:0,confidence:'none',candidates:[]};
   const guessedSeason=Number(file?.seasonGuess)||0,queryBase=guessedSeason>0?baseTitle(query):'',queryTokens=new Set(query.split(' ').filter(token=>token.length>=3));
   const scored=[];
+  const taggedId=safeId(file?.malIdGuess),taggedYear=safeId(file?.yearGuess);
+  let identityConflict=false;
   for(const row of library){
    const id=safeId(row?.malId);
    if(!id)continue;
    const knownSeason=seasonOf(row);if(guessedSeason>0&&knownSeason>0&&guessedSeason!==knownSeason)continue;
+   const type=normalize(row.type||row.format);
+   if(file.kindGuess==='movie'&&type&&!['movie','film'].includes(type))continue;
+   if(file.kindGuess==='ova'&&type&&!['ova','oav'].includes(type))continue;
    let best=0,proof='';
    for(const alias of titles(row)){
     if(alias===query){best=100;proof='exact';break;}
@@ -51,17 +56,29 @@
       if(overlap>=.75&&best<70){best=70;proof='tokens';}
     }
    }
-   if(best>=70)scored.push({malId:id,title:String(row.title||row.titleEn||'').slice(0,280),score:best,proof});
+   if(best<70)continue;
+   const year=Number(String(row.startDate||row.year||'').match(/^(?:19|20)\d{2}(?=$|[-/])/)?.[0])||0;
+   if(taggedId&&taggedId!==id||taggedYear&&year&&taggedYear!==year){
+    if(best===100)identityConflict=true;
+    continue;
+   }
+   scored.push({malId:id,title:String(row.title||row.titleEn||'').slice(0,280),score:best,proof,year});
   }
   scored.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
   const distinct=[];const ids=new Set();
-  for(const item of scored){if(ids.has(item.malId))continue;ids.add(item.malId);distinct.push(item);if(distinct.length>=limit)break;}
+  for(const item of scored){if(ids.has(item.malId))continue;ids.add(item.malId);distinct.push(item);if(distinct.length>=Math.max(2,limit))break;}
   const top=distinct[0];const uniqueExact=!!top&&top.score===100&&!distinct.some(x=>x!==top&&x.score===100);
   const episode=Number(file?.episodeGuess)||0;
   const matchedRow=library.find(x=>safeId(x?.malId)===top?.malId);
   const knownSeason=seasonOf(matchedRow);
+  const total=Number(matchedRow?.episodesTotal||matchedRow?.episodes);
+  const last=Number(file.episodeEndGuess)||episode;
+  // A missing date cannot resolve two otherwise identical candidates.
+  const unverified=taggedYear&&!top?.year||identityConflict&&top?.score!==100;
+  const reason=file.reviewReason||(unverified?'identity':'')||(Number.isInteger(total)&&total>0&&last>total?'total':'');
+  if(reason)return {malId:0,confidence:top?'review':'none',reason,candidates:distinct.slice(0,limit)};
   const confidence=uniqueExact&&episode>0&&file?.confidence!=='review'&&!(Number(file?.seasonGuess)>1&&knownSeason===0)?'high':top?'review':'none';
-  return {malId:uniqueExact?top.malId:0,confidence,candidates:distinct};
+  return {malId:uniqueExact?top.malId:0,confidence,candidates:distinct.slice(0,limit)};
  }
  return Object.freeze({normalize,rank,seasonCompatible});
 });

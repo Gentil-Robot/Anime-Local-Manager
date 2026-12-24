@@ -1,7 +1,7 @@
 {
   "name": "anime-local-manager",
-  "version": "2.2.1",
-  "description": "Anime Local Manager V2.2.1 Bêta stable — bibliothèque anime locale, import protégé, recommandations multi-source, actualités et dictionnaire intégré",
+  "version": "2.3.0",
+  "description": "Anime Local Manager V2.3.0 Bêta stable — bibliothèque anime locale, import protégé, recommandations multi-source, actualités et dictionnaire intégré",
   "main": "main.js",
   "scripts": {
     "start": "node server.js",
@@ -17,7 +17,7 @@
   "author": "Gentil Robot",
   "devDependencies": {
     "@electric-sql/pglite": "0.3.16",
-    "electron": "45.8.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.1",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0",
@@ -37,7 +37,11 @@
     "node-gyp": {
       "undici": "6.29.2"
     },
-    "semver@7": "7.8.6"
+    "semver@7": "7.8.6",
+    "parse5@7": "8.1.1",
+    "plist@3": "5.0.1",
+    "minimatch@9": "11.0.21",
+    "minimatch@10": "11.0.21"
   },
   "homepage": "https://animelocalmanager.com/"
 }

@@ -1,5 +1,10 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
+// The first successful library load follows the actual render, even when empty.
+if(typeof window!=='undefined')window.addEventListener('alm:collection-changed',()=>{
+  requestAnimationFrame(()=>ipcRenderer.invoke('update-rendered').catch(()=>{}));
+},{once:true});
+
 contextBridge.exposeInMainWorld("animeManager", {
   onUpdateOpen:callback=>{const listener=()=>callback();ipcRenderer.on('alm-update-open',listener);return ()=>ipcRenderer.removeListener('alm-update-open',listener);},
   onEpisode:callback=>{const listener=(_event,id)=>{if(Number.isSafeInteger(id)&&id>0)callback(id);};ipcRenderer.on('alm-episode-open',listener);return ()=>ipcRenderer.removeListener('alm-episode-open',listener);},
@@ -26,12 +31,13 @@ contextBridge.exposeInMainWorld("animeManager", {
   sourceOverview:()=>ipcRenderer.invoke('source-overview'),
   sourceDisplaySet:display=>ipcRenderer.invoke('source-display-set',display),
   sourceFavoriteSet:(malId,kind,key)=>ipcRenderer.invoke('source-favorite-set',malId,kind,key),
-  sourceOpenFavorite:(malId,episode,kind,key)=>ipcRenderer.invoke('source-open-favorite',malId,episode,kind,key),
+  sourceOpenFavorite:(malId,episode,kind,key,season)=>ipcRenderer.invoke('source-open-favorite',malId,episode,kind,key,season),
   mediaRefreshScanLinks:scanId=>ipcRenderer.invoke('media-refresh-scan-links',scanId),
   mediaSavedFor:malId=>ipcRenderer.invoke('media-saved-for',malId),
-  mediaRelabelKey:(malId,key,episode,season)=>ipcRenderer.invoke('media-relabel-key',malId,key,episode,season),
+  mediaRelabelKey:(malId,key,episode,season,expected)=>ipcRenderer.invoke('media-relabel-key',malId,key,episode,season,expected),
+  mediaUndoRelabel:(malId,key,token)=>ipcRenderer.invoke('media-undo-relabel',malId,key,token),
   mediaSelectOne:(malId,episode,season)=>ipcRenderer.invoke('media-select-one',malId,episode,season),
-  mediaOpenKey:(malId,key)=>ipcRenderer.invoke('media-open-key',malId,key),
+  mediaOpenKey:(malId,key,expected)=>ipcRenderer.invoke('media-open-key',malId,key,expected),
   mediaRemoveKey:(malId,key)=>ipcRenderer.invoke('media-remove-key',malId,key),
   streamList:malId=>ipcRenderer.invoke('stream-list',malId),
   streamPut:input=>ipcRenderer.invoke('stream-put',input),
@@ -39,6 +45,7 @@ contextBridge.exposeInMainWorld("animeManager", {
   streamOpen:(malId,key)=>ipcRenderer.invoke('stream-open',malId,key),
   mediaSelectAndScan:()=>ipcRenderer.invoke('media-select-and-scan'),
   mediaAssociate:(index,malId,correction)=>ipcRenderer.invoke('media-associate',index,malId,correction),
+  mediaUndoBatch:(scanId,selection)=>ipcRenderer.invoke('media-undo-batch',scanId,selection),
   mediaDissociate:(index,scanId)=>ipcRenderer.invoke('media-dissociate',index,scanId),
   mediaSummary:()=>ipcRenderer.invoke('media-summary'),
   mediaSaved:()=>ipcRenderer.invoke('media-saved'),

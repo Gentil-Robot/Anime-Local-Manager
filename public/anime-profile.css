@@ -1,0 +1,55 @@
+/* Expanded desktop profile, also used in narrow calendar and ranking hosts. */
+html body #animePeekDialog {width:min(1450px,96vw);background:linear-gradient(125deg,#1b203a,#11172b 56%,#19172e)}
+html body #animePeekBody {padding-top:16px;padding-bottom:26px}
+html body #animePeekPersonal {display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+#animePeekPersonal .peek-notes {flex-basis:100%}
+html body #animePeekPersonal:not(:empty) {margin-bottom:20px;padding:12px 16px;border:1px solid #9487c136;border-radius:12px;background:#a993fd09}
+html body #animePeekPersonal :is(.episode-stepper,p) {margin:0}
+.ap-profile {container-type:inline-size}
+.ap-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,23%,290px);gap:clamp(16px,2.4cqw,36px);align-items:start}
+.ap-main,.ap-aside,.ap-section,.ap-person {min-width:0;overflow-wrap:anywhere}
+.ap-profile .ap-title {display:flex;align-items:baseline;gap:10px;color:#faf8ff;font-size:15px;line-height:1.55;font-weight:750;margin:0 0 14px;padding-bottom:7px;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #9a92e687}
+.ap-title small {font-size:12px;font-weight:400;text-transform:none;color:#b5bcdb;letter-spacing:normal}
+.ap-main .discovery-synopsis {padding-top:22px;line-height:1.72;font-size:15px;color:#e3e5f6}
+.ap-main .discovery-synopsis p {margin:0 0 8px}
+.ap-tags,.ap-cards,.ap-people {display:flex;flex-wrap:wrap;gap:8px}
+.ap-tags span {font-size:12px;border:1px solid #9484d646;background:#8375c11a;color:#ddd9ff;border-radius:6px;padding:5px 9px}
+.ap-gallery .ap-section {margin-block:26px 8px}
+.ap-aside {display:grid;gap:16px}
+.ap-aside section {padding:16px;background:#10152bcc;border:1px solid #9187cc42;border-radius:14px}
+.ap-aside .ap-title {font-size:13px}
+html body .ap-aside dl {display:grid;gap:10px;padding:0;margin:0;border:0;grid-template-columns:1fr}
+html body .ap-aside .ap-extra:not(:empty) {margin-top:10px}
+.ap-aside dl>div {display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.ap-aside dl dt,.ap-aside dl dd {font-size:13px;line-height:1.45;margin:0;color:#b6bfd9}
+.ap-aside dl dd {color:#f6f4ff;text-align:right}
+.ap-profile .ap-aside :is(.ap-link,.discovery-mal-link) {display:block;padding:7px 0;font-size:14px;color:#cbc1ff;background:none;border:0;text-underline-offset:3px}
+.ap-profile .discovery-detail-actions {padding-block:10px}
+.ap-profile .ap-tags:not(:empty) {margin-top:12px}
+.ap-people {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(99px,100%),1fr));gap:18px 12px}
+.ap-photo,.ap-art,.ap-voice {position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#31345a,#1e233f);color:#b4aedf;font-weight:700;font-size:30px}
+.ap-photo {aspect-ratio:3/4;border-radius:10px;border:1px solid #8e97c245;margin-bottom:8px}
+.ap-profile :is(.ap-photo,.ap-art,.ap-voice) img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.ap-photo .ap-voice {position:absolute;right:5px;bottom:5px;border:2px solid #e8e4ff;width:34%;aspect-ratio:1;border-radius:50%;box-shadow:0 2px 6px #0008}
+.ap-profile :is(.ap-person,.ap-card) strong {display:block;font-size:13px;line-height:1.32;color:#fff}
+.ap-profile :is(.ap-person,.ap-card) small {display:block;font-size:12px;line-height:1.38;color:#c5c6e0;margin-top:3px}
+.ap-profile .ap-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(154px,100%),1fr));gap:12px}
+html body .ap-profile .ap-card {position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;overflow:hidden;isolation:isolate;border:1px solid #9b91d95c;border-radius:11px;min-height:110px;padding:25px 11px 11px;white-space:normal;text-decoration:none;background:#242846}
+.ap-card .ap-art,.ap-card:after {position:absolute;inset:0;z-index:-2}
+.ap-card .ap-art {font-size:44px;align-items:start}
+.ap-card:after {content:"";z-index:-1;background:linear-gradient(transparent,#090c1bd9 66%,#090c1b)}
+html body .ap-profile .ap-card:is(:hover,:focus-visible) {border-color:#d6b7ff;box-shadow:0 0 0 2px #aa9bff66}
+.ap-profile .ap-back {margin-bottom:12px}
+html body .ap-profile .ap-play {color:white;background:#6149ba;border-color:#9381de}
+@container (max-width:740px) {
+ .ap-layout {grid-template-columns:minmax(0,1fr)}
+ .ap-aside {grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}
+ .ap-profile .ap-title {flex-wrap:wrap;gap:4px 10px}
+ .ap-main .discovery-detail-actions>* {max-width:100%;white-space:normal}
+}
+@container (max-width:510px) {
+ html body .ap-main .discovery-detail-heading {display:flex;flex-wrap:wrap;gap:10px}
+ html body .ap-main .discovery-detail-heading>div {min-width:0;max-width:100%}
+ .ap-main .catalog-add {flex-wrap:wrap}
+ .ap-main .catalog-add select {max-width:100%}
+}

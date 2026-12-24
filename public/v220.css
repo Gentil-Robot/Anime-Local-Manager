@@ -305,3 +305,221 @@ html body #listImportPanel #notebookBulk label :is(select,.alm-select,.alm-selec
 /* Bulk list feedback uses the existing theme; warnings are textual as well as visual. */
 html body #listImportPanel #notebookBulk .notebook-bulk-notice{flex:1 1 100%;min-width:0;margin:0;color:var(--muted,#bac5dc);font-size:.82rem;line-height:1.5;overflow-wrap:anywhere}
 #listImportPanel .notebook-import-row[data-bulk-suggested=true] .notebook-candidate.is-selected .notebook-candidate-badge{color:var(--text,#f0e5ff)}
+
+.auto-row .alm-task-state {display:grid;gap:4px;line-height:1.45;overflow-wrap:anywhere}
+.alm-task-state small {font-size:inherit;color:#ffd2ae}
+.alm-task-state button {justify-self:start;padding:4px 10px;font-size:inherit}
+.alm-task-state button[hidden],.alm-task-state small:empty,#autoLocalStatus:empty {display:none}
+
+/* Anime DNA · local radar drill-down */
+#dnaPage .dna-radar-legend-item[role=button],#dnaExplorer summary{cursor:pointer}
+#dnaPage .dna-radar-legend-item[role=button]:is(:focus-visible,:hover){outline:2px solid #ac9af9;outline-offset:2px}
+#dnaExplorer{margin:16px 0;padding:16px;min-width:0}
+#dnaExplorer summary{font-weight:700;color:var(--text,#eeeaff)}
+.dna-explorer-body>p{font-size:.87rem;line-height:1.55;margin:13px 0;color:var(--muted,#bec7e0)}
+.dna-explorer-controls,.dna-explorer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;align-items:end}
+.dna-explorer-controls label{display:grid;gap:6px;min-width:0;font-size:.8rem}
+.dna-explorer-controls :is(select,button){min-width:0;width:100%;height:38px}
+.dna-explorer-grid{grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));align-items:stretch}
+#dnaPage .dna-explorer-grid button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:7px 12px;white-space:normal;text-align:left;overflow-wrap:anywhere;min-height:74px;padding:12px}
+.dna-explorer-grid button span{color:#ecc888;font-variant-numeric:tabular-nums}
+.dna-explorer-grid button small{grid-column:1/-1;color:var(--muted,#bec7e0);font-weight:400}
+.dna-explorer-pager:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:14px}
+
+#almCockpitLayout{margin:14px 0 0;max-width:100%;font-size:.9rem}
+#almCockpitLayout summary{cursor:pointer;width:fit-content;margin-inline-start:auto;color:#c6bbff;font-weight:600}
+#almCockpitLayout>div{box-sizing:border-box;display:grid;max-width:490px;margin:12px 0 0 auto;padding:16px;gap:12px;background:var(--panel,#171e36);border:1px solid #9a92e644;border-radius:13px}
+#almCockpitLayout>div>div{display:grid;grid-template-columns:1fr 36px 36px;gap:6px;align-items:center}
+#almCockpitLayout label{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;flex-wrap:wrap}
+#almCockpitLayout input{width:18px;height:18px;accent-color:#b4a1f2}
+#almCockpitLayout>div>div button{padding:5px;font-size:1.05rem}
+#almCockpitLayout select{margin-inline-start:auto;width:auto}
+#cockpitPage #v220WatchRails>[hidden],#almCockpitEmpty[hidden]{display:none!important}
+#cockpitPage #v220WatchRails[data-density=compact]{--alm-card-size:185px;--alm-card-height:135px}
+#cockpitPage #v220WatchRails[data-density=large]{--alm-card-size:clamp(245px,31vw,335px);--alm-card-height:190px}
+#cockpitPage #v220WatchRails:not([data-density=standard]) .alm-watch-row>:is(.alm-watch-card,.alm-watch-local-item){flex-basis:var(--alm-card-size)}
+#cockpitPage #v220WatchRails:not([data-density=standard]) :is(.alm-watch-card,.alm-v220-sequel-art){height:var(--alm-card-height)}
+#cockpitPage #v220WatchRails:not([data-density=standard]) .alm-v220-sequel-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--alm-card-size)),1fr))}
+.reco-card-meta .dna-why{display:block;color:#cbc1fa;margin-top:6px;line-height:1.55;overflow-wrap:anywhere;font-size:12px}
+.alm-source-row.alm-source-next{border-inline-start:3px solid #aa97ff;padding-inline-start:12px}
+.alm-source-next small:last-child{color:#c6bbff;font-weight:650}
+
+/* Local episode links. The plus sign opens the association form, never a stream. */
+.alm-episode-picker{margin-block:10px 14px;padding:12px;border:1px solid #969ad54a;border-radius:12px;background:#8795e00b}
+.alm-episode-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+.alm-episode-nav strong{margin-inline-end:auto;font-size:.86rem}
+.alm-episode-nav button,.alm-episode-grid button{padding:6px 9px;min-width:32px;font-size:.82rem;min-height:34px}
+.alm-episode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:7px}
+.alm-episode-grid button{font-variant-numeric:tabular-nums}
+.alm-episode-grid .unlinked{border-style:dashed;background:transparent}
+.alm-episode-grid [aria-current=step]{box-shadow:inset 0 -3px #ab9bf9}
+.alm-episode-picker [aria-pressed=true]{color:#fff;background:#59469e;border-color:#b9aaff}
+.alm-episode-picker button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.alm-source-preferred[hidden]{display:none!important}
+
+/* Optional local player, above either the profile or the source picker. */
+dialog.alm-player{width:min(980px,94vw);max-height:92vh;overflow:auto;box-sizing:border-box;padding:clamp(12px,2vw,24px);background:#12192c;color:#f1efff;border:1px solid #494679;border-radius:18px;box-shadow:0 18px 90px #07091499}
+.alm-player::backdrop{background:#05071bce}
+dialog.alm-player[open]{display:flex;flex-direction:column}
+dialog.alm-player> :not(video){flex-shrink:0}
+dialog.alm-player>video{min-height:min(160px,35vh)}
+.alm-player header,.alm-player footer,.alm-player-prompt,.alm-player-progress{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 12px}
+.alm-player header strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.alm-player video{display:block;width:100%;aspect-ratio:16/9;max-height:56vh;background:#050711;object-fit:contain;border-radius:12px;margin-bottom:14px}
+.alm-player :is(button,select){border-radius:9px;background:#202942;color:#f6f4ff;border:1px solid #575581;padding:8px 12px;cursor:pointer}
+.alm-player [hidden],.alm-player :is(div,p):empty{display:none!important}
+.alm-player .alm-player-prompt button:first-child,.alm-source-row [data-source-action="play-alm"]{background:#644dbc;color:white}
+.alm-player footer label{margin-inline-end:auto}
+.alm-player :focus-visible{outline:2px solid #aebafa;outline-offset:2px}
+.alm-player [role=alert]{color:#ffcb98}
+.alm-player small{color:#babedb}
+
+/* Local episode checks live with the folder picker, even without a scan. */
+#mediaImportPanel #v220MissingBlock{margin-block:12px;border-block:1px solid var(--border,#ffffff26);min-width:0}
+#v220MissingBlock>summary{cursor:pointer;padding:12px 4px;font-weight:650}
+#v220MissingBlock[open]{padding-bottom:12px}
+#v220MissingBlock>h2{font-size:1rem;margin-top:8px}
+
+/* Use the space available to the window. Keep the wide desktop and mobile layouts. */
+@media (min-width: 1000px) and (max-width: 2000px) and (max-height: 1150px){
+  html body .app-shell{grid-template-columns:232px minmax(0,1fr)!important}
+  #studioSidebar .side-nav .nav-item{
+    min-height:clamp(32px,3.8vh,40px)!important;
+    padding:5px 8px!important;gap:8px;line-height:1.25
+  }
+  #studioSidebar .side-nav .studio-nav-label{font-size:14px!important;line-height:1.25!important}
+  #studioSidebar .side-nav .studio-icon{height:18px;flex:0 0 18px}
+  #studioSidebar .comm-side-group{margin-block:3px;padding-top:3px}
+  #studioSidebar #commProfileEntry{min-height:48px;padding-block:5px;margin-top:6px}
+
+  html body #studioLibraryHero{min-height:136px;padding:18px 22px;margin-bottom:12px}
+  html body #studioLibraryHero h1{font-size:30px;margin-bottom:6px}
+  html body .main-area>.hero{padding:10px 16px 0;margin-bottom:12px}
+  html body .main-area>.hero .stat-card{padding:8px 14px}
+  html body .main-area>.hero .stat-card span{font-size:23px}
+  html body .main-area>.filters{padding:10px;row-gap:8px;margin-bottom:8px}
+  html body .main-area>.filters label{margin-block:4px}
+  html body #stats{padding:6px 16px 0;margin-block:6px 8px}
+  html body #libraryPagesTop{margin-block:10px}
+  html body #animeGrid.view-cards{padding:12px 16px;gap:12px!important}
+  html:not([data-density=compact]) body #animeGrid.view-cards{
+    grid-template-columns:repeat(auto-fill,minmax(clamp(174px,10vw,186px),1fr))!important
+  }
+  html body #animeGrid.view-cards .card-body{padding:11px;gap:8px}
+
+  html body #settingsDialog #settingsForm>.settings-grid{grid-template-columns:220px minmax(0,1fr)!important}
+  html body #settingsDialog #settingsForm>.nocturne-dialog-hero{min-height:88px;padding:10px 18px;margin-bottom:8px}
+  html body #settingsDialog .nocturne-dialog-hero h2{font-size:24px;margin-block:1px 3px}
+  html body #settingsDialog .settings-nav-rail{padding:12px 8px}
+  html body #settingsDialog #settingsSections{gap:3px}
+  html body #settingsDialog #settingsSections button{min-height:41px!important;padding:6px 9px;font-size:14px;gap:8px}
+  html body #settingsDialog .settings-main{padding:16px 64px 18px 20px;font-size:14px;line-height:1.5}
+  html body #settingsDialog .settings-main :is(label,input,select,button){font-size:14px}
+  html body #settingsDialog .settings-main button{min-height:36px;padding-block:6px}
+  html body #settingsDialog .settings-tab-panel>h2{font-size:22px;margin-bottom:10px}
+  html body #settingsDialog .settings-tab-panel>section{margin-block:10px}
+  html body #settingsDialog :is(.notification-settings,.display-preferences){padding:14px 16px!important}
+  html body #settingsDialog :is(.notification-settings,.display-preferences) :is(h3,p,.checkbox-row,.display-preference-fields){margin-block:6px}
+  html body #settingsForm>menu{padding-block:8px}
+  html body #settingsDialog .notification-settings input[type=checkbox]{min-height:0}
+}
+@media (min-width: 1220px) and (max-width: 2000px) and (max-height: 1150px){
+  #settingsDialog .studio-preferences .settings-disclosure-body{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px
+  }
+  #settingsDialog .studio-preferences .settings-disclosure-body>p{grid-column:1/-1}
+  #settingsDialog .studio-preferences label{min-width:0;align-content:end}
+}
+@media (min-width: 1000px) and (max-width: 2000px) and (max-height: 920px){
+  #studioSidebar .side-nav{margin-top:4px;gap:0}
+  #studioSidebar .side-nav .nav-item{min-height:32px!important;padding-block:4px!important}
+}
+
+/* Keep both controls on the same row, even on narrow mosaic cards. */
+#animeGrid.view-cards .episode-stepper{
+  display:grid;grid-template-columns:34px minmax(0,1fr) 34px;
+  align-items:center;gap:6px;min-width:0;width:100%
+}
+#animeGrid.view-cards .episode-stepper>span{
+  min-width:0;line-height:1.25;font-size:13px;text-wrap:balance;overflow-wrap:anywhere
+}
+#animeGrid.view-cards .episode-stepper>.episode-finish{
+  grid-column:1/-1;min-width:0;white-space:normal
+}
+
+/* A series keeps the shared profile, with an explicit choice of real library records. */
+#animePeekPersonal .peek-series-picker{display:flex;align-items:center;gap:12px;flex:1 0 100%;margin:0;min-width:0;font-weight:650}
+#animePeekPersonal .peek-series-picker :is(select,.alm-select){flex:1;min-width:0;max-width:620px;text-overflow:ellipsis}
+
+/* Keep the journal as wide as the other pages. Reserve the first screen for entries. */
+html body #memoryPage{width:100%;max-width:1920px;margin:0 auto;padding:0 0 40px;min-width:0}
+html body #memoryPage .memory-page-hero{min-height:120px;padding:16px 24px!important;margin-bottom:12px}
+#memoryPage .memory-page-hero .studio-banner-copy{max-width:90ch}
+#memoryPage .memory-page-hero h1{font-size:clamp(23px,2vw,30px);margin:3px 0}
+#memoryPage .memory-page-hero p{margin:0;max-width:90ch}
+#memoryPage .memory-page-hero-symbol{font-size:72px}
+#memoryPage .memory-page-stats{margin:10px 0;gap:10px}
+#memoryPage .memory-stat{display:flex;flex-direction:row;align-items:center;gap:14px;min-width:0;padding:10px 16px;border-color:#938aca52;text-align:left}
+#memoryPage .memory-stat strong{font-size:23px;line-height:1.35;color:#d9ceff}
+#memoryPage .memory-stat:nth-child(2) strong{color:#8ce4dc}
+#memoryPage .memory-stat:nth-child(3) strong{color:#f9d79a}
+#memoryPage .memory-page-panel{padding:14px 16px;background:#11182ce3}
+#memoryPage .memory-page-filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#memoryPage .memory-page-filters label{display:grid;align-items:end;justify-items:stretch;gap:4px;margin:0}
+#memoryPage .memory-page-filters .memory-page-search{grid-column:auto}
+#memoryPage .memory-page-filters :is(input,select){min-height:39px;height:39px;width:100%;margin:0;padding-block:6px}
+#memoryPage .memory-page-secondary{margin-top:12px;gap:10px}
+#memoryPage .memory-page-secondary button{min-height:36px;padding:7px 12px}
+#memoryPageMore::after{content:' ▾';color:#cab8fc}
+#memoryPageMore[aria-expanded=true]::after{content:' ▴'}
+#memoryPage #memoryPageExtra{margin-top:14px;padding-top:12px;border-top:1px solid #9992c642}
+#memoryPage .memory-page-automatic{margin:10px 0 0;padding:0;border:0}
+#memoryPage .memory-page-automatic label{margin:0}
+#memoryPage .memory-page-automatic .memory-page-hint{margin:3px 0 0 30px}
+#memoryPage .memory-page-summary{margin:14px 0 10px;padding-top:12px;border-top:1px solid #aeb8db30}
+#memoryPage .memory-page-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+#memoryPage .memory-page-empty{grid-column:1/-1}
+#memoryPage .memory-card{padding:16px;gap:12px;border-color:#857ebe61;background:linear-gradient(140deg,#212b4a,#161b32 80%)}
+#memoryPage .memory-card:hover{border-color:#b8a6f4a8}
+#memoryPage .memory-card-cover{flex-basis:72px;width:72px;height:102px}
+#memoryPage .memory-card-note{padding:6px 12px;border-left:3px solid #af98f0;margin:0 0 10px;color:#eee9ff}
+#memoryPage .memory-card-episode{padding:9px 0}
+#memoryPage .memory-card-award{color:#f8daa4}
+@media(min-width:1350px){
+  #memoryPage .memory-page-panel>.memory-page-filters{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1180px){
+  #memoryPage .memory-page-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #memoryPage .memory-stat{flex-direction:column;align-items:start;gap:2px;padding:10px}
+}
+@media(max-width:720px){
+  #memoryPage .memory-page-filters,#memoryPage .memory-page-stats{grid-template-columns:minmax(0,1fr)}
+  #memoryPage .memory-stat{flex-direction:row;align-items:center;gap:10px}
+  #memoryPage .memory-page-hero-symbol{display:none}
+}
+
+/* Match the library's compact window range without changing the QHD layout. */
+@media(min-width:1000px) and (max-width:2000px) and (max-height:1150px){
+  html body #calendarPage{margin:0;min-width:0}
+  html body #calendarPage .calendar-banner{min-height:88px;padding:12px 20px!important;margin-bottom:10px}
+  html body #calendarPage .calendar-banner h1{font-size:27px;margin:0 0 2px}
+  html body #calendarPage .calendar-banner p{margin:0}
+  #calendarPage .viewing-tabs{margin:0 0 8px;gap:6px}
+  #calendarPage :is(.viewing-tabs,.calendar-toolbar) button{min-height:34px;padding:6px 11px}
+  #calendarPage .calendar-toolbar{margin:8px 0;gap:9px}
+  #calendarPage .calendar-toolbar h2{font-size:21px;min-width:0}
+  #calendarSchedulePanel>p{margin:4px 0;font-size:12px;line-height:1.45}
+  #calendarPage .calendar-legend{margin:9px 0 2px;gap:5px 16px;font-size:13px}
+  #calendarPage .calendar-legend span{gap:5px}
+  #calendarPage .calendar-weekdays{padding:5px 0}
+  #calendarPage :is(.calendar-cells,.calendar-weekdays){gap:5px}
+  #calendarPage .calendar-day{min-height:clamp(78px,9vh,100px);padding:5px 7px;border-radius:9px}
+  #calendarPage .calendar-day time{margin-bottom:2px;font-size:12px;line-height:1.4}
+  #calendarPage .calendar-companion{width:48px;height:54px;right:calc(50% - 24px);bottom:6px}
+  #calendarPage .calendar-companion img{width:100%;height:100%;object-fit:contain}
+  #calendarPage .calendar-day .calendar-event{display:flex;align-items:center;gap:5px;min-height:25px;padding:3px 6px;margin:3px 0;font-size:12px;line-height:1.4}
+  #calendarPage .calendar-day .calendar-event svg{width:14px;height:14px;flex:none}
+  #calendarPage .calendar-day .calendar-event span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #calendarPage .calendar-day .calendar-event:focus-visible span{white-space:normal;overflow-wrap:anywhere}
+  #calendarPage .calendar-more{font-size:12px;min-height:25px;padding:3px 6px;margin:0}
+}

@@ -1022,6 +1022,7 @@ function renderDnaDashboard(animes, entries) {
       </div>`;
     }).join("");
   }
+  window.ALM_DNA_EXPLORER?.render(animes,radarLegend);
   const radarHelp = document.getElementById("dnaRadarHelp");
   if (radarHelp) radarHelp.textContent = "Échelle absolue : chaque anime compte une seule fois par axe. Action, Fantasy et Aventure reprennent exactement les compteurs de genres de la bibliothèque.";
 
@@ -1935,7 +1936,15 @@ function hideRecoItemV2(item, card) {
   const set = getHiddenRecoV2();
   set.add(key);
   saveHiddenRecoV2(set);
+  const refills=new Set();
+  for(const other of document.querySelectorAll('#recoPage .reco-card[data-reco-key]')){
+    if(other.dataset.recoKey!==key)continue;
+    const grid=other.closest('.reco-hero-results-grid');
+    if(grid?.refillSuggestions)refills.add(grid.refillSuggestions);
+    other.remove();
+  }
   card?.remove();
+  for(const refill of refills)refill();
   window.notifyApp?.("Proposition masquée. Tu peux la réafficher avec le bouton de la page Recommandations.", "success");
 }
 function resetHiddenRecoV2() {
@@ -2263,8 +2272,14 @@ function recoRenderHeroResultsV2(host, title, subtitle, items, labelFn) {
     grid.innerHTML = `<div class="reco-result-message"><strong>Aucune proposition affichable pour l’instant.</strong><span>Essaie un autre bouton ou relance après avoir enrichi la bibliothèque.</span></div>`;
     return;
   }
-  grid.innerHTML = items.slice(0, 12).map(item => recoCard(item, typeof labelFn === "function" ? labelFn(item) : labelFn)).join("");
-  wireAdd(grid);
+  // Reuse the current result pool to replace a hidden title without a new request.
+  grid.refillSuggestions=()=>{
+    const visible=filterRecoItemsV2(items).slice(0,12);
+    grid.innerHTML=visible.map(item=>recoCard(item,typeof labelFn==="function"?labelFn(item):labelFn)).join("");
+    if(!visible.length){subEl.textContent=document.getElementById("recoResetHidden")?.textContent||"";return;}
+    wireAdd(grid);
+  };
+  grid.refillSuggestions();
 }
 
 function renderRecoHeroV2(host, context) {
@@ -2661,15 +2676,22 @@ function recoCard(item,label){
 // Only Explore by genre opens the shared record from its cover.
 function wireGenreDetailsV220(container,items){
   const rows=items.map(item=>({...item,poster:item.poster||item.imageUrl||(item.malId?'/api/v2/reco/image/'+encodeURIComponent(item.malId):'')}));
-  container.querySelectorAll('.reco-card').forEach((card,index)=>{
+  const cards=Array.from(container.querySelectorAll('.reco-card'));
+  cards.forEach((card,index)=>{
     const cover=card.querySelector('.reco-card-thumb,.reco-card-thumb-ph');
     if(!cover||!rows[index])return;
     const button=document.createElement('button');button.type='button';button.className='alm-v220-reco-cover';button.setAttribute('aria-label',rows[index].title||'Anime');
     cover.replaceWith(button);button.append(cover);
-    button.addEventListener('click',event=>{event.stopPropagation();window.ALM_CATALOG?.openRecords(rows,index,button);});
+    button.addEventListener('click',event=>{
+      event.stopPropagation();
+      const visible=rows.filter((_,i)=>cards[i]?.parentElement);
+      const selected=visible.indexOf(rows[index]);
+      if(selected>=0)window.ALM_CATALOG?.openRecords(visible,selected,button);
+    });
   });
 }
 function wireAdd(container){
+  window.ALM_DNA_EXPLORER?.explain?.(container,getAnimeFeatureAnimesV2());
   container.querySelectorAll('.reco-add-status:not([data-label-wired])').forEach(select=>{select.dataset.labelWired='1';const update=()=>{const b=select.closest('.reco-card').querySelector('.reco-card-add');if(!b.disabled)b.textContent=window.ALM_ADD_LABEL(select.value);};select.addEventListener('change',update);update();});
   container.querySelectorAll(".reco-card-hide:not([data-wired])").forEach(btn=>{
     btn.dataset.wired = "1";
@@ -4603,6 +4625,8 @@ document.addEventListener("error", event => {
 
 // Keep membership current across recommendation blocks and language switches.
 function refreshRecommendationMembership(){
+  const reco=document.getElementById('recoPage');
+  if(reco?.querySelector('.reco-card'))window.ALM_DNA_EXPLORER?.explain?.(reco,getAnimeFeatureAnimesV2());
   document.querySelectorAll('.reco-add-status').forEach(s=>window.ALM_WATCH_STATUS.apply(s));
   document.querySelectorAll('.reco-card-add').forEach(button=>{
     const item=window.ALM_COLLECTION?.find({malId:button.dataset.malid,title:button.dataset.title});
@@ -4611,6 +4635,10 @@ function refreshRecommendationMembership(){
   });
 }
 window.addEventListener('alm:collection-changed',refreshRecommendationMembership);
+window.addEventListener('alm:collection-changed',()=>{
+  const page=document.getElementById('dnaPage');
+  if(page&&!page.classList.contains('hidden'))renderDNA();
+});
 window.addEventListener('alm:language-changed',refreshRecommendationMembership);
 
 window.addEventListener("alm:language-changed",()=>{if(!document.getElementById("dnaPage")?.classList.contains("hidden"))renderDNA();});

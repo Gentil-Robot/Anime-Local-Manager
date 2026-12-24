@@ -10,6 +10,7 @@ const path = require("path");
 const zlib = require("zlib");
 const crypto = require("crypto");
 const { atomicWrite, atomicJson } = require("./lib/atomic-file");
+const startup = require('node:diagnostics_channel').channel('alm.engine.startup');
 
 let SQL = null;
 let _db = null;
@@ -39,7 +40,11 @@ async function prepareMetadataTitleIndex(){
  const revision=titleIndexRevision,contentRevision=metadataContentRevision;
  const rows=_all('SELECT * FROM metadata').map(_rowToMetadata).filter(Boolean);
  titleIndexPending=new Promise(resolve=>{
-  const worker=new (require('node:worker_threads').Worker)(path.join(__dirname,'lib/catalogue-index-worker.js'),{workerData:{rows}});titleIndexWorker=worker;
+  // The worker needs only the fields used for the title signature and postings.
+  // Keep the full records (especially synopses) in the parent for search results.
+  const keys=rows.map(({malId,title,titleEn,titleRomaji,synonyms,type,episodes,startDate})=>
+    ({malId,title,titleEn,titleRomaji,synonyms,type,episodes,startDate}));
+  const worker=new (require('node:worker_threads').Worker)(path.join(__dirname,'lib/catalogue-index-worker.js'),{workerData:{rows:keys}});titleIndexWorker=worker;
   let settled=false;const finish=value=>{if(settled)return;settled=true;titleIndexWorker=null;resolve(value);};
   worker.once('message',value=>{if(revision===titleIndexRevision&&contentRevision===metadataContentRevision)titleIndex={...value,rows};finish(!!titleIndex);});
   worker.once('error',()=>finish(false));worker.once('exit',()=>finish(!!titleIndex));
@@ -119,12 +124,14 @@ function initDb(dataDir) {
       }
 
       _createSchema();
+      startup.publish('schema');
 
       // Important : l'import metadata embarqué peut être volumineux.
       // S'il échoue, on ne doit jamais faire tomber toute la couche SQLite
       // en mode JSON, sinon l'application perd le cache SQL et devient très lente.
       try {
         _seedMetadataFromBundledSql();
+        startup.publish('catalogue');
       } catch (seedErr) {
         console.warn("[db] Metadata seed ignoré, SQLite reste actif :", seedErr.message);
       }
@@ -135,6 +142,7 @@ function initDb(dataDir) {
       if (!_db.disk || _db.migrated || !fs.existsSync(_jsonFile + ".revision.json")) _syncAnimesFromJsonIfNewer();
       _migrateFromJson();
       _buildCatalogIndexes();
+      startup.publish('indexes');
       if (_db.disk) {
         const current = getAllAnimes();
         if (!fs.existsSync(_jsonFile + ".revision.json") || JSON.stringify(initial) !== JSON.stringify(current)) {
@@ -607,7 +615,7 @@ function _seedMetadataFromBundledSql() {
     if (!file) return;
 
     if (/\.sql(\.gz)?$/i.test(file)) {
-      const result = importMetadataSql(_readMaybeGzip(file), { save: false });
+      const result = importMetadataSql(_readMaybeGzip(file), { save: false }, stage => startup.publish(stage));
       if (result?.ok) {
         setMetadataSyncValues({
           bundledMetadataVersion: bundledVersion || path.basename(file),
@@ -845,7 +853,7 @@ function getMetadataSyncState() {
   }
 }
 
-function importMetadataSql(sqlText, options = {}) {
+function importMetadataSql(sqlText, options = {}, onStartup) {
   if (_useJson || !_db) return { ok: false, error: "SQLite indisponible" };
   const before = getMetadataCount();
   try {
@@ -853,13 +861,14 @@ function importMetadataSql(sqlText, options = {}) {
     // Validate completely before replacing anything; stream the second pass so
     // startup never retains a duplicate in-memory copy of the whole catalogue.
     for (const row of readMetadataSqlRows(sqlText)) { /* validation only */ }
-    return importMetadataRows(() => readMetadataSqlRows(sqlText), options);
+    onStartup?.('validated');
+    return importMetadataRows(() => readMetadataSqlRows(sqlText), options, onStartup);
   } catch (error) {
     return {ok:false,error:error.message,before,after:getMetadataCount(),imported:0};
   }
 }
 
-function importMetadataRows(rows, options = {}) {
+function importMetadataRows(rows, options = {}, onStartup) {
   if (_useJson || !_db) return { ok: false, error: "SQLite indisponible" };
   const rowFactory = typeof rows === 'function' ? rows : null;
   const items = rowFactory ? rowFactory() : Array.isArray(rows) ? rows : [];
@@ -884,8 +893,14 @@ function importMetadataRows(rows, options = {}) {
     for (const raw of items) {
       const row = _metadataInputToRow(raw);
       if (!row || !row.title) { skipped++; continue; }
-      const previous=_get('SELECT title,titleEn,titleRomaji,synonyms,type,episodes,startDate FROM metadata WHERE malId=?',[row.malId]);
-      if(!previous||['title','titleEn','titleRomaji','synonyms','type','episodes','startDate'].some(key=>String(previous[key]??'')!==String(row[key]??'')))indexChanged=true;
+      // Once a rebuild is required, later rows cannot change that decision.
+      if(!indexChanged){
+        const previous=_get('SELECT title,titleEn,titleRomaji,synonyms,type,episodes,startDate FROM metadata WHERE malId=?',[row.malId]);
+        if(!previous||['title','titleEn','titleRomaji','synonyms','type','episodes','startDate'].some(key=>String(previous[key]??'')!==String(row[key]??''))){
+          indexChanged=true;
+          indexUpdates.length=0;
+        }
+      }
       stmt.run([
         row.malId,
         row.title,
@@ -908,6 +923,8 @@ function importMetadataRows(rows, options = {}) {
         row.duration
       ]);
       imported++;
+      // Signal completed writes only. The entire snapshot still commits atomically.
+      if (onStartup && imported <= 30000 && imported % 5000 === 0) onStartup('written-' + imported);
       // No in-memory rows need patching when the title index is absent.
       if (!indexChanged && titleIndex) indexUpdates.push(_rowToMetadata(row));
     }

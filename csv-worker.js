@@ -32,7 +32,7 @@ const workerMetadataProviders=require('./lib/metadata-providers').createMetadata
   fetchText:(url,options)=>require('./lib/bounded-text-fetch').boundedTextFetch(url,{...options,fetchImpl:fetch})
 });
 const sourceSlots=new Map();
-const networkExpired=()=>Date.now()>=deadlineAt || cancelRequested;
+const networkExpired=()=>workerData.localOnly===true||Date.now()>=deadlineAt || cancelRequested;
 async function fetch(url, options={}) {
   if(networkExpired())throw Error("ALM_IMPORT_NETWORK_DEFERRED");
   const host=new URL(url).hostname, delay=host==="graphql.anilist.co"?2100:host==="api.jikan.moe"?360:0;

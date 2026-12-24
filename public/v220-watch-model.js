@@ -52,5 +52,56 @@
       .sort((a,b)=>b.lastAired-a.lastAired||String(a.anime.title||'').localeCompare(String(b.anime.title||'')))
       .slice(0,Math.max(0,Math.min(30,nonnegative(limit))));
   }
-  return Object.freeze({watching,resumeRows,newEpisodeRows});
+  // The queue describes saved links only. It never probes a disk or a NAS.
+  // Never combine distinct explicit seasons when the record has no season.
+  function seasonQueue(anime,files){
+    const id=positive(anime?.malId),season=positive(anime?.manualSeasonNumber||anime?.betaseriesSeason);
+    const total=positive(anime?.episodesTotal),byEpisode=new Map(),seasons=new Set();
+    let last=0;
+    if(id&&Array.isArray(files))for(const file of files){
+      if(!file?.key||positive(file.malId)!==id||file.wholeWork||file.legacy)continue;
+      const first=positive(file.episodeGuess),end=positive(file.episodeEndGuess)||first;
+      const fileSeason=positive(file.seasonGuess);
+      if(season&&fileSeason&&season!==fileSeason)continue;
+      if(!first||end<first||end>999||end-first>6||total&&first>total)continue;
+      if(fileSeason)seasons.add(fileSeason);
+      for(let ep=first;ep<=end&&(!total||ep<=total);ep++){
+        if(!byEpisode.has(ep))byEpisode.set(ep,[]);
+        byEpisode.get(ep).push(file);
+        last=Math.max(last,ep);
+      }
+    }
+    const mixed=!season&&seasons.size>1;
+    const seen=nonnegative(anime?.episodesSeen);
+    const next=anime?.status==='Watching'&&seen<999&&(!total||seen<total)?seen+1:null;
+    // A gap is an unlinked episode, not a claim about its release or availability.
+    const count=Math.min(999,total||Math.max(last,next||0));
+    return {season,mixed,next,count,byEpisode};
+  }
+  function episodeOptions(anime,episode,files){
+    const queue=seasonQueue(anime,files);
+    return queue.mixed?[]:queue.byEpisode.get(positive(episode))||[];
+  }
+  function fileExpectation(file){
+    return {first:nonnegative(file.episodeGuess),end:nonnegative(file.episodeEndGuess),season:nonnegative(file.seasonGuess),whole:file.wholeWork===true};
+  }
+  async function openLinked(anime,episode,source,api,manager,expectedKey){
+    const id=positive(anime?.malId);
+    if(!id||!positive(episode))return false;
+    let code;
+    try{
+      const files=await api.mediaSavedFor(id);
+      if(source?.isConnected===false)return false;
+      const choices=episodeOptions(anime,episode,files);
+      const choice=choices.length===1?choices[0]:null;
+      if(choice&&(!expectedKey||expectedKey===choice.key)){
+        const result=await api.mediaOpenKey(id,choice.key,fileExpectation(choice));
+        code=result?.code;
+        if(result?.ok)return true;
+      }
+    }catch{/* A missing file or disconnected share should offer a choice. */}
+    if(source?.isConnected!==false&&manager?.open){manager.open(anime,source,{episode:positive(episode),code});return true;}
+    return false;
+  }
+  return Object.freeze({watching,resumeRows,newEpisodeRows,seasonQueue,episodeOptions,fileExpectation,openLinked});
 });

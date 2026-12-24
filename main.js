@@ -27,12 +27,18 @@ if (!releaseSmoke && process.env.ALM_TEST_PROFILE === "1") {
 }
 
 app.commandLine.appendSwitch('disk-cache-size','134217728');
+const localOnly=require('./lib/local-only').start(path.join(app.getPath('userData'),'data'));
+if(localOnly)app.commandLine.appendSwitch('disable-background-networking');
 let maintenanceMode=(process.argv||[]).includes('--maintenance');
 const removeMaintenance=(process.argv||[]).includes('--remove-maintenance');
 const gotSingleInstanceLock = removeMaintenance||app.requestSingleInstanceLock();
+let restartNonce=process.env.ALM_RESTART_NONCE;
+delete process.env.ALM_RESTART_NONCE;
+let installRequest=null,skipExitInstall=false;
 let appUpdater=null,scheduler=null,updateInProgress=false;
 let mainWindow = null;
 let server = null;
+const streamStore = require('./lib/streaming-sources');
 let activeServerOrigin = null;
 let desktopProof = null;
 const desktopSession = require('./lib/desktop-session');
@@ -135,11 +141,15 @@ function appIconPath() {
   return path.join(__dirname, "public", "assets", file);
 }
 
-function openSafeExternal(url) {
+async function openSafeExternal(url) {
+  if (releaseSmoke) return;
   try {
-    const parsed = new URL(url);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") shell.openExternal(parsed.toString());
-  } catch {}
+    const target = streamStore.validateUrl(url);
+    if (new URL(target).origin === activeServerOrigin) return;
+    await shell.openExternal(target);
+  } catch {
+    // Refused link or no system browser. Never log the URL or its query.
+  }
 }
 
 function focusMainWindow() {
@@ -213,7 +223,7 @@ function createWindow(serverPort = null) {
     if (!desktopProof || !activeServerOrigin) return null;
     return {origin:activeServerOrigin,token:desktopProof};
   });
-  if(releaseSmoke)mainWindow.webContents.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,callback)=>{let allowed=false;try{allowed=new URL(details.url).origin===activeServerOrigin;}catch{}callback({cancel:!allowed});});
+  if(releaseSmoke||localOnly)mainWindow.webContents.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(details,callback)=>{let allowed=false;try{allowed=new URL(details.url).origin===activeServerOrigin;}catch{}callback({cancel:!allowed});});
   mainWindow.webContents.on("did-finish-load",()=>mainWindow?.webContents.setZoomFactor(readDisplayPreferences().size==='large'?1.15:1));
   mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   mainWindow.webContents.session.setPermissionCheckHandler(() => false);
@@ -228,7 +238,9 @@ function createWindow(serverPort = null) {
   } else {
     mainWindow.almLoading = mainWindow.loadFile(path.join(__dirname, "public", "startup.html"), {query:{lang:readAppLanguage() || normalizeAppLanguage(app.getLocale())}});
   }
-  mainWindow.on("close", () => {
+  mainWindow.on("close", event => {
+    if(process.platform==='win32'&&deferQuitForUpdate(event))return;
+    if(installRequest&&appUpdater?.state().phase!=='installing'){event.preventDefault();return;}
     if (mainWindow && !mainWindow.isDestroyed()) writeWindowState(mainWindow.getNormalBounds());
   });
   mainWindow.on("closed", () => { mainWindow = null; });
@@ -303,7 +315,7 @@ async function startApplication() {
   const backupSecrets=await systemSecrets.backupStore(safeStorage,app.getPath('userData'));
   if(backupSecrets)await serverModule.configureBackupSecrets?.(backupSecrets);
 
-  for (const channel of ["pick-folder", "get-language", "set-language", "get-system-locale", "clipboard-write", "media-select-and-scan", "media-associate", "media-dissociate", "media-summary", "media-saved", "media-open-episode", "media-check-episodes", "media-saved-for", "media-relabel-key", "media-select-one", "media-open-key", "media-remove-key", "media-refresh-scan-links", "stream-list", "stream-put", "stream-remove", "stream-open", "source-overview", "source-display-set", "source-favorite-set", "source-open-favorite"]) {
+  for (const channel of ["pick-folder", "get-language", "set-language", "get-system-locale", "clipboard-write", "media-select-and-scan", "media-associate", "media-undo-batch", "media-dissociate", "media-summary", "media-saved", "media-open-episode", "media-check-episodes", "media-saved-for", "media-relabel-key", "media-undo-relabel", "media-select-one", "media-open-key", "media-remove-key", "media-refresh-scan-links", "stream-list", "stream-put", "stream-remove", "stream-open", "source-overview", "source-display-set", "source-favorite-set", "source-open-favorite"]) {
     ipcMain.removeHandler(channel);
   }
   const portable=process.platform==='win32'?!!process.env.PORTABLE_EXECUTABLE_FILE:!!process.env.APPIMAGE;
@@ -312,6 +324,7 @@ async function startApplication() {
   appUpdater=updater;
   scheduler=require('./lib/os-maintenance').createScheduler({exe:process.env.APPIMAGE||process.execPath,packaged:app.isPackaged,userData:app.getPath('userData')});
   const maintenanceUpdateFor=engine=>async()=>{
+    if(localOnly)return {ok:true,skipped:true,reason:'offline'};
     if(!updater.state().supported)return {ok:true,skipped:true,reason:'package-manager'};
     if(updater.state().phase==='ready')return {ok:true};
     const prefs=(await engine.maintenanceState()).settings;
@@ -328,7 +341,7 @@ async function startApplication() {
   const trusted = event => {
     if (!validIpcSender(event, mainWindow, activeServerOrigin)) throw new Error("Untrusted IPC sender");
   };
-  for(const channel of ['update-state','update-download','update-install','update-cancel'])ipcMain.removeHandler(channel);
+  for(const channel of ['update-rendered','update-state','update-download','update-install','update-cancel'])ipcMain.removeHandler(channel);
   ipcMain.removeHandler('display-get');ipcMain.removeHandler('display-set');
   for(const channel of ['window-close','window-exit-fullscreen','window-minimize','window-toggle-maximize','window-state'])ipcMain.removeHandler(channel);
   for(const channel of ['maintenance-state','maintenance-config'])ipcMain.removeHandler(channel);
@@ -349,9 +362,27 @@ async function startApplication() {
   ipcMain.handle('display-set',(event,input)=>{trusted(event);return applyDisplayPreferences(input,true);});
   ipcMain.removeHandler('test-notification');
   ipcMain.handle('test-notification',async event=>{trusted(event);return serverModule.testNotification?serverModule.testNotification(showEpisodeNotification):showEpisodeNotification({title:'Anime Local Manager',episode:1,source:'ALM · Test'});});
+  ipcMain.handle('update-rendered',event=>{
+    trusted(event);
+    if(!restartNonce||!app.isPackaged||process.platform!=='win32'||!process.argv.includes('--updated'))return false;
+    const ok=require('./lib/windows-update-launcher').confirmRestart(path.join(app.getPath('userData'),'updates'),restartNonce,app.getVersion());
+    if(ok)restartNonce=null;
+    return ok;
+  });
   ipcMain.handle('update-state',event=>{trusted(event);return updater.state();});
-  ipcMain.handle('update-download',event=>{trusted(event);return updater.download();});
-  ipcMain.handle('update-install',event=>{trusted(event);if(!updater.state().supported)throw Error('ALM_UPDATE_PACKAGE_MANAGER');return serverModule.prepareUpdateBackup().then(()=>updater.install());});
+  ipcMain.handle('update-download',event=>{trusted(event);if(localOnly)throw Error('ALM_LOCAL_ONLY');if(installRequest)throw Error('ALM_UPDATE_NOT_READY');return updater.download();});
+  function prepareInstall(){
+    if(!updater.state().supported)throw Error('ALM_UPDATE_PACKAGE_MANAGER');return serverModule.prepareUpdateBackup().then(()=>updater.install());
+  }
+  ipcMain.handle('update-install',event=>{
+    trusted(event);
+    if(installRequest)return installRequest;
+    if(updateInProgress)throw Error('ALM_UPDATE_NOT_READY');
+    const state=updater.state();
+    if(state.phase!=='ready'&&!(state.phase==='error'&&state.canRetry))throw Error('ALM_UPDATE_NOT_READY');
+    installRequest=prepareInstall().finally(()=>{installRequest=null;});
+    return installRequest;
+  });
   ipcMain.handle('update-cancel',event=>{trusted(event);updater.cancel();return updater.state();});
   ipcMain.handle('clipboard-write', (event, value) => {
     trusted(event);
@@ -383,7 +414,14 @@ async function startApplication() {
   ipcMain.handle('media-summary',event=>{trusted(event);return mediaStore.summary(mediaStoreFile);});
   ipcMain.handle('media-saved',event=>{trusted(event);return mediaStore.list(mediaStoreFile);});
   ipcMain.handle('media-saved-for',(event,malId)=>{trusted(event);if(!Number.isSafeInteger(malId)||malId<1||malId>100000000)throw Error('ALM_SOURCE_INVALID');return mediaStore.list(mediaStoreFile).filter(row=>row.malId===malId);});
-  ipcMain.handle('media-relabel-key',(event,malId,key,episode,season)=>{trusted(event);if(mediaScanning)throw Error('ALM_MEDIA_SCAN_BUSY');return mediaStore.relabel(mediaStoreFile,malId,key,episode,season);});
+  ipcMain.handle('media-relabel-key',(event,malId,key,episode,season,expected)=>{
+    trusted(event);if(mediaScanning)throw Error('ALM_MEDIA_SCAN_BUSY');
+    return mediaStore.relabel(mediaStoreFile,malId,key,episode,season,expected);
+  });
+  ipcMain.handle('media-undo-relabel',(event,malId,key,token)=>{
+    trusted(event);if(mediaScanning)throw Error('ALM_MEDIA_SCAN_BUSY');
+    return mediaStore.undoRelabel(mediaStoreFile,malId,key,token);
+  });
   let mediaChecking=false;
   ipcMain.handle('media-check-episodes',async(event,requests)=>{
     trusted(event);if(mediaChecking)return [];mediaChecking=true;
@@ -417,8 +455,8 @@ async function startApplication() {
       return {canceled:false,...result};
     }finally{mediaScanning=false;}
   });
-  ipcMain.handle('media-open-key',async(event,malId,key)=>{
-    trusted(event);const located=await mediaStore.locateKey(mediaStoreFile,malId,key);if(!located.ok)return located;
+  ipcMain.handle('media-open-key',async(event,malId,key,expected)=>{
+    trusted(event);const located=await mediaStore.locateKey(mediaStoreFile,malId,key,{expected});if(!located.ok)return located;
     const failure=await shell.openPath(located.absolutePath);return failure?{ok:false,code:'ALM_MEDIA_OPEN_FAILED'}:{ok:true};
   });
   ipcMain.handle('media-remove-key',(event,malId,key)=>{
@@ -426,17 +464,20 @@ async function startApplication() {
     if(!mediaLinks().some(row=>row.malId===malId&&row.key===key))return false;
     return mediaStore.remove(mediaStoreFile,key);
   });
-  const streamStore=require('./lib/streaming-sources'),streamFile=path.join(app.getPath('userData'),'streaming-sources-v220.json');
+  const streamFile=path.join(app.getPath('userData'),'streaming-sources-v220.json');
   const sourcePrefs=require('./lib/viewing-source-preferences'),sourcePrefsFile=path.join(app.getPath('userData'),'viewing-source-prefs-v220.json');
   ipcMain.handle('source-overview',event=>{trusted(event);return sourcePrefs.overview(sourcePrefsFile,mediaStore.list(mediaStoreFile),streamStore.summary(streamFile));});
   ipcMain.handle('source-display-set',(event,display)=>{trusted(event);return sourcePrefs.setDisplay(sourcePrefsFile,display);});
   ipcMain.handle('source-favorite-set',(event,malId,kind,key)=>{trusted(event);return sourcePrefs.setFavorite(sourcePrefsFile,malId,kind,key,mediaStore.list(mediaStoreFile),streamStore.summary(streamFile));});
-  ipcMain.handle('source-open-favorite',async(event,malId,episode,kind,key)=>{
+  ipcMain.handle('source-open-favorite',async(event,malId,episode,kind,key,season)=>{
     trusted(event);
     const f=sourcePrefs.resolveFavorite(sourcePrefsFile,malId,episode,kind,key,mediaStore.list(mediaStoreFile),streamStore.summary(streamFile));
     if(!f)return {ok:false,code:'ALM_SOURCE_FAVORITE_CHANGED'};
     if(f.kind==='local'){
+      if(season!==undefined&&f.season!==season)return {ok:false,code:'ALM_SOURCE_FAVORITE_CHANGED'};
       const located=await mediaStore.locateKey(mediaStoreFile,malId,f.key);if(!located.ok)return located;
+      const latest=sourcePrefs.resolveFavorite(sourcePrefsFile,malId,episode,kind,key,mediaStore.list(mediaStoreFile),[]);
+      if(!latest||latest.season!==f.season)return {ok:false,code:'ALM_SOURCE_FAVORITE_CHANGED'};
       const failure=await shell.openPath(located.absolutePath);return failure?{ok:false,code:'ALM_MEDIA_OPEN_FAILED'}:{ok:true};
     }
     const row=streamStore.get(streamFile,malId,f.key);if(!row||row.episode!==0&&row.episode!==episode)return {ok:false,code:'ALM_SOURCE_FAVORITE_CHANGED'};
@@ -462,7 +503,7 @@ async function startApplication() {
     mediaIndex=null;
     const root=selection.filePaths[0];
     const result=await require('./lib/local-media-index').scanLocalMedia(root,{maxResults:1000,maxDurationMs:15000,maxEntries:25000});
-    mediaIndex={root,files:result.files,scanId:require('node:crypto').randomUUID()};
+    mediaIndex={root,files:result.files,scanId:require('node:crypto').randomUUID(),receipts:new Map()};
     const links=scanLinkRows(mediaIndex);
     return {canceled:false,root,scanId:mediaIndex.scanId,summary:result.summary,files:result.files.map((file,index)=>({...file,...links[index]}))};
     }finally{mediaScanning=false;}
@@ -494,9 +535,25 @@ async function startApplication() {
     if(corrected&&(!Number.isSafeInteger(episode)||episode<(wholeWork?0:1)||episode>999||wholeWork&&episode!==0||!Number.isSafeInteger(season)||season<0||season>99))throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
     const episodeEnd=corrected&&correction.episodeEnd!==undefined?correction.episodeEnd:(!wholeWork&&episode===file.episodeGuess?file.episodeEndGuess||0:0);
     if(!Number.isSafeInteger(episodeEnd)||episodeEnd<0||episodeEnd>999||wholeWork&&episodeEnd!==0||episodeEnd!==0&&(episodeEnd<episode||episodeEnd-episode>6))throw Error('ALM_MEDIA_ASSOCIATION_INVALID');
-    return mediaStore.record(mediaStoreFile,{root:currentIndex.root,relativePath:file.relativePath,
-      filename:file.filename,episodeGuess:episode,seasonGuess:season,episodeEndGuess:episodeEnd,wholeWork,malId});
+    const result=mediaStore.record(mediaStoreFile,{root:currentIndex.root,relativePath:file.relativePath,
+      filename:file.filename,episodeGuess:episode,seasonGuess:season,episodeEndGuess:episodeEnd,wholeWork,malId},{newOnly:true});
+    const receipt=require('node:crypto').randomUUID();
+    currentIndex.receipts.set(index,{receipt,result});
+    return {...result,receipt};
     }finally{mediaScanning=false;}
+  });
+  ipcMain.handle('media-undo-batch',(event,scanId,selection)=>{
+    trusted(event);
+    if(mediaScanning||!mediaIndex||scanId!==mediaIndex.scanId||!Array.isArray(selection)||!selection.length||selection.length>mediaIndex.files.length)throw Error('ALM_MEDIA_INDEX_INVALID');
+    const entries=selection.map(item=>{
+      const saved=mediaIndex.receipts.get(item?.index);
+      if(!saved||saved.receipt!==item.receipt)throw Error('ALM_MEDIA_INDEX_INVALID');
+      return saved.result;
+    });
+    const favorites=new Set(sourcePrefs.read(sourcePrefsFile).favorites.filter(f=>f.kind==='local').map(f=>f.key));
+    if(!mediaStore.undoNewLinks(mediaStoreFile,entries,favorites))return {ok:false};
+    for(const item of selection)mediaIndex.receipts.delete(item.index);
+    return {ok:true};
   });
   ipcMain.handle('media-dissociate',async(event,index,scanId)=>{
     trusted(event);
@@ -569,6 +626,35 @@ async function startApplication() {
   }
 }
 
+// The Windows close button precedes before-quit. Keep the engine alive until
+// the backup and native progress window are ready, including on automatic exit.
+function deferQuitForUpdate(event){
+  const state=appUpdater?.state();
+  if(!state||state.phase==='installing')return false;
+  if(installRequest||updateInProgress){event.preventDefault();return true;}
+  if(state.phase!=='ready'||maintenanceMode||skipExitInstall||!serverModule)return false;
+  const saved=require('./lib/maintenance').normalize((()=>{
+    try{return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'data','maintenance-settings.json'),'utf8'));}
+    catch{return {};}
+  })());
+  if(!saved.enabled||!saved.installOnExit)return false;
+  if(saved.channel!=='beta'&&(state.prerelease||require('./lib/version-check').version(state.version)?.pre.length))return false;
+  event.preventDefault();
+  updateInProgress=true;
+  const notify=next=>{
+    if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('alm-update-state',next);
+  };
+  notify({...state,phase:'preparing'});
+  Promise.resolve().then(()=>serverModule.prepareUpdateBackup()).then(()=>appUpdater.install()).catch(error=>{
+    updateInProgress=false;skipExitInstall=true;
+    notify(appUpdater.state());
+    console.error('[update]',error.message);
+    if(!mainWindow||mainWindow.isDestroyed()){app.exit(1);return;}
+    dialog.showErrorBox('Anime Local Manager',error.message);
+  });
+  return true;
+}
+
 let shutdownPromise=null, quitReady=false;
 function closeLocalServer() {
   engineSupervisor?.dispose();engineSupervisor=null;
@@ -622,11 +708,7 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on("before-quit", event=>{
-    if(appUpdater?.state().phase==='ready'&&!updateInProgress){
-      const saved=require('./lib/maintenance').normalize((()=>{try{return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'data','maintenance-settings.json'),'utf8'));}catch{return {};}})());
-      if(saved.enabled&&saved.installOnExit&&(saved.channel==='beta'||(!appUpdater.state().prerelease&&!require('./lib/version-check').version(appUpdater.state().version)?.pre.length))){event.preventDefault();updateInProgress=true;serverModule.prepareUpdateBackup().then(()=>appUpdater.install()).catch(error=>{console.error('[update]',error.message);if(!maintenanceMode)dialog.showErrorBox('Anime Local Manager',error.message);app.quit();});return;}
-    }
-
+    if(deferQuitForUpdate(event))return;
     if(server&&!quitReady){event.preventDefault();closeLocalServer().then(()=>{quitReady=true;app.quit();}).catch(error=>{dialog.showErrorBox("Anime Local Manager", "Enregistrement final impossible : "+error.message);shutdownPromise=null;});}
     else closeLocalServer();
   });

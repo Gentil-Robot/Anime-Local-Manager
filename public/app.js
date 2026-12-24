@@ -76,6 +76,7 @@ function statusLabelFr(value) {
 
 function genreLabelFr(value) {
   const raw = String(value || "");
+  if (window.ALM_CONTENT_LANGUAGE?.genre) return window.ALM_CONTENT_LANGUAGE.genre(raw);
   return ({
     "Award Winning": "Primé",
     "Slice of Life": "Tranche de vie",

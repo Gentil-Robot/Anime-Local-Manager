@@ -131,6 +131,10 @@ function rail(kind,rows){
    open.addEventListener('click',async()=>{
     open.disabled=true;
     try{
+     if(modern&&window.animeManager.mediaSavedFor&&window.animeManager.mediaOpenKey){
+      if(!await M.openLinked(row.anime,row.next,open,window.animeManager,window.ALM_SOURCES))window.notifyApp?.(t('fileError'),'error');
+      return;
+     }
      const result=await window.animeManager.mediaOpenEpisode(Number(row.anime.malId),row.next);
      if(!result?.ok)window.notifyApp?.(t('fileError')+(result?.code?' ('+result.code+')':''),'error');
     }catch{window.notifyApp?.(t('fileError'),'error');}
@@ -138,6 +142,10 @@ function rail(kind,rows){
    });
    wrapper.append(open);
    }else if(modern){const source=window.ALM_SOURCES.createButton(row.anime,{surface:'cockpit'});if(source&&!source.hidden)wrapper.append(source);}
+   if(modern&&window.ALM_SOURCES.showShortcut(row.anime)&&row.next!==null&&Array.isArray(episodes)&&episodes.includes(row.next)){
+    const player=window.ALM_PLAYBACK?.createNext(row.anime,row.next);
+    if(player)wrapper.append(player);
+   }
    frag.append(wrapper);
   }else frag.append(tile);
  }

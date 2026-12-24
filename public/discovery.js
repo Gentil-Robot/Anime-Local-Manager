@@ -2,7 +2,7 @@
   'use strict';
   const D=window.ALM_DESIGN,$=id=>document.getElementById(id),e=D.escape,t=D.t;
   const tr=key=>window.ALM_RETOUCHES.t(key);
-  let results=[],selected=null,serial=0,detailSerial=0,controller;
+  let results=[],selected=null,serial=0,controller;
   const title=i=>window.ALM_TITLES.title(i);
   const safe=v=>window.safeUrlV2(v);
   const same=window.ALM_COLLECTION.same;
@@ -27,6 +27,8 @@
     const prefix=hostId==='discoveryDetail'?'discovery':hostId==='calendarDetail'?'calendar':hostId==='animePeekDetail'?'peek':'ranking',field=suffix=>$(prefix+suffix);
     if(hostId==='discoveryDetail'){selected=i;renderResults();}
     const previous=detailViews.get(hostId);if(previous&&!same(previous,i))addChoices.delete(hostId);const addStatus=addChoices.get(hostId)||'Plan to Watch';detailViews.set(hostId,i);const version=(detailVersions.get(hostId)||0)+1;detailVersions.set(hostId,version);const lang=D.language();
+    const bundled=window.ALM_CONTENT_LANGUAGE?.summary?.(i.malId,lang);
+    const initial=bundled||(lang==='en'?i.synopsis:i.synopsis?t('sourceTranslating'):'')||t('searchNoSynopsis');
     const otherTitles=[...new Set([i.title,i.titleEn,i.titleJa,...(i.synonyms||[])].filter(v=>v&&v!==title(i)))];
     const malId=Number(i.malId),malLink=Number.isSafeInteger(malId)&&malId>0?`https://myanimelist.net/anime/${malId}`:'';
     // Calendar events may contain only an ID (e.g. an airing notification).
@@ -36,12 +38,15 @@
     const direct=rawPoster&&rawPoster!=='#'?rawPoster:'';
     const calendarCover=hostId==='calendarDetail'&&Number.isSafeInteger(malId)&&malId>0?(already(i)?'/api/cover-cache/'+malId:'/api/v2/lexicon/example-image/'+malId):'';
     const managed=calendarCover&&already(i)&&(!direct||/^https:\/\/(?:cdn\.myanimelist\.net|s4\.anilist\.co|static\.tvmaze\.com|media\.kitsu\.io)\//i.test(direct));
-    const poster=managed?calendarCover:direct||calendarCover;
+    const localArtOnly=window.ALM_LOCAL_ONLY||detailLocalOnly.get(hostId);
+    const poster=localArtOnly&&(!direct||/^https?:|^\/\//i.test(direct))
+      ?(malLink&&already(i)?'/api/cover-cache/'+malId:'')
+      :managed?calendarCover:direct||calendarCover;
     // Managed covers never bypass the bounded local cache with a direct CDN request.
     const coverFallback=calendarCover&&poster!==calendarCover?calendarCover:'';
     const facts=[fact('searchFormat',i.type),fact('searchDates',[date(i.startDate),date(i.endDate)].filter(Boolean).join(' — ')),fact('searchStudios',(i.studios||[]).join(' · ')),fact('searchRank',i.rank?'#'+number(i.rank):''),fact('searchPopularity',i.popularity?'#'+number(i.popularity):''),fact('searchMembers',i.members?number(i.members):'')];
     if(duration(i.duration))facts.push(fact('searchDuration',duration(i.duration)));
-    $(hostId).innerHTML=`<div class="discovery-detail-heading">${poster?`<img class="discovery-poster" src="${e(poster)}" alt="" loading="lazy" decoding="async" data-image-fallback="true"${coverFallback&&poster!==coverFallback?` data-fallback="${e(coverFallback)}"`:""}${managed?' data-alm-managed-cover="1"':""}>`:""}<div><h2 translate="no">${e(title(i))}</h2><div class="discovery-facts"><span>${e(t('searchScore'))}<b>★ ${e(number(i.publicScore))} / 10</b></span><span>${e(t('searchEpisodes'))}<b>${e(number(i.episodesTotal))}</b></span><span>${e(t('searchYear'))}<b>${e(String(i.startDate||'—').slice(0,4))}</b></span></div><p>${(i.genres||[]).map(g=>e(window.ALM_CONTENT_LANGUAGE?.genre(g)||g)).join(' · ')}</p><div class="discovery-detail-actions">${already(i)?`<span class="collection-confirmation">✓ ${e(window.ALM_COLLECTION.label(already(i)))}</span><button type="button" id="${prefix}Open">${e(tr("open"))}</button>`:`<div class="catalog-add"><select id="${prefix}AddStatus" aria-label="${e(tr("add"))}">${window.ALM_WATCH_STATUS.options('Plan to Watch')}</select><button type="button" class="primary" id="${prefix}Add">${e(t("searchAdd"))}</button></div>`}${malLink?`<a class="discovery-mal-link" href="${malLink}" target="_blank" rel="noopener noreferrer">${e(t('searchMal'))} ↗</a>`:''}</div></div></div><dl class="discovery-metadata">${facts.join('')}</dl>${otherTitles.length?`<details class="discovery-titles"><summary>${e(t('searchTitles'))}</summary><ul translate="no">${otherTitles.map(v=>`<li>${e(v)}</li>`).join('')}</ul></details>`:''}<section class="discovery-synopsis"><h3>${e(t('searchSynopsis'))}</h3><p id="${prefix}Synopsis">${e(i.synopsis||t('searchNoSynopsis'))}</p><small id="${prefix}TranslationNote"></small><details id="${prefix}Original" hidden><summary>${e(t('searchOriginal'))}</summary><p lang="en">${e(i.synopsis)}</p></details></section>`;
+    $(hostId).innerHTML=`<div class="discovery-detail-heading">${poster?`<img class="discovery-poster" src="${e(poster)}" alt="" loading="lazy" decoding="async" data-image-fallback="true"${coverFallback&&poster!==coverFallback?` data-fallback="${e(coverFallback)}"`:""}${managed?' data-alm-managed-cover="1"':""}>`:""}<div><h2 translate="no">${e(title(i))}</h2><div class="discovery-facts"><span>${e(t('searchScore'))}<b>★ ${e(number(i.publicScore))} / 10</b></span><span>${e(t('searchEpisodes'))}<b>${e(number(i.episodesTotal))}</b></span><span>${e(t('searchYear'))}<b>${e(String(i.startDate||'—').slice(0,4))}</b></span></div><p>${(i.genres||[]).map(g=>e(window.ALM_CONTENT_LANGUAGE?.genre(g)||g)).join(' · ')}</p><div class="discovery-detail-actions">${already(i)?`<span class="collection-confirmation">✓ ${e(window.ALM_COLLECTION.label(already(i)))}</span><button type="button" id="${prefix}Open">${e(tr("open"))}</button>`:`<div class="catalog-add"><select id="${prefix}AddStatus" aria-label="${e(tr("add"))}">${window.ALM_WATCH_STATUS.options('Plan to Watch')}</select><button type="button" class="primary" id="${prefix}Add">${e(t("searchAdd"))}</button></div>`}${malLink?`<a class="discovery-mal-link" href="${malLink}" target="_blank" rel="noopener noreferrer">${e(t('searchMal'))} ↗</a>`:''}</div></div></div><dl class="discovery-metadata">${facts.join('')}</dl>${otherTitles.length?`<details class="discovery-titles"><summary>${e(t('searchTitles'))}</summary><ul translate="no">${otherTitles.map(v=>`<li>${e(v)}</li>`).join('')}</ul></details>`:''}<section class="discovery-synopsis"><h3>${e(t('searchSynopsis'))}</h3><p id="${prefix}Synopsis" data-no-i18n lang="${e(lang)}">${e(initial)}</p><small id="${prefix}TranslationNote"></small><details id="${prefix}Original" hidden><summary>${e(t('searchOriginal'))}</summary><p lang="en" data-no-i18n>${e(i.synopsis||'')}</p></details></section>`;
     const cover=$(hostId).querySelector('.discovery-poster');
     if(cover&&coverFallback){
       cover.addEventListener('error',()=>{
@@ -75,16 +80,31 @@
       recommend.onclick=()=>window.ALM_COMMUNITY_WORKSPACE?.recommendAnime(malId,i).catch(error=>window.ALM_COMMUNITY?.toast(window.ALM_COMMUNITY_ERROR(error),true));
       $(hostId).querySelector('.discovery-detail-actions')?.append(recommend);
     }
-    if(lang==='en'||!i.synopsis||detailLocalOnly.get(hostId))return;
-    field('Synopsis').textContent=t('sourceTranslating');let data;
-    try{data=hostId==='calendarDetail'&&i.calendarKey?await request('/api/calendar/synopsis?'+new URLSearchParams({key:i.calendarKey,lang})):i.malId?await request(`/api/discover/${i.malId}/synopsis?lang=${encodeURIComponent(lang)}`):{};}catch{data={};}
-    if(version!==detailVersions.get(hostId)||lang!==D.language())return;
-    field('Synopsis').textContent=data.text||i.synopsis;field('Synopsis').lang=data.language||'en';field('TranslationNote').textContent=t(data.translated?'searchTranslated':'searchUnavailable');field('Original').hidden=!data.translated;
+    const localOnly=!!detailLocalOnly.get(hostId)||!!window.ALM_LOCAL_ONLY;
+    const restricted=hostId==='animePeekDetail'&&detailActions.has(hostId);
+    window.ALM_PROFILE?.render($(hostId),i,{localOnly,restricted});
+    if(lang==='en'||!i.synopsis)return;
+    const summary=field('Synopsis');
+    if(bundled){field('Original').hidden=false;return;}
+    const cacheOnly=localOnly||window.navigator?.onLine===false;
+    let data;
+    try{
+      if(!cacheOnly&&hostId==='calendarDetail'&&i.calendarKey){
+        data=await request('/api/calendar/synopsis?'+new URLSearchParams({key:i.calendarKey,lang}));
+      }else if(malLink){
+        data=await request(`/api/discover/${malId}/synopsis?lang=${encodeURIComponent(lang)}${cacheOnly?'&cacheOnly=1':''}`);
+      }
+    }catch{data=null;}
+    if(version!==detailVersions.get(hostId)||lang!==D.language()||field('Synopsis')!==summary)return;
+    const text=window.ALM_CONTENT_LANGUAGE?.translation?.(data,i.synopsis,lang);
+    summary.textContent=text||t('searchNoSynopsis');
+    field('TranslationNote').textContent=text&&data.provider!=='local'?t('searchTranslated'):'';
+    field('Original').hidden=false;
   }
   async function search(){
     const q=$('discoveryQuery').value.trim();if(q.length<2)return;
     const version=++serial;controller?.abort();controller=new AbortController();const signal=controller.signal;
-    selected=null;results=[];++detailSerial;detailViews.delete("discoveryDetail");detailVersions.set("discoveryDetail",(detailVersions.get("discoveryDetail")||0)+1);renderResults();$('discoveryDetail').innerHTML=`<p>${e(t('searchLoading'))}</p>`;
+    selected=null;results=[];detailViews.delete("discoveryDetail");detailVersions.set("discoveryDetail",(detailVersions.get("discoveryDetail")||0)+1);renderResults();$('discoveryDetail').innerHTML=`<p>${e(t('searchLoading'))}</p>`;
     $('discoveryForm').setAttribute('aria-busy','true');$('discoveryStatus').textContent=t('searchLoading');
     const receive=items=>{
       const prior=selected;results=items;const next=prior&&items.find(i=>same(i,prior));
