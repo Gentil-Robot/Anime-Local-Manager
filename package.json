@@ -1,7 +1,7 @@
 {
   "name": "anime-local-manager",
-  "version": "2.3.0",
-  "description": "Anime Local Manager V2.3.0 Bêta stable — bibliothèque anime locale, import protégé, recommandations multi-source, actualités et dictionnaire intégré",
+  "version": "2.3.1",
+  "description": "Anime Local Manager V2.3.1 Bêta stable — bibliothèque anime locale, import protégé, recommandations multi-source, actualités et dictionnaire intégré",
   "main": "main.js",
   "scripts": {
     "start": "node server.js",

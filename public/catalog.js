@@ -107,6 +107,23 @@
   const dialog=$('animePeekDialog');if(!dialog.open){dialog.showModal();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motion!=='reduced'&&source){const a=source.getBoundingClientRect(),b=dialog.getBoundingClientRect(),x=Math.max(-180,Math.min(180,a.left+a.width/2-b.left-b.width/2)),y=Math.max(-140,Math.min(140,a.top+a.height/2-b.top-b.height/2));dialog.animate([{opacity:0,transform:`translate(${x}px,${y}px) scale(.9)`},{opacity:1,transform:'translate(0,0) scale(1)'}],{duration:190,easing:'ease-out'});}}
   $('animePeekBody').scrollTop=0;showSelected();$('animePeekClose').focus({preventScroll:true});
  }
+ function openLibrary(anime,source){
+  const items=window.filteredAnimes(),index=items.findIndex(row=>String(row.id)===String(anime.id));
+  // An episode may arrive while another status or a text search hides the target.
+  if(index<0)openPopup([anime],0,'library',source);
+  else openPopup(items,index,'library',source);
+  return true;
+ }
+ function openEpisode(id,source){
+  if(!Number.isSafeInteger(Number(id))||Number(id)<=0)return false;
+  const all=window._almAnimes||[],current=all.find(row=>String(row.id)===String(id));
+  if(!current){window.notifyApp?.(t('notificationEpisodeMissing'),'warning');return false;}
+  if($('seriesView')?.checked!==false){
+   const group=window.ALM_SERIES?.groups(all).find(g=>g.grouped&&g.items.some(row=>row.id===current.id));
+   if(group&&openSeries(group,current.id,source))return true;
+  }
+  return openLibrary(current,source);
+ }
  function openSeries(group,id,source){
   // Use real library records, never the card's combined progress or a guessed season.
   const items=group.items,index=items.findIndex(row=>String(row.id)===String(id));
@@ -238,6 +255,6 @@
   window.addEventListener('alm:language-changed',()=>{fillFacets();render();decorateLibrary();if(dialog.open)showSelected();D.applyText(dialog);});
   fillFacets();D.applyText();decorateLibrary();
  }
- window.ALM_CATALOG={openSeries,openRelated,get profileBack(){return profileHistory.length?previousProfile:null;},refresh,enter,createEpisodeStepper,openRecords(items,index=0,source,context=null){openPopup(items,index,'related',source,context);},openLibrary(anime){const items=window.filteredAnimes();openPopup(items,Math.max(0,items.findIndex(a=>a.id===anime.id)),'library');},notifyUndo};
+ window.ALM_CATALOG={openSeries,openRelated,get profileBack(){return profileHistory.length?previousProfile:null;},refresh,enter,createEpisodeStepper,openRecords(items,index=0,source,context=null){openPopup(items,index,'related',source,context);},openLibrary,openEpisode,notifyUndo};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

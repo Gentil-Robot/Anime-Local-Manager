@@ -37,6 +37,6 @@
     }finally{confirming=false;}
   };
   $('almUpdateCancel').onclick=()=>window.animeManager?.updateCancel();window.animeManager?.onUpdate?.(state=>{native=state;paintUpdate();});api('/api/airing').then(s=>{airing=s;render();}).catch(()=>{});D.applyText();
-  window.animeManager?.onEpisode?.(id=>{const a=(window._almAnimes||[]).find(a=>a.id===id);if(a){window.showAnimesV1?.('Watching');window.openEdit(a);}});window.addEventListener('alm:language-changed',()=>{render();paintUpdate();});setTimeout(()=>{if((window._almAnimes||[]).some(a=>a.status==='Watching'))check();checkUpdate();},2500);setInterval(()=>{if((window._almAnimes||[]).some(a=>a.status==='Watching'))check();},15*60000);
+  window.animeManager?.onEpisode?.(id=>window.ALM_CATALOG.openEpisode(id));window.addEventListener('alm:language-changed',()=>{render();paintUpdate();});setTimeout(()=>{if((window._almAnimes||[]).some(a=>a.status==='Watching'))check();checkUpdate();},2500);setInterval(()=>{if((window._almAnimes||[]).some(a=>a.status==='Watching'))check();},15*60000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();

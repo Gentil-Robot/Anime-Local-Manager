@@ -18,11 +18,12 @@ html body #animePeekPersonal :is(.episode-stepper,p) {margin:0}
 .ap-aside {display:grid;gap:16px}
 .ap-aside section {padding:16px;background:#10152bcc;border:1px solid #9187cc42;border-radius:14px}
 .ap-aside .ap-title {font-size:13px}
-html body .ap-aside dl {display:grid;gap:10px;padding:0;margin:0;border:0;grid-template-columns:1fr}
+/* The calendar and ranking use multi-column metadata until the list moves into the profile sidebar. */
+.ap-profile .ap-aside dl {display:grid;gap:10px;padding:0;margin:0;border:0;grid-template-columns:minmax(0,1fr)}
 html body .ap-aside .ap-extra:not(:empty) {margin-top:10px}
-.ap-aside dl>div {display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.ap-aside dl>div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
 .ap-aside dl dt,.ap-aside dl dd {font-size:13px;line-height:1.45;margin:0;color:#b6bfd9}
-.ap-aside dl dd {color:#f6f4ff;text-align:right}
+.ap-aside dl dd {color:#f6f4ff;text-align:right;margin-inline-start:auto}
 .ap-profile .ap-aside :is(.ap-link,.discovery-mal-link) {display:block;padding:7px 0;font-size:14px;color:#cbc1ff;background:none;border:0;text-underline-offset:3px}
 .ap-profile .discovery-detail-actions {padding-block:10px}
 .ap-profile .ap-tags:not(:empty) {margin-top:12px}

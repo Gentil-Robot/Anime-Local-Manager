@@ -196,6 +196,13 @@ function applyDisplayPreferences(input,persist=false){
  pending.promise=result;return result;
 }
 
+// A native alert can be clicked before the collection is ready or during a reload.
+let episodeTarget=null,pendingEpisodeId=null;
+function dispatchEpisode(){
+  if(!pendingEpisodeId||!episodeTarget||episodeTarget.isDestroyed()||episodeTarget!==mainWindow?.webContents)return;
+  episodeTarget.send('alm-episode-open',pendingEpisodeId);
+  pendingEpisodeId=null;
+}
 function createWindow(serverPort = null) {
   const bounds = visibleWindowState(readWindowState());
   mainWindow = new BrowserWindow({
@@ -219,6 +226,9 @@ function createWindow(serverPort = null) {
   });
 
   applyDisplayPreferences(readDisplayPreferences());
+  mainWindow.webContents.on('did-start-navigation',(_event,_url,inPlace,mainFrame)=>{
+    if(mainFrame&&!inPlace)episodeTarget=null;
+  });
   desktopSession.attach(mainWindow.webContents, () => {
     if (!desktopProof || !activeServerOrigin) return null;
     return {origin:activeServerOrigin,token:desktopProof};
@@ -302,7 +312,7 @@ async function startApplication() {
     if(!Notification?.isSupported?.())return false;
     const language=readAppLanguage()||normalizeAppLanguage(app.getLocale());
     const phrases={fr:`Épisode ${item.episode} diffusé · ${item.source||'AniList'}`,en:`Episode ${item.episode} aired · ${item.source||'AniList'}`,ja:`第${item.episode}話が放送されました · ${item.source||'AniList'}`,es:`Episodio ${item.episode} emitido · ${item.source||'AniList'}`,de:`Folge ${item.episode} ausgestrahlt · ${item.source||'AniList'}`,'pt-BR':`Episódio ${item.episode} exibido · ${item.source||'AniList'}`,'zh-CN':`第 ${item.episode} 集已播出 · ${item.source||'AniList'}`};
-    return new Promise(resolve=>{const n=new Notification({title:item.title,body:phrases[language]||phrases.en,icon:path.join(__dirname,'public/assets/anime-local-manager.ico'),silent:true});activeNotifications.add(n);if(activeNotifications.size>64)activeNotifications.delete(activeNotifications.values().next().value);let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timeout);resolve(value);};const timeout=setTimeout(()=>finish(false),5000);n.once('show',()=>finish(true));n.once('failed',()=>{activeNotifications.delete(n);finish(false);});n.once('close',()=>activeNotifications.delete(n));n.on('click',()=>{focusMainWindow();mainWindow?.webContents.send('alm-episode-open',item.animeId);});n.show();});
+    return new Promise(resolve=>{const n=new Notification({title:item.title,body:phrases[language]||phrases.en,icon:path.join(__dirname,'public/assets/anime-local-manager.ico'),silent:true});activeNotifications.add(n);if(activeNotifications.size>64)activeNotifications.delete(activeNotifications.values().next().value);let done=false;const finish=value=>{if(done)return;done=true;clearTimeout(timeout);resolve(value);};const timeout=setTimeout(()=>finish(false),5000);n.once('show',()=>finish(true));n.once('failed',()=>{activeNotifications.delete(n);finish(false);});n.once('close',()=>activeNotifications.delete(n));n.on('click',()=>{if(!Number.isSafeInteger(Number(item.animeId))||Number(item.animeId)<=0)return;pendingEpisodeId=Number(item.animeId);focusMainWindow();dispatchEpisode();});n.show();});
   };
   const showUpdateNotification=require('./lib/desktop-update-notification').createDesktopUpdateNotification({Notification,
     language:()=>readAppLanguage()||normalizeAppLanguage(app.getLocale()),icon:path.join(__dirname,'public/assets/anime-local-manager.ico'),
@@ -364,6 +374,7 @@ async function startApplication() {
   ipcMain.handle('test-notification',async event=>{trusted(event);return serverModule.testNotification?serverModule.testNotification(showEpisodeNotification):showEpisodeNotification({title:'Anime Local Manager',episode:1,source:'ALM · Test'});});
   ipcMain.handle('update-rendered',event=>{
     trusted(event);
+    episodeTarget=event.sender;dispatchEpisode();
     if(!restartNonce||!app.isPackaged||process.platform!=='win32'||!process.argv.includes('--updated'))return false;
     const ok=require('./lib/windows-update-launcher').confirmRestart(path.join(app.getPath('userData'),'updates'),restartNonce,app.getVersion());
     if(ok)restartNonce=null;

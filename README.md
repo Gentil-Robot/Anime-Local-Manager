@@ -1,21 +1,20 @@
-# Anime Local Manager V2.3.0 Bêta stable
+# Anime Local Manager V2.3.1 Bêta stable
 
 Organisez votre bibliothèque d’animés, suivez vos épisodes et retrouvez vos favoris. Les données de la bibliothèque sont conservées localement.
 
-[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.3.0 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.0) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
+[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.3.1 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.1) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
 
-## Nouveautés de la 2.3.0
+## Correctifs de la 2.3.1
 
-- Accédez à la fiche habituelle depuis une série regroupée et passez d’une saison à l’autre.
-- Reprenez une vidéo locale à l’endroit où vous l’avez quittée.
-- Retrouvez plus rapidement vos souvenirs grâce aux filtres repliables.
-- Profitez d’un calendrier et de jaquettes plus compacts en Full HD.
+- Un clic sur une notification d’épisode ouvre la fiche habituelle de la bonne saison.
+- Les informations du calendrier et du classement restent lisibles dans les fenêtres étroites.
+- La fenêtre de progression reste visible pendant les mises à jour Windows lancées depuis la 2.3.1.
 
-[Lire les notes de version](docs/RELEASE-NOTES-V2.3.0.md) · [Retrouver la 2.2.1](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.2.1)
+[Lire les notes de version](docs/RELEASE-NOTES-V2.3.1.md) · [Retrouver la 2.3.0](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.0)
 
 ## Installation sous Windows x64
 
-Sauvegardez votre bibliothèque, téléchargez `Anime-Local-Manager-2.3.0-Setup-x64.exe` et comparez son empreinte avec `SHA256SUMS.txt`. Vous pouvez installer la 2.3.0 sur la 2.2.1. Le format des sauvegardes reste inchangé.
+Sauvegardez votre bibliothèque, téléchargez `Anime-Local-Manager-2.3.1-Setup-x64.exe` et comparez son empreinte avec `SHA256SUMS.txt`. Vous pouvez installer la 2.3.1 sur la 2.3.0. Le format des sauvegardes reste inchangé.
 
 ## Lancer l’application depuis les sources
 

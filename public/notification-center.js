@@ -27,12 +27,12 @@
   }
   for(const item of episodes){
    const row=document.createElement('button');row.type='button';row.className='notification-entry';
-   const name=document.createElement('strong'),meta=document.createElement('small'),anime=(window._almAnimes||[]).find(a=>a.id===item.animeId);
+   const name=document.createElement('strong'),meta=document.createElement('small'),anime=item.type!=='test'&&(window._almAnimes||[]).find(a=>String(a.id)===String(item.animeId));
    name.textContent=item.type==='test'?D.t('notificationTestEntry'):(anime?window.ALM_TITLES.title(anime):item.title)+' · '+D.t('airingEpisode',{episode:item.episode});
    const formatter=new Intl.DateTimeFormat(D.language(),{dateStyle:'medium',timeStyle:'short'}),format=v=>Number.isFinite(new Date(v).getTime())?formatter.format(new Date(v)):'';
    meta.textContent=(item.airingAt?D.t('notificationAired',{date:format(item.airingAt*1000)})+' · ':'')+D.t('notificationReceived',{date:format(item.createdAt)})+(item.source?' · '+item.source:'');
-   row.append(name,meta);row.disabled=!anime;
-   if(anime)row.onclick=()=>{panel.hidden=true;button.setAttribute('aria-expanded','false');window.showAnimesV1?.('Watching');window.openEdit(anime);$('manualMode').checked=false;window.ALM_FORM.sync();$('autoInfo').checked=true;};
+   row.append(name,meta);row.disabled=!anime;if(!anime&&item.type!=='test')meta.textContent+=' · '+D.t('notificationEpisodeMissing');
+   if(anime)row.onclick=()=>{panel.hidden=true;button.setAttribute('aria-expanded','false');window.ALM_CATALOG.openEpisode(item.animeId,button);};
    calendar.append(row);
   }
   if(!episodes.length){const p=document.createElement('p');p.textContent=D.t('notificationEmpty');calendar.append(p);}list.append(calendar);
