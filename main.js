@@ -330,7 +330,13 @@ async function startApplication() {
   }
   const portable=process.platform==='win32'?!!process.env.PORTABLE_EXECUTABLE_FILE:!!process.env.APPIMAGE;
   const updateTarget=process.env.PORTABLE_EXECUTABLE_FILE||process.env.APPIMAGE||process.execPath;
-  const updater=require('./lib/integrated-updater').createIntegratedUpdater({current:app.getVersion(),platform:process.platform,arch:process.arch,packaged:app.isPackaged,portable,target:updateTarget,language:readAppLanguage(),directory:path.join(app.getPath('userData'),'updates'),getRelease:async force=>serverModule.checkUpdates(force,(await serverModule.maintenanceState()).settings.channel),quit:()=>{closeLocalServer();app.quit();},onChange:state=>mainWindow?.webContents.send('alm-update-state',state)});
+  const updaterOptions={current:app.getVersion(),platform:process.platform,arch:process.arch,packaged:app.isPackaged,portable,target:updateTarget,language:readAppLanguage(),directory:path.join(app.getPath('userData'),'updates'),getRelease:async force=>serverModule.checkUpdates(force,(await serverModule.maintenanceState()).settings.channel),quit:()=>{closeLocalServer();app.quit();},onChange:state=>mainWindow?.webContents.send('alm-update-state',state)};
+  const interactive=app.isPackaged&&process.platform==='win32'&&process.arch==='x64'&&!portable&&!maintenanceMode&&!releaseSmoke&&!releaseMetadata.releaseCandidate;
+  const updater=interactive?require('./lib/online-updater').create(updaterOptions,{
+   offline:localOnly,backup:()=>serverModule.prepareUpdateBackup(),
+   network:()=>require('./lib/os-maintenance').networkStatus(),
+   freeze:busy=>{updateInProgress=busy;if(mainWindow&&!mainWindow.isDestroyed())mainWindow.setEnabled(!busy);}
+  }):require('./lib/integrated-updater').createIntegratedUpdater(updaterOptions);
   appUpdater=updater;
   scheduler=require('./lib/os-maintenance').createScheduler({exe:process.env.APPIMAGE||process.execPath,packaged:app.isPackaged,userData:app.getPath('userData')});
   const maintenanceUpdateFor=engine=>async()=>{
@@ -342,7 +348,7 @@ async function startApplication() {
     if(release.error)return {ok:false,error:release.error};
     if(!release.available)return {ok:true};
     // Do not hold a utility RPC callback for the duration of a large download.
-    updater.download().catch(error=>console.warn('[update]',error.message));
+    (updater.prefetch?updater.prefetch():updater.download()).catch(error=>console.warn('[update]',error.message));
     return {ok:true,skipped:true,reason:'downloading'};
   };
   await serverModule.configureMaintenanceUpdate(maintenanceUpdateFor(serverModule));
@@ -383,6 +389,10 @@ async function startApplication() {
   ipcMain.handle('update-state',event=>{trusted(event);return updater.state();});
   ipcMain.handle('update-download',event=>{trusted(event);if(localOnly)throw Error('ALM_LOCAL_ONLY');if(installRequest)throw Error('ALM_UPDATE_NOT_READY');return updater.download();});
   function prepareInstall(){
+    if(updater.onExit){
+      if(!updater.state().supported)throw Error('ALM_UPDATE_PACKAGE_MANAGER');
+      return updater.install();
+    }
     if(!updater.state().supported)throw Error('ALM_UPDATE_PACKAGE_MANAGER');return serverModule.prepareUpdateBackup().then(()=>updater.install());
   }
   ipcMain.handle('update-install',event=>{
@@ -642,13 +652,23 @@ async function startApplication() {
 function deferQuitForUpdate(event){
   const state=appUpdater?.state();
   if(!state||state.phase==='installing')return false;
-  if(installRequest||updateInProgress){event.preventDefault();return true;}
-  if(state.phase!=='ready'||maintenanceMode||skipExitInstall||!serverModule)return false;
+  if(installRequest||updateInProgress||appUpdater.busy?.()){event.preventDefault();return true;}
+  if(maintenanceMode||skipExitInstall||!serverModule)return false;
+  if(state.phase!=='ready'&&!appUpdater.onExit)return false;
   const saved=require('./lib/maintenance').normalize((()=>{
     try{return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'data','maintenance-settings.json'),'utf8'));}
     catch{return {};}
   })());
   if(!saved.enabled||!saved.installOnExit)return false;
+  if(appUpdater.onExit){
+    if(!mainWindow||mainWindow.isDestroyed()||!mainWindow.isVisible()||releaseSmoke)return false;
+    const pending=appUpdater.onExit(saved);
+    if(!pending)return false;
+    event.preventDefault();
+    skipExitInstall=true;
+    pending.catch(error=>console.warn('[update] exit install',error.code||'ALM_UPDATE_FAILED'));
+    return true;
+  }
   if(saved.channel!=='beta'&&(state.prerelease||require('./lib/version-check').version(state.version)?.pre.length))return false;
   event.preventDefault();
   updateInProgress=true;
