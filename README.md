@@ -1,20 +1,19 @@
-# Anime Local Manager V2.3.3 Bêta stable
+# Anime Local Manager V2.3.4 Bêta stable
 
 Organisez votre bibliothèque d’animés, suivez vos épisodes et retrouvez vos favoris. Les données de la bibliothèque sont conservées localement.
 
-[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.3.3 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.3) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
+[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.3.4 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.4) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
 
-## Nouveautés de la 2.3.3
+## Nouveautés de la 2.3.4
 
-- Quand le nombre total d’épisodes est inconnu, la progression affiche par exemple **5/?**. Vous pouvez continuer à ajouter des épisodes.
-- Quand vous terminez un animé sans note, vous pouvez le noter ou choisir de le faire plus tard. Cette invitation se désactive dans **Réglages → Bibliothèque**.
-- La case de notation est alignée avec son libellé. L’état des métadonnées et le bouton Modifier suivent la langue choisie dans les sept langues.
+- Pour une série dont la diffusion est terminée, ouvrez sa fiche en ligne. Si AniList confirme le total et que votre fiche ne le précise pas, ALM affiche ce nombre dans la fiche et la bibliothèque.
+- Le total reste disponible hors connexion. Votre progression et les totaux saisis manuellement sont conservés. Si le nombre reste inconnu, la progression conserve le point d’interrogation.
 
-[Lire les notes de version](docs/RELEASE-NOTES-V2.3.3.md) · [Retrouver la 2.3.2](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.2)
+[Lire les notes de version](docs/RELEASE-NOTES-V2.3.4.md) · [Retrouver la 2.3.3](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.3)
 
 ## Installation sous Windows x64
 
-Sauvegardez votre bibliothèque, téléchargez `Anime-Local-Manager-2.3.3-Setup-x64.exe` et comparez son empreinte avec `SHA256SUMS.txt`. Vous pouvez installer la 2.3.3 sur la 2.3.2. Le format des sauvegardes reste inchangé.
+Sauvegardez votre bibliothèque, téléchargez `Anime-Local-Manager-2.3.4-Setup-x64.exe` et comparez son empreinte avec `SHA256SUMS.txt`. Vous pouvez installer la 2.3.4 sur la 2.3.3. Le format des sauvegardes reste inchangé.
 
 ## Lancer l’application depuis les sources
 

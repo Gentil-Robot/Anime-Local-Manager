@@ -216,6 +216,9 @@ function _createSchema() {
     CREATE INDEX IF NOT EXISTS idx_malId  ON animes(malId);
     CREATE INDEX IF NOT EXISTS idx_malId_integer ON animes(CAST(malId AS INTEGER));
 
+    CREATE TABLE IF NOT EXISTS ${_db.disk?'cache.':''}profile_totals (
+      malId INTEGER PRIMARY KEY, anilistId INTEGER NOT NULL, episodes INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS metadata (
       malId       INTEGER PRIMARY KEY,
       title       TEXT,
@@ -1116,6 +1119,24 @@ function getStudioMetadata(name){
 
 function listMetadataForCalendar(){if(_useJson||!_db)return [];return _all("SELECT * FROM metadata WHERE startDate >= ? AND startDate <= ? ORDER BY startDate LIMIT 1500",[new Date(Date.now()-120*86400000).toISOString().slice(0,10),new Date(Date.now()+365*86400000).toISOString().slice(0,10)]).map(_rowToMetadata).filter(Boolean);}
 
+// Completed broadcasts only. This cache is separate from the user's progress.
+function getProfileTotal(malId) {
+  if (_useJson || !_db) return null;
+  const row = _get('SELECT malId, anilistId, episodes FROM profile_totals WHERE malId = ?', [malId]);
+  return row?.malId === malId ? row : null;
+}
+function rememberProfileTotal(profile) {
+  if (_useJson || !_db || profile?.status !== 'FINISHED') return false;
+  const {malId, anilistId, episodes} = profile;
+  if (![malId, anilistId, episodes].every(v => Number.isSafeInteger(v) && v > 0) || episodes > 100000) return false;
+  const existing = getProfileTotal(malId);
+  if (existing && (existing.anilistId !== anilistId || existing.episodes === episodes)) return false;
+  if (existing) _run('UPDATE profile_totals SET episodes = ? WHERE malId = ? AND anilistId = ?', [episodes, malId, anilistId]);
+  else _run('INSERT INTO profile_totals (malId, anilistId, episodes) VALUES (?, ?, ?)', [malId, anilistId, episodes]);
+  if (!_db.disk) _scheduleDbSave();
+  return true;
+}
+
 function getMetadataByMalId(malId) {
   if (_useJson || !_db) return null;
   const id = Number(malId);
@@ -1800,6 +1821,7 @@ module.exports = {
   searchMetadataByTitle,
   searchMetadataByTitleTokens,
   listMetadataByGenre,
+  getProfileTotal, rememberProfileTotal,
   getMetadataByMalId,
   getTopMetadata,
   listMetadataStudios,

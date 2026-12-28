@@ -65,6 +65,16 @@
   similar.sort((a,b)=>b.overlap.length-a.overlap.length);
   return {related:related.slice(0,10),similar:similar.slice(0,20)};
  }
+ // Reloading the collection redraws an open profile. A locked total can stay empty.
+ const lastRefresh=new WeakMap();
+ function reloadOnce(host,key){
+  if(lastRefresh.get(host)===key)return;
+  if(!lastRefresh.has(host))host.closest('dialog')?.addEventListener('close',()=>lastRefresh.delete(host),{once:true});
+  lastRefresh.set(host,key);
+  Promise.resolve().then(()=>window.reloadAnimeLibrary?.()).catch(()=>{
+   if(lastRefresh.get(host)===key)lastRefresh.delete(host);
+  });
+ }
  function render(host,item,{localOnly,restricted}){
   const main=node('div','ap-main'),aside=node('aside','ap-aside'),layout=node('div','ap-layout');
   const facts=host.querySelector('.discovery-metadata'),synopsis=host.querySelector('.discovery-synopsis');
@@ -134,7 +144,16 @@
    const status=['FINISHED','RELEASING','NOT_YET_RELEASED','CANCELLED','HIATUS'].indexOf(data.status);
    if(season>=0)fact(t(10),[t(15+season),data.year].filter(Boolean).join(' '));
    if(status>=0)fact(t(9),t(19+status));
-   fact(window.ALM_DESIGN.t('searchEpisodes'),item.episodesTotal||data.episodes);
+   const sameOwned=mal&&id(owned?.malId)===mal;
+   const remote=mal&&data.malId===mal&&data.episodes<=100000?id(data.episodes):0;
+   const total=id(item.episodesTotal)||(sameOwned&&id(owned.episodesTotal))||remote;
+   const heading=head.querySelector('[data-profile-episodes]');
+   if(heading&&total)heading.textContent=String(total);
+   fact(window.ALM_DESIGN.t('searchEpisodes'),total);
+   if(data.status==='FINISHED'&&remote&&sameOwned&&!id(owned.episodesTotal)&&
+      (!owned.anilistId||id(owned.anilistId)===data.anilistId)){
+    reloadOnce(host,[owned.id,mal,data.anilistId,remote].join(':'));
+   }
    info.hidden=!facts.children.length&&!more.children.length;
    const ani=id(data.anilistId)||id(item.anilistId);
    if(ani)links.append(outside('AniList','https://anilist.co/anime/'+ani));
