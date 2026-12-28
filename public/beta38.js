@@ -31,7 +31,6 @@
    const previous=id?(window._almAnimes||[]).find(a=>String(a.id)===String(id)):null;
    const malId=payload.malId||previous?.malId;
    if(!total&&malId)try{total=Number((await json('/api/completion?malId='+encodeURIComponent(malId))).episodes)||0;}catch{}
-   total=total||Number(payload.episodesSeen)||0;
    if(total>0){payload.episodesTotal=String(total);payload.episodesSeen=String(total);}
    else if(previous?.status!=='Completed'){
     const confirmed=await window.showAppConfirm(t('unknownEpisodes'),{title:t('enterEpisodes'),okText:t('keepUnknown'),cancelText:t('enterEpisodes')});

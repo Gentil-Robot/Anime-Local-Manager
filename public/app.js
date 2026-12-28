@@ -829,7 +829,7 @@ function render() {
         <div class="meta">
           ⭐ <strong>Ma note :</strong> ${anime.score && anime.score !== "0" ? escapeHtml(anime.score) : "-"}<br>
           🌍 <strong>Note publique :</strong> ${escapeHtml(anime.publicScore || "-")} ${anime.rank ? ` / Rang #${escapeHtml(anime.rank)}` : ""}<br>
-          🎬 <strong>Progression :</strong> ${escapeHtml(anime.episodesSeen || "?")} / ${escapeHtml(anime.episodesTotal || "?")}<br>
+          🎬 <strong>Progression :</strong> ${escapeHtml(anime.episodesSeen === 0 ? 0 : anime.episodesSeen || "?")} / ${escapeHtml(String(anime.episodesTotal??'').trim()&&String(anime.episodesTotal).trim()!=='0'?anime.episodesTotal:'?')}<br>
           📅 <strong>Diffusion :</strong> ${formatDate(anime.startDate)} → ${formatDate(anime.endDate)}<br>
           📌 <strong>Statut :</strong> ${escapeHtml(statusLabelFr(anime.status))}
         </div>
@@ -951,6 +951,15 @@ async function saveForm(event) {
     if ($("manualMode")?.checked) Object.assign(payload,await window.ALM_FORM.payload(),{autoInfo:false});
     payload = await window.ALM_BETA38.preparePayload(payload,id);
     if (!payload) { finishProgress(''); return; }
+    if (id) {
+      const previous = animes.find(a => String(a.id) === String(id));
+      if (payload.status === 'Completed' && previous && previous.status !== 'Completed' && !Number(payload.score) && !Number(previous.score)) {
+        try {
+          const score = await window.ALM_CATALOG?.askCompletionScore?.(payload);
+          if (Number.isInteger(score) && score >= 1 && score <= 10) payload.score = String(score);
+        } catch (_) { /* Completion remains possible if the optional prompt fails. */ }
+      }
+    }
     const result = id
       ? await api(`/api/animes/${id}`, { method: "PUT", body: JSON.stringify(payload) })
       : await api("/api/animes", { method: "POST", body: JSON.stringify(payload) });
@@ -3397,21 +3406,43 @@ async function preloadDatabaseV1113() {
 }
 
 
+// Text fragments: label, records, images, GitHub configured/absent, import,
+// maintenance, never, unavailable, synchronizing, checking.
+const metadataStatusCopyV233 = {
+  fr:['Métadonnées','fiches SQL','images','GitHub optionnel configuré','sans GitHub','dernier import','maintenance autonome','jamais','statut indisponible','synchronisation en cours','vérification en cours'],
+  en:['Metadata','SQL records','images','optional GitHub configured','without GitHub','last import','autonomous maintenance','never','status unavailable','sync in progress','checking'],
+  ja:['メタデータ','件（SQL）','画像','GitHub設定済み','GitHubなし','最終インポート','自動メンテナンス','なし','状態を取得できません','同期中','確認中'],
+  es:['Metadatos','registros SQL','imágenes','GitHub opcional configurado','sin GitHub','última importación','mantenimiento autónomo','nunca','estado no disponible','sincronización en curso','verificación en curso'],
+  de:['Metadaten','SQL-Einträge','Bilder','optionales GitHub konfiguriert','ohne GitHub','letzter Import','automatische Wartung','nie','Status nicht verfügbar','Synchronisierung läuft','Überprüfung läuft'],
+  'pt-BR':['Metadados','registros SQL','imagens','GitHub opcional configurado','sem GitHub','última importação','manutenção automática','nunca','status indisponível','sincronização em andamento','verificação em andamento'],
+  'zh-CN':['元数据','条 SQL 记录','张图片','已配置可选 GitHub','未配置 GitHub','最近导入','自动维护','从未','状态不可用','正在同步','正在检查']
+};
+let metadataStatusStateV233={kind:'loading',data:null},metadataStatusVersionV233=0;
+function paintMetadataSettingsStatusV1114() {
+  const el=document.getElementById('metadataSettingsStatus');if(!el)return;
+  const words=metadataStatusCopyV233[window.ALM_DESIGN?.language?.()]||metadataStatusCopyV233.en;
+  el.setAttribute('data-no-i18n','');
+  const state=metadataStatusStateV233;
+  if(state.kind!=='ready'){el.textContent=`${words[0]} : ${words[state.kind==='error'?8:state.kind==='syncing'?9:10]}.`;return;}
+  const data=state.data||{},safeCount=value=>{const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:0;};
+  const count=safeCount(data.count),images=safeCount(data.withImages);
+  const last=data.sync?.lastAutonomousImportAt||data.sync?.lastRemoteImportAt||data.sync?.lastLocalImportAt||data.preload?.updatedAt||words[7];
+  const maintenance=data.autonomous?.updatedAt||words[7];
+  el.textContent=`${words[0]} : ${count} ${words[1]}${images?`, ${images} ${words[2]}`:''}, ${data.remoteConfigured===true?words[3]:words[4]}, ${words[5]} : ${last}, ${words[6]} : ${maintenance}.`;
+}
+window.addEventListener('alm:language-changed',paintMetadataSettingsStatusV1114);
+paintMetadataSettingsStatusV1114();
 async function refreshMetadataSettingsStatusV1114() {
+  const version=++metadataStatusVersionV233;
   try {
-    const response = await fetch("/api/metadata/status");
-    const data = await response.json();
-    const el = document.getElementById("metadataSettingsStatus");
-    if (!el) return;
-    const remote = data.remoteConfigured ? "GitHub optionnel configuré" : "sans GitHub";
-    const autonomous = data.autonomous?.updatedAt ? `maintenance autonome : ${data.autonomous.updatedAt}` : "maintenance autonome : jamais";
-    const last = data.sync?.lastAutonomousImportAt || data.sync?.lastRemoteImportAt || data.sync?.lastLocalImportAt || data.preload?.updatedAt || "jamais";
-    const images = data.withImages ? `, ${data.withImages} images` : "";
-    el.textContent = `Metadata : ${data.count || 0} fiches SQL${images}, ${remote}, dernier import : ${last}, ${autonomous}.`;
+    const response=await fetch('/api/metadata/status');if(!response.ok)throw new Error('METADATA_STATUS_UNAVAILABLE');
+    const data=await response.json();if(version!==metadataStatusVersionV233)return;
+    metadataStatusStateV233={kind:'ready',data:data&&typeof data==='object'?data:{}};
   } catch {
-    const el = document.getElementById("metadataSettingsStatus");
-    if (el) el.textContent = "Metadata : statut indisponible.";
+    if(version!==metadataStatusVersionV233)return;
+    metadataStatusStateV233={kind:'error',data:null};
   }
+  paintMetadataSettingsStatusV1114();
 }
 
 async function loadMetadataSettingsV1114() {
@@ -3464,8 +3495,7 @@ async function saveMetadataSettingsV1114() {
 
 async function syncMetadataNowV1114() {
   try {
-    const el = document.getElementById("metadataSettingsStatus");
-    if (el) el.textContent = "Metadata : synchronisation GitHub en cours...";
+    ++metadataStatusVersionV233;metadataStatusStateV233={kind:'syncing',data:null};paintMetadataSettingsStatusV1114();
     const response = await fetch("/api/metadata/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

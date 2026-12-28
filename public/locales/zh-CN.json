@@ -5,6 +5,7 @@
     "flag": "🇨🇳"
   },
   "strings": {
+    "Modifier": "编辑",
     "La quarantaine est pleine (1 000 fiches). Restaure des fiches avant de continuer.": "隔离区已满（1,000 条）。请先恢复条目，再继续操作。",
     "▦ Animés": "▦ 动画",
     "◇ À voir": "◇ 待观看",

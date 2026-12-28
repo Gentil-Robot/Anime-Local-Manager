@@ -3549,9 +3549,10 @@ app.get('/api/v220/sequels',async(req,res)=>{
  res.json({items:candidates.map(item=>({...item,imageUrl:albumCovers.safeSource(item.imageUrl)||''})),scanned:library.length,offline:true});
 });
 
-app.get("/api/animes", (req, res) => {
+app.get("/api/animes", async (req, res) => {
+  await db.whenReady();
   ownedCoverIndexAt=0;
-  res.json(readAnimes(false));
+  res.json(readAnimes(false).map(anime=>require('./lib/catalog').withLocalEpisodeTotal(anime,db)));
 });
 
 app.get("/api/animes/duplicates/status", (req, res) => {
@@ -4329,7 +4330,7 @@ function animeInfoCompleteness(a) {
   // before either its date or episode count exists. Keep these unknown values
   // visible as pending information, rather than asking for the same repair forever.
   const awaiting = [];
-  if(hasStableId&&(a.malId||a.anilistId)&&a.status!=='Completed'&&!a.endDate&&!Number(a.episodesTotal||a.episodes)&&!importIntegrity.provisional(a)){
+  if(hasStableId&&(a.malId||a.anilistId)&&a.status!=='Completed'&&(!date.year||a.betaseriesProgressScope==='season-marker')&&!a.endDate&&!Number(a.episodesTotal||a.episodes)&&!importIntegrity.provisional(a)){
     const index=missing.indexOf("nombre d'épisodes");if(index>=0){missing.splice(index,1);awaiting.push("nombre d'épisodes");}
   }
   if (hasStableId && a.status === "Plan to Watch" && !date.year && !a.endDate &&

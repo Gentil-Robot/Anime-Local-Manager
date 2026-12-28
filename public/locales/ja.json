@@ -5,6 +5,7 @@
     "flag": "🇯🇵"
   },
   "strings": {
+    "Modifier": "編集",
     "La quarantaine est pleine (1 000 fiches). Restaure des fiches avant de continuer.": "隔離領域がいっぱいです（1,000件）。続行する前に項目を復元してください。",
     "▦ Animés": "▦ アニメ",
     "◇ À voir": "◇ 見る予定",
