@@ -13,7 +13,11 @@
     select.onchange=async()=>{
       if(!select.value)return;select.disabled=true;
       try{
-        const response=await fetch('/api/animes/'+encodeURIComponent(item.id)+'/season-status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({season,status:select.value})});
+        const change={season,status:select.value};
+        if(!season||item.betaseriesProgressScope==='season-marker'&&season===Number(String(item.betaseriesEpisode||'').match(/^S(\d+)E/i)?.[1])){
+          await window.ALM_CATALOG?.rateCompletion?.(change,item);
+        }
+        const response=await fetch('/api/animes/'+encodeURIComponent(item.id)+'/season-status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)});
         const result=await response.json();if(!response.ok)throw Error(result.error||'HTTP '+response.status);
         await window.reloadAnimeLibrary();
         const replacement=$('seriesContents').querySelector('[data-anime-id="'+item.id+'"] [data-season-status="'+season+'"]');replacement?.focus({preventScroll:true});

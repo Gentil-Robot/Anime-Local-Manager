@@ -163,6 +163,9 @@ function visible(){
  const page=$('cockpitPage');
  return !!page&&!page.classList.contains('hidden');
 }
+// Remember positions only, so counters, next episodes and sources always
+// use the latest records. New entries append and undo restores the old slot.
+const resumePositions=new Map();
 function draw(){
  const root=$('v220WatchRails');if(!root)return;
  root.hidden=false;
@@ -171,6 +174,8 @@ function draw(){
  $('v220ResumeTitle').textContent=t('resume');
  const newRows=M.newEpisodeRows(watched(),schedule);
  const resumeRows=M.resumeRows(watched());
+ for(const {id} of resumeRows)if(!resumePositions.has(id))resumePositions.set(id,resumePositions.size);
+ resumeRows.sort((a,b)=>resumePositions.get(a.id)-resumePositions.get(b.id));
  $('v220ResumeHint').textContent=rc(0)+' · '+resumeRows.length+' '+rc(1);
  rail('fresh',newRows);rail('resume',resumeRows);
  const refresh=$('v220RecentRefresh');if(refresh)refresh.title=t('refresh');
@@ -209,7 +214,10 @@ function init(){
  }));
  $('v220RecentRefresh')?.addEventListener('click',()=>{scheduleAt=0;void checkSchedule(true);});
  $('navCockpit')?.addEventListener('click',()=>{window.showV2Page?.('cockpitPage','navCockpit');window.ALM_DESIGN?.syncView?.();draw();void checkSchedule();});
- const page=$('cockpitPage');if(page&&typeof MutationObserver==='function'){observer=new MutationObserver(()=>{if(visible()){queueDraw();void checkSchedule();}});observer.observe(page,{attributes:true,attributeFilter:['class']});}
+ const page=$('cockpitPage');if(page&&typeof MutationObserver==='function'){observer=new MutationObserver(()=>{
+  if(!visible()){resumePositions.clear();return;}
+  queueDraw();void checkSchedule();
+ });observer.observe(page,{attributes:true,attributeFilter:['class']});}
  window.addEventListener('alm:library-rendered',onRendered);
  window.addEventListener('alm:collection-changed',()=>{queueDraw();if(visible())void checkSchedule();});
  window.addEventListener('alm:language-changed',draw);

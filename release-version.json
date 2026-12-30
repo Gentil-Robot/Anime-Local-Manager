@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "product": "Anime Local Manager",
-  "technicalVersion": "2.3.4",
+  "technicalVersion": "2.3.6",
   "qualifier": "Bêta stable",
-  "publicVersion": "V2.3.4 Bêta stable",
-  "publicName": "Anime Local Manager V2.3.4 Bêta stable",
+  "publicVersion": "V2.3.6 Bêta stable",
+  "publicName": "Anime Local Manager V2.3.6 Bêta stable",
   "distributionChannel": "beta",
   "githubPrerelease": true,
-  "installerName": "Anime-Local-Manager-2.3.4-Setup-x64.exe",
-  "archiveName": "Anime-Local-Manager-2.3.4-COMPLET.zip",
-  "previousValidatedVersion": "2.3.3",
+  "installerName": "Anime-Local-Manager-2.3.6-Setup-x64.exe",
+  "archiveName": "Anime-Local-Manager-2.3.6-COMPLET.zip",
+  "previousValidatedVersion": "2.3.4",
   "backupFormatVersion": "2.0.0-beta.82",
   "releaseCandidate": false
 }

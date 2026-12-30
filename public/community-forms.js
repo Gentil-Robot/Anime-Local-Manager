@@ -2,9 +2,38 @@
  'use strict';const t=window.ALM_COMMUNITY_T,e=window.ALM_DESIGN.escape,S=window.ALM_COMMUNITY_SECURITY;
  let script,configuration;
  async function config(){if(configuration?.captchaSiteKey)return configuration;if(window.ALM_COMMUNITY_WEB){const r=await fetch('/community-config.json',{cache:'no-store'});if(!r.ok)throw Error('ALM_NETWORK');configuration=await r.json();}else{const r=await fetch('/api/community/public-config');if(!r.ok)throw Error('ALM_NETWORK');configuration=await r.json();}if(configuration.publicEndpoint&&!configuration.captchaSiteKey){const r=await fetch(configuration.publicEndpoint+'/config',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(r.ok)configuration={...configuration,...await r.json()};}return configuration;}
- async function mount(container,key,action='auth'){let token='',widget;if(!key){container.textContent=t('captchaError');throw Error('ALM_CAPTCHA_REQUIRED');}if(!script)script=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('ALM_NETWORK'));};document.head.append(s);}).catch(error=>{script=undefined;throw error;});await script;
- widget=window.turnstile.render(container,{sitekey:key,action,language:({'pt-BR':'pt','zh-CN':'zh-CN'}[window.ALM_DESIGN.language()]||window.ALM_DESIGN.language()),callback:value=>{token=value;},'expired-callback':()=>{token='';},'error-callback':()=>{token='';container.setAttribute('aria-label',t('captchaError'));}});
- return {token(){if(!token)throw Error('ALM_CAPTCHA_REQUIRED');return token;},reset(){token='';window.turnstile.reset(widget);},destroy(){token='';window.turnstile.remove(widget);}};
+ async function mount(container,key,action='auth',onState=()=>{}){
+  let token='',widget,active=true;
+  if(!key){container.textContent=t('captchaError');throw Error('ALM_CAPTCHA_REQUIRED');}
+  if(!script)script=new Promise((resolve,reject)=>{
+   const s=document.createElement('script');
+   s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
+   const failed=()=>{clearTimeout(timer);s.remove();reject(Error('ALM_NETWORK'));};
+   const timer=setTimeout(failed,15000);
+   s.onload=()=>{clearTimeout(timer);if(window.turnstile?.render)resolve();else failed();};
+   s.onerror=failed;document.head.append(s);
+  }).catch(error=>{script=undefined;throw error;});
+  await script;
+  if(!container.isConnected)throw Error('ALM_CAPTCHA_REQUIRED');
+  function change(state,value='',code=''){
+   if(!active)return;
+   token=value;
+   if(state==='error')container.setAttribute('aria-label',t('captchaError'));
+   else container.removeAttribute('aria-label');
+   onState(state,/^\d{6}$/.test(String(code))?String(code):'');
+  }
+  widget=window.turnstile.render(container,{
+   sitekey:key,action,language:({'pt-BR':'pt','zh-CN':'zh-CN'}[window.ALM_DESIGN.language()]||window.ALM_DESIGN.language()),
+   callback:value=>change('ready',value),
+   'expired-callback':()=>change('expired'),
+   'timeout-callback':()=>change('expired'),
+   'error-callback':code=>{change('error','',code);return true;}
+  });
+  return {
+   token(){if(!token)throw Error('ALM_CAPTCHA_REQUIRED');return token;},
+   reset(){if(active){change('pending');window.turnstile.reset(widget);}},
+   destroy(){if(active){active=false;token='';window.turnstile.remove(widget);}}
+  };
  }
  const categories=['problem','idea','question','collaboration','privacyRequest','other'];
  async function submit(body){const c=await config();if(!/^https:\/\/duzwwoyqproxpytmfzdx\.supabase\.co\/functions\/v1\/alm-public$/.test(c.publicEndpoint||''))throw Error('ALM_COMMUNITY_NOT_READY');let r;try{r=await fetch(c.publicEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});}catch{throw Error('ALM_NETWORK');}const data=await r.json();if(!r.ok||!data.ok){const error=Error(data.code||'error');error.retryAfter=r.headers?.get('Retry-After');throw error;}return data;}

@@ -1,5 +1,8 @@
 'use strict';
 const policy=require('../data/database/community-content-policy.json'),allowedIds=new Set(policy.allowedIds),adultIds=new Set(policy.adultIds||[]);
+// Reviewed after the catalogue snapshot. PSYREN (16+, Prime Video FR) requires
+// the mutual adult opt-in in ALM. Keep in sync with the feedback migration.
+adultIds.add(63098);
 const genres=value=>(Array.isArray(value)?value:typeof value==='string'?value.split(','):[]).map(x=>String(typeof x==='object'?x.name:x).normalize('NFKC').trim().toLowerCase());
 function allowed(item){
  const id=Number(typeof item==='object'?item?.mal_id||item?.malId:item);

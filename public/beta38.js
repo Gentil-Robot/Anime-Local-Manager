@@ -36,6 +36,11 @@
     const confirmed=await window.showAppConfirm(t('unknownEpisodes'),{title:t('enterEpisodes'),okText:t('keepUnknown'),cancelText:t('enterEpisodes')});
     if(!confirmed){$('episodesSeen')?.focus();return null;}payload.confirmUnknownEpisodes=true;
    }
+   if(!id){
+    // A public catalogue score is not a personal rating.
+    if(payload.catalogAdd)payload.score='';
+    await window.ALM_CATALOG?.rateCompletion?.(payload);
+   }
   }
   return payload;
  }

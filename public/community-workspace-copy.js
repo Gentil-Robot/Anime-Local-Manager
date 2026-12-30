@@ -2,6 +2,23 @@
  'use strict';
  const languages=['fr','en','es','de','ja','pt-BR','zh-CN'];
  const rows=`
+captchaDomain|Cloudflare n’autorise pas ce site.|Cloudflare has not authorized this site.|Cloudflare no autoriza esta dirección.|Cloudflare lässt diese Adresse nicht zu.|このアドレスは Cloudflare で許可されていません。|Este endereço não é autorizado pela Cloudflare.|Cloudflare 未授权此地址。
+captchaFailed|Vérification anti-robot indisponible. Vérifie ta connexion.|Bot check unavailable. Check your connection.|Verificación no disponible. Revisa tu conexión.|Bot-Prüfung nicht verfügbar. Prüfe deine Verbindung.|認証できません。接続を確認してください。|Verificação indisponível. Confira sua conexão.|验证暂不可用，请检查网络连接。
+captchaExpired|La vérification anti-robot a expiré.|The bot check expired.|La verificación ha caducado.|Die Bot-Prüfung ist abgelaufen.|認証の有効期限が切れました。|A verificação expirou.|验证已过期。
+mailStep|E-mail|Email|Correo|E-Mail|メール|E-mail|邮箱
+welcomeTitle|Bienvenue dans ALM !|Welcome to ALM!|¡Te damos la bienvenida a ALM!|Willkommen bei ALM!|ALM へようこそ！|Boas-vindas ao ALM!|欢迎使用 ALM！
+choosePseudo|Comment souhaites-tu qu’on t’appelle ?|What should we call you?|¿Cómo quieres que te llamemos?|Wie sollen wir dich nennen?|どんな名前で呼びましょうか？|Como quer ser chamado?|我们该怎么称呼你？
+privateStart|Ton profil reste privé.|Your profile stays private.|Tu perfil sigue siendo privado.|Dein Profil bleibt privat.|プロフィールは非公開のままです。|Seu perfil continua privado.|你的资料仍为私密。
+finishSignup|Finaliser mon profil|Finish my profile|Completar mi perfil|Profil fertigstellen|プロフィールを完成する|Concluir meu perfil|完成个人资料
+mailWaiting|Si cette adresse peut être inscrite, un lien de confirmation arrive par e-mail. Vérifie aussi les spams. Une fois l’adresse confirmée, connecte-toi pour choisir ton pseudo. Si tu as déjà un compte, connecte-toi directement.|If this address can be registered, check your inbox and spam folder for a confirmation link. Once confirmed, sign in to choose your nickname. Already registered? Sign in now.|Si se puede registrar esta dirección, recibirás un enlace por correo. Revisa el spam. Confirma la dirección e inicia sesión para elegir tu apodo. Si ya tienes cuenta, inicia sesión.|Wenn diese Adresse registriert werden kann, erhältst du einen Link. Prüfe auch den Spamordner. Bestätige deine E-Mail und melde dich an, um deinen Spitznamen zu wählen. Schon registriert? Melde dich direkt an.|登録できる場合は確認メールが届きます。迷惑メールも確認してください。確認後にログインしてニックネームを選んでください。登録済みの場合はログインしてください。|Se o endereço puder ser cadastrado, enviaremos um link de confirmação. Confira também o spam. Após confirmar, entre para escolher o apelido. Já tem conta? Entre agora.|如果该邮箱可以注册，你会收到确认链接。请检查垃圾邮件。验证后登录并选择昵称。已有账号请直接登录。
+nameProtected|Ce pseudo est réservé à l’équipe ALM. Choisis-en un autre.|This name is reserved for the ALM team. Choose another.|Este apodo está reservado al equipo de ALM. Elige otro.|Dieser Name ist für das ALM-Team reserviert. Wähle einen anderen.|この名前は ALM チーム専用です。別の名前を選んでください。|Apelido reservado para a equipe ALM. Escolha outro.|此昵称为 ALM 团队保留，请选择其他昵称。
+nameWait|Il faut attendre 30 jours entre deux changements de pseudo.|Wait 30 days between nickname changes.|Espera 30 días entre cambios de apodo.|Zwischen Änderungen liegen 30 Tage.|ニックネームの変更は30日ごとです。|Aguarde 30 dias entre as alterações de apelido.|两次修改昵称需间隔 30 天。
+nameDone|Pseudo déjà enregistré. Actualise ton profil.|Nickname already saved. Refresh your profile.|Apodo guardado. Actualiza tu perfil.|Name bereits gespeichert. Profil neu laden.|登録済みです。プロフィールを更新してください。|Apelido já salvo. Atualize seu perfil.|昵称已保存，请刷新。
+renamePolicy|Tu peux changer ton pseudo maintenant. Il faudra ensuite attendre 30 jours.|You can rename now. Your next change will be available in 30 days.|Puedes cambiarlo ahora. Después tendrás que esperar 30 días.|Du kannst ihn jetzt ändern. Danach musst du 30 Tage warten.|今すぐ変更できます。次の変更は30日後です。|Pode alterar agora. Depois, aguarde 30 dias.|现在可以修改，之后需等待 30 天。
+renameDate|Prochain changement possible le|You can rename again on|Próximo cambio disponible el|Nächste Änderung ab|次に変更できる日時|Próxima alteração em|下次可修改时间
+signupName|Pseudo|Nickname|Apodo|Spitzname|ニックネーム|Apelido|昵称
+signupNameHelp|Tes amis verront ce pseudo. ALM ajoute automatiquement le numéro après le #.|Your friends will see this name. ALM adds the number after # automatically.|Tus amigos verán este apodo. ALM añade el número tras # automáticamente.|Deine Freunde sehen diesen Namen. ALM ergänzt automatisch die Nummer nach #.|友達に表示される名前です。# 以降の番号は自動で付きます。|Seus amigos verão este apelido. O ALM adiciona o número após # automaticamente.|好友会看到这个昵称。ALM 会自动添加 # 后的编号。
+signupNameError|Choisis un pseudo de 1 à 60 caractères, sans # ni numéro de profil.|Enter a nickname of 1–60 characters without # or the profile number.|Escribe un apodo de 1 a 60 caracteres sin # ni número de perfil.|Wähle einen Namen mit 1–60 Zeichen ohne # und Profilnummer.|# とプロフィール番号を含めずに1～60文字で入力してください。|Digite um apelido de 1 a 60 caracteres sem # ou número de perfil.|请输入 1 至 60 个字符的昵称，不要包含 # 或个人编号。
 retry|Réessayer|Retry|Reintentar|Erneut versuchen|再試行|Tentar novamente|重试
 ageInvalid|Vérifie la date de naissance et coche l’attestation.|Check your date of birth and tick the declaration.|Comprueba la fecha y marca la declaración.|Prüfe das Geburtsdatum und bestätige die Erklärung.|生年月日を確認して誓約にチェックしてください。|Confira a data de nascimento e marque a declaração.|请检查出生日期并勾选声明。
 ageLocked|L’attestation est enregistrée. Pour corriger une date erronée, utilise le formulaire de contact.|Your declaration is saved. Use the contact form to correct a wrong date.|La declaración está guardada. Usa el formulario de contacto para corregir una fecha errónea.|Die Erklärung wurde gespeichert. Ein falsches Datum kannst du über das Kontaktformular korrigieren lassen.|誓約を保存しました。日付の訂正はお問い合わせフォームから依頼してください。|Declaração salva. Use o formulário de contato para corrigir uma data incorreta.|声明已保存。如需更正错误日期，请使用联系表单。
@@ -71,6 +88,43 @@ discordALM|Discord ALM|ALM Discord|Discord ALM|ALM Discord|ALM Discord|Discord A
 myAccount|Mon compte|My account|Mi cuenta|Mein Konto|マイアカウント|Minha conta|我的账户
 friendsLibrary|Bibliothèque d’un ami|Friend’s library|Biblioteca de un amigo|Bibliothek eines Freundes|友達のライブラリ|Biblioteca de um amigo|好友书库
 receivedRecommendations|Recommandations reçues|Received recommendations|Recomendaciones recibidas|Erhaltene Empfehlungen|受け取ったおすすめ|Recomendações recebidas|收到的推荐
+recHistory|Recommandations|Recommendations|Recomendaciones|Empfehlungen|おすすめ|Recomendações|推荐
+recReceived|Reçues|Received|Recibidas|Erhalten|受信|Recebidas|收到
+recSent|Envoyées|Sent|Enviadas|Gesendet|送信|Enviadas|已发送
+recAdded|Ajouté|Added|Añadido|Hinzugefügt|追加済み|Adicionado|已添加
+recWaiting|En attente|Pending|Pendiente|Ausstehend|確認待ち|Pendente|待确认
+recRead|Lue|Read|Leída|Gelesen|既読|Lida|已读
+recNew|Nouvelle|New|Nueva|Neu|未読|Nova|未读
+recNotify|Prévenir {friend} si j’ajoute cet animé|Notify {friend} if I add this anime|Avisar a {friend} si añado este anime|{friend} beim Hinzufügen benachrichtigen|この作品を追加したら{friend}に知らせる|Avisar {friend} se eu adicionar este anime|添加这部动画时通知{friend}
+recThanks|Merci !|Thanks!|¡Gracias!|Danke!|ありがとう！|Obrigado!|谢谢！
+recLove|J’ai adoré !|Loved it!|¡Me encantó!|Hat mir sehr gefallen!|大好き！|Adorei!|太喜欢了！
+recFire|Excellent conseil !|Great pick!|¡Gran recomendación!|Toller Tipp!|おすすめ最高！|Ótima dica!|推荐得好！
+recWatch|Je vais regarder ça !|I’ll watch it!|¡Voy a verla!|Werde ich ansehen!|観てみる！|Vou assistir!|我会看的！
+recReact|Répondre à {friend}|Reply to {friend}|Responder a {friend}|{friend} antworten|{friend}に返信|Responder a {friend}|回复{friend}
+recResponded|{friend} a réagi à ta recommandation de {title}|{friend} reacted to your recommendation of {title}|{friend} reaccionó a tu recomendación de {title}|{friend} hat auf deinen Tipp {title} reagiert|{friend}が{title}のおすすめに反応しました|{friend} reagiu à sua indicação de {title}|{friend}回应了你推荐的{title}
+recDelete|Supprimer de mon historique|Remove from my history|Quitar de mi historial|Aus meinem Verlauf entfernen|自分の履歴から削除|Remover do meu histórico|从我的记录中删除
+recBulk|Supprimer la sélection|Remove selected|Eliminar selección|Auswahl entfernen|選択を削除|Remover seleção|删除所选
+recConfirm|Supprimer de ton historique les recommandations sélectionnées ({count}) ? Ton ami conserve ses messages et ta bibliothèque reste intacte.|Remove the selected recommendations ({count}) from your history? Your friend keeps their messages and your library stays intact.|¿Eliminar de tu historial la selección ({count})? Se conservan los mensajes de tu amigo y tu biblioteca.|Auswahl ({count}) aus deinem Verlauf entfernen? Die Nachrichten deines Freundes und deine Bibliothek bleiben erhalten.|選択した{count}件を履歴から削除しますか？相手のメッセージとライブラリには影響しません。|Remover a seleção ({count}) do histórico? As mensagens do amigo e sua biblioteca serão mantidas.|从记录中删除所选的{count}条推荐？好友的消息和你的收藏库不变。
+recFilter|Filtrer cette page|Filter this page|Filtrar esta página|Diese Seite filtern|このページを絞り込む|Filtrar esta página|筛选本页
+recFind|Titre ou ami|Title or friend|Título o amigo|Titel oder Freund|タイトル・友達|Título ou amigo|标题或好友
+recSelect|Tout sélectionner|Select all|Seleccionar todo|Alle auswählen|すべて選択|Selecionar tudo|全选
+recAll|Tous les statuts|All states|Todos los estados|Alle Status|すべての状態|Todos os status|所有状态
+recReactions|Avec réaction|With reactions|Con reacción|Mit Reaktion|リアクションあり|Com reação|有回应
+recNoMatch|Aucun résultat sur cette page|No matches on this page|Sin resultados en esta página|Keine Treffer auf dieser Seite|このページに該当なし|Nenhum resultado nesta página|本页没有匹配项
+recTotals|Mes recommandations|My recommendations|Mis recomendaciones|Meine Empfehlungen|自分のおすすめ|Minhas recomendações|我的推荐
+recConfirmed|Ajouts confirmés|Confirmed adds|Adiciones confirmadas|Bestätigte Ergänzungen|追加確認済み|Adições confirmadas|已确认添加
+recRate|Taux d’ajout confirmé|Confirmed add rate|Porcentaje confirmado|Bestätigungsquote|追加確認率|Taxa de adições confirmadas|确认添加率
+recMatches|Compatibilité avec {friend}|Compatibility with {friend}|Compatibilidad con {friend}|Übereinstimmung mit {friend}|{friend}との相性|Compatibilidade com {friend}|与{friend}的匹配度
+recIdeas|À recommander à {friend}|Picks for {friend}|Para recomendar a {friend}|Tipps für {friend}|{friend}へのおすすめ|Sugestões para {friend}|推荐给{friend}
+recNoDNA|Pas assez de genres partagés pour comparer vos goûts.|Too few shared genres to compare tastes.|No hay suficientes géneros compartidos.|Zu wenige geteilte Genres.|共有されたジャンルが足りません。|Poucos gêneros compartilhados.|共享的类型不足，无法比较。
+recMutual|Cette fiche nécessite deux comptes majeurs qui autorisent tous les deux ce partage.|Both adults must allow sharing this title.|Ambos adultos deben permitir compartir esta ficha.|Beide müssen volljährig sein und die Freigabe erlauben.|両方の成人アカウントで共有許可が必要です。|Os dois adultos precisam permitir este compartilhamento.|双方都须成年并允许共享。
+recUnknown|Cette fiche n’a pas encore de classification pour le partage. Elle reste privée.|This title has no sharing classification yet and stays private.|Sin clasificación para compartir. La ficha sigue privada.|Ohne Einstufung bleibt dieser Titel privat.|未分類のため非公開です。|Sem classificação, este título continua privado.|此条目尚未分级，保持私密。
+recDismiss|Retirer cette notification|Dismiss notification|Quitar notificación|Mitteilung entfernen|通知を消す|Remover notificação|清除此通知
+recAlert|{friend} a ajouté {title} à sa bibliothèque sur ta recommandation.|{friend} added {title} to their library on your recommendation.|{friend} añadió {title} a su biblioteca por tu recomendación.|{friend} hat {title} auf deine Empfehlung hin hinzugefügt.|{friend}があなたのおすすめで「{title}」をライブラリに追加しました。|{friend} adicionou {title} à biblioteca por recomendação sua.|{friend}根据你的推荐将《{title}》添加到了收藏库。
+recMute|Couper les alertes d’ajout et de réaction|Mute adds and reactions|Silenciar adiciones y reacciones|Bestätigungen und Reaktionen stummschalten|追加と反応の通知をオフ|Silenciar adições e reações|关闭添加与回应通知
+recResume|Réactiver les alertes d’ajout et de réaction|Enable adds and reactions|Activar adiciones y reacciones|Bestätigungen und Reaktionen aktivieren|追加と反応の通知をオン|Ativar adições e reações|开启添加与回应通知
+recHelp|« En attente » signifie que ton ami n’a pas partagé de confirmation.|Pending means your friend hasn’t shared a confirmation.|Pendiente significa que tu amigo no ha enviado una confirmación.|Ausstehend bedeutet, dass dein Freund keine Bestätigung geteilt hat.|確認待ちは友達から追加の通知が届いていないことを示します。|Pendente indica que seu amigo ainda não enviou uma confirmação.|待确认表示好友尚未分享添加确认。
+recFailed|Ajout enregistré. La confirmation n’a pas pu être envoyée.|Saved. Could not send the confirmation.|Guardado. No se pudo enviar la confirmación.|Gespeichert. Bestätigung konnte nicht gesendet werden.|保存しました。通知を送信できませんでした。|Salvo. Não foi possível enviar a confirmação.|已保存，无法发送确认。
 chooseFriend|Choisir ou rechercher un ami|Choose or search for a friend|Elegir o buscar un amigo|Freund wählen oder suchen|友達を選択・検索|Escolher ou buscar um amigo|选择或搜索好友
 friendsLibraryHint|Seules les rubriques partagées avec toi sont affichées. Si plusieurs amis ont le même pseudo, utilise leur identifiant complet.|Only sections shared with you are shown. For matching nicknames, use the full identifier.|Solo se muestran las secciones compartidas contigo. Para apodos iguales, usa el identificador completo.|Nur mit dir geteilte Bereiche werden angezeigt. Bei gleichen Namen nutze die vollständige Kennung.|あなたに共有された項目だけを表示します。同じ名前の場合は完全な識別子を使ってください。|Só aparecem seções compartilhadas com você. Para apelidos iguais, use o identificador completo.|只显示向你分享的栏目。同名好友请使用完整标识。
 friendsCount|Amis|Friends|Amigos|Freunde|友達|Amigos|好友

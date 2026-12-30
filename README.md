@@ -1,19 +1,22 @@
-# Anime Local Manager V2.3.4 Bêta stable
+# Anime Local Manager V2.3.6 Bêta stable
 
 Organisez votre bibliothèque d’animés, suivez vos épisodes et retrouvez vos favoris. Les données de la bibliothèque sont conservées localement.
 
-[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.3.4 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.4) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
+[Site officiel](https://animelocalmanager.com/) · [Télécharger V2.3.6 Bêta stable](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.6) · [Toutes les versions](https://github.com/Gentil-Robot/Anime-Local-Manager/releases)
 
-## Nouveautés de la 2.3.4
+## Nouveautés de la 2.3.6
 
-- Pour une série dont la diffusion est terminée, ouvrez sa fiche en ligne. Si AniList confirme le total et que votre fiche ne le précise pas, ALM affiche ce nombre dans la fiche et la bibliothèque.
-- Le total reste disponible hors connexion. Votre progression et les totaux saisis manuellement sont conservés. Si le nombre reste inconnu, la progression conserve le point d’interrogation.
+- L’inscription se déroule en trois étapes. Créez votre compte, confirmez votre e-mail, puis choisissez votre pseudo sur le site ou dans le logiciel. Votre bibliothèque reste privée jusqu’à ce que vous décidiez de la partager.
+- ALM retrouve votre session après un redémarrage si le stockage sécurisé du système est disponible.
+- Dans le Cockpit, modifier le nombre d’épisodes ne déplace plus les fiches. Le passage à « Terminé » propose de noter l’animé.
+- Les boutons Options sont alignés et les jaquettes restent en cache jusqu’au nettoyage manuel.
+- Les recommandations entre amis gagnent des réactions, des filtres, des statistiques et une confirmation facultative de l’ajout en bibliothèque.
 
-[Lire les notes de version](docs/RELEASE-NOTES-V2.3.4.md) · [Retrouver la 2.3.3](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.3)
+[Lire les notes de version](docs/RELEASE-NOTES-V2.3.6.md) · [Retrouver la 2.3.4](https://github.com/Gentil-Robot/Anime-Local-Manager/releases/tag/v2.3.4)
 
 ## Installation sous Windows x64
 
-Sauvegardez votre bibliothèque, téléchargez `Anime-Local-Manager-2.3.4-Setup-x64.exe` et comparez son empreinte avec `SHA256SUMS.txt`. Vous pouvez installer la 2.3.4 sur la 2.3.3. Le format des sauvegardes reste inchangé.
+Sauvegardez votre bibliothèque, téléchargez `Anime-Local-Manager-2.3.6-Setup-x64.exe` et comparez son empreinte avec `SHA256SUMS.txt`. Vous pouvez installer la 2.3.6 sur la 2.3.4. Le format des sauvegardes reste inchangé.
 
 ## Lancer l’application depuis les sources
 

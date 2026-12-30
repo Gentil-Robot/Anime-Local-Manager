@@ -116,7 +116,7 @@ const automation=require('./lib/library-automation').createAutomation(DATA_DIR);
 const mediaReviewQueue={tail:Promise.resolve(),run(task){const work=this.tail.then(task);this.tail=work.catch(()=>{});return work;}};
 function serializeMediaReview(handler){return (req,res,next)=>mediaReviewQueue.run(()=>handler(req,res,next)).catch(next);}
 
-const community=require('./lib/community').createCommunity({directory:DATA_DIR,getAnimes:()=>readAnimes(false).map(a=>{const metadata=db.getMetadataByMalId(a.malId);return {...a,imageUrl:metadata?.imageUrl||a.imageUrl||'',rating:metadata?.rating||a.rating||'',genres:[...new Set([...(Array.isArray(a.genres)?a.genres:[]),...(Array.isArray(metadata?.genres)?metadata.genres:[])])]};}),getCatalogByMalId:id=>db.getMetadataByMalId(id),config:require('./community-config.json'),ready:()=>dbReady});
+const community=require('./lib/community').createCommunity({directory:DATA_DIR,encryptionKey:engineConfigKey(),getAnimes:()=>readAnimes(false).map(a=>{const metadata=db.getMetadataByMalId(a.malId);return {...a,imageUrl:metadata?.imageUrl||a.imageUrl||'',rating:metadata?.rating||a.rating||'',genres:[...new Set([...(Array.isArray(a.genres)?a.genres:[]),...(Array.isArray(metadata?.genres)?metadata.genres:[])])]};}),getCatalogByMalId:id=>db.getMetadataByMalId(id),config:require('./community-config.json'),ready:()=>dbReady});
 let maintenanceUpdate=async()=>({ok:true,skipped:true,reason:'desktop-required'});
 const localSeasonMemo=new Map();let localSeasonRevision=-1;
 function nextVerifiedLocalSeason(base){
@@ -3960,6 +3960,7 @@ app.patch('/api/animes/:id/season-status', (req,res)=>{
     if(record.betaseriesProgressScope==='season-marker' && season===Number(String(record.betaseriesEpisode||'').match(/^S(\d+)E/i)?.[1])){record.status=status;record.seasonStatusExplicit=true;}
   }
   else {record.status=status;record.seasonStatusExplicit=true;}
+  if(status==='Completed'&&record.status==='Completed'&&!Number(record.score)&&/^(?:[1-9]|10)$/.test(String(req.body.score||'')))record.score=String(req.body.score);
   // A status choice does not assert a missing episode count or external identity.
   writeAnimes(items);res.json({ok:true,anime:record});
 });
@@ -10891,6 +10892,11 @@ app.get('/api/airing/notifications',(req,res)=>{const items=releaseWatch.unseen(
 app.post('/api/airing/ack',(req,res)=>res.json({ok:releaseWatch.ack(String(req.body?.key||''))}));
 app.get('/api/notifications',(req,res)=>res.json(updateNotifications.reconcile()));
 app.post('/api/notifications/read',(req,res)=>res.json(notificationCenter.read()));
+app.post('/api/notifications/dismiss',(req,res)=>{
+ const id=req.body?.id;
+ if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))return res.status(400).json({error:'INVALID_INPUT'});
+ res.json(notificationCenter.dismiss(id));
+});
 app.post('/api/notifications/clear',(req,res)=>res.json(notificationCenter.clear()));
 app.post('/api/notifications/settings',(req,res)=>res.json(notificationCenter.configure(req.body?.muted)));
 app.post('/api/notifications/test',(req,res)=>res.json(notificationCenter.record({title:'Anime Local Manager'},'test')));
@@ -12141,8 +12147,17 @@ const newsRefresh = require("./lib/news-refresh").createNewsRefresh({
 
 const maintenance=require('./lib/maintenance').createMaintenance({directory:DATA_DIR,network:()=>require('./lib/os-maintenance').networkStatus(),handlers:{
  news:async()=>{await db.whenReady();await importLegacyNewsCacheOnce();const r=await newsRefresh.start({allowFallback:false,skipNetworkFallback:true,preferredLang:readConfig().language||'fr'});return r.successfulSources>0?{ok:true}:{ok:false,error:r.error||'ALM_MAINTENANCE_RSS'};},
- seasons:async()=>{await db.whenReady();if(!readAnimes().length)return {ok:true,skipped:true,reason:'empty-library'};const active=_seasonScanJobs[_activeSeasonScanJobId];if(active&&!seasonScanTerminal(active.status))return {ok:true,skipped:true,reason:'already-running'};const cooldown=aniListFetch.cooldown();if(cooldown)return {ok:true,skipped:true,reason:'provider-cooldown',retryAt:cooldown.retryAt};const job=newSeasonScanJob(true);_seasonScanJobs[job.jobId]=job;_activeSeasonScanJobId=job.jobId;try{const r=await executeSeasonScan(job);if(job.status!=='done')return {ok:false,error:'ALM_MAINTENANCE_SEASONS',retryAt:job.retryAt};return await require('./lib/maintenance').refreshSeasonAiring(r,releaseWatch);}finally{if(_activeSeasonScanJobId===job.jobId)_activeSeasonScanJobId='';}},
- catalog:async()=>{await db.whenReady();if(metadataAutonomousJob)return {ok:true,skipped:true,reason:'already-running'};const remote=isMetadataRemoteConfigured()?await almMetadataRemoteSync({startup:true,force:true}):null;if(remote?.ok&&!remote.skipped)return remote;return runMetadataAutonomousUpdate({force:true,wait:true});},
+ seasons:async()=>{await db.whenReady();if(!readAnimes().length)return {ok:true,skipped:true,reason:'empty-library'};const active=_seasonScanJobs[_activeSeasonScanJobId];if(active&&!seasonScanTerminal(active.status))return {ok:true,skipped:true,reason:'already-running'};const cooldown=aniListFetch.cooldown();if(cooldown)return {ok:true,skipped:true,reason:'provider-cooldown',retryAt:cooldown.retryAt};const job=newSeasonScanJob(true);_seasonScanJobs[job.jobId]=job;_activeSeasonScanJobId=job.jobId;try{const r=await executeSeasonScan(job);if(job.status!=='done'){
+   if(job.status==='partial')return {ok:false,error:'ALM_MAINTENANCE_PARTIAL',checked:r.checked,done:r.done,deferred:job.deferred,failed:job.failed,
+    reason:job.rateLimited?'provider-cooldown':!metadataProviders.configured()&&job.deferred?'no-fallback':'partial',retryAt:job.retryAt};
+   return {ok:false,error:job.status==='cancelled'?'ALM_MAINTENANCE_INTERRUPTED':'ALM_MAINTENANCE_SEASONS',retryAt:job.retryAt};
+  }return await require('./lib/maintenance').refreshSeasonAiring(r,releaseWatch);}finally{if(_activeSeasonScanJobId===job.jobId)_activeSeasonScanJobId='';}},
+ catalog:async()=>{await db.whenReady();if(metadataAutonomousJob)return {ok:true,skipped:true,reason:'already-running'};
+  if(!isMetadataRemoteConfigured()&&!metadataProviders.configured())return {ok:true,skipped:true,reason:'needs-source'};
+  const remote=isMetadataRemoteConfigured()?await almMetadataRemoteSync({startup:true,force:true}):null;
+  if(remote?.ok&&!remote.skipped)return remote;
+  if(!metadataProviders.configured())return remote;
+  return runMetadataAutonomousUpdate({force:true,wait:true});},
  application:async({settings})=>maintenanceUpdate(settings)
 }});
 if(!strictLocal&&process.env.ALM_RELEASE_SMOKE!=='1'&&process.env.ALM_MAINTENANCE_MODE!=='1')maintenance.start();

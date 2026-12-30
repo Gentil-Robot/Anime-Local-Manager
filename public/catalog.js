@@ -176,6 +176,12 @@
  }
  async function enter(){window.showV2Page('discoveryPage','navDiscovery');started=true;if(!facets){try{facets=await request('/api/catalog/facets');fillFacets();}catch{}}if(!loaded)await refresh();else render();}
  async function addBatch(){const button=$('catalogBatchAdd');button.disabled=true;let acceptedUnknown=false;const payload={ids:[...chosen],status:$('catalogBatchStatus').value,score:$('catalogBatchScore').value};try{
+  if(payload.status==='Completed'&&!Number(payload.score)){
+   const item=payload.ids.length===1?rows.find(a=>Number(a.malId)===payload.ids[0]):null;
+   const label=item?title(item):$('catalogSelectionCount').textContent;
+   const rating={title:label,status:payload.status};
+   await rateCompletion(rating);if(rating.score)payload.score=rating.score;
+  }
   let result;try{result=await request('/api/catalog/add-batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}catch(err){if(err.code!=='ALM_EPISODES_UNKNOWN')throw err;acceptedUnknown=await window.showAppConfirm(t('batchUnknown'),{title:t('markSelected'),okText:t('markSelected'),cancelText:t('chooseCancel')});if(!acceptedUnknown)return;result=await request('/api/catalog/add-batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,confirmUnknownEpisodes:true})});}
   chosen.clear();await window.load();await refresh();notifyUndo(t('batchResult',result),result.undoToken,()=>refresh());
  }catch(err){window.notifyApp?.(t('searchError'),'error');}finally{button.disabled=false;paintSelection();}}
@@ -215,6 +221,13 @@
    let score=null;later.onclick=()=>dialog.close();card.addEventListener('submit',()=>{score=Number(select.value);});
    dialog.addEventListener('close',()=>{dialog.remove();resolve(score);},{once:true});dialog.showModal();
   });
+ }
+ async function rateCompletion(payload,previous=null){
+  if(payload.status!=='Completed'||previous?.status==='Completed'||Number(previous?.score)>0||Number(payload.score)>0)return;
+  try{
+   const score=await askCompletionScore({...previous,...payload});
+   if(Number.isInteger(score)&&score>=1&&score<=10)payload.score=String(score);
+  }catch{ /* Rating is optional. Saving the completion takes priority. */ }
  }
  function stepperButtons(id){return [...document.querySelectorAll('.episode-stepper[data-episode-id="'+id+'"] button')];}
  function syncEpisodeButtons(id,fallback){
@@ -264,7 +277,9 @@
    card.querySelector('.viewing-increment')?.remove();const anime=byId.get(card.dataset.animeId);if(!anime)continue;
    const poster=card.querySelector('.poster');if(poster){poster.tabIndex=0;poster.setAttribute('role','button');poster.setAttribute('aria-label',title(anime));}
    if(anime.status!=='Watching'||card.querySelector('.episode-stepper'))continue;
-   (card.querySelector('.card-body')||card).append(createEpisodeStepper(anime));
+   // The Options decorator can run before or after this listener.
+   const body=card.querySelector('.card-body')||card,stepper=createEpisodeStepper(anime);
+   if(stepper)body.insertBefore(stepper,body.querySelector(':scope > .alm-card-options,:scope > .actions'));
   }
  }
  function init(){
@@ -291,6 +306,6 @@
   window.addEventListener('alm:language-changed',()=>{fillFacets();render();decorateLibrary();if(dialog.open)showSelected();D.applyText(dialog);});
   fillFacets();D.applyText();decorateLibrary();
  }
- window.ALM_CATALOG={openSeries,openRelated,get profileBack(){return profileHistory.length?previousProfile:null;},refresh,enter,createEpisodeStepper,openRecords(items,index=0,source,context=null){openPopup(items,index,'related',source,context);},openLibrary,openEpisode,notifyUndo,askCompletionScore};
+ window.ALM_CATALOG={openSeries,openRelated,get profileBack(){return profileHistory.length?previousProfile:null;},refresh,enter,createEpisodeStepper,openRecords(items,index=0,source,context=null){openPopup(items,index,'related',source,context);},openLibrary,openEpisode,notifyUndo,askCompletionScore,rateCompletion};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

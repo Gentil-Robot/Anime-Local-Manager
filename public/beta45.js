@@ -7,7 +7,8 @@
  storageImages:["Toutes les images","All images","すべての画像","Todas las imágenes","Alle Bilder","Todas as imagens","所有图片"],
  coverLatest:["Dernier téléchargement","Last download","最終ダウンロード","Última descarga","Letzter Download","Último download","上次下载"],
  coverLow:["Espace disque faible. Les nouvelles jaquettes attendront.","Low disk space. New cover downloads are paused.","空き容量不足のため表紙のダウンロードを一時停止中です。","Poco espacio. Descargas de portadas en pausa.","Wenig Speicherplatz. Cover-Downloads pausieren.","Pouco espaço. Downloads de capas pausados.","磁盘空间不足，已暂停下载新封面。"],
- coverOld:["Nettoyer après 30 jours sans consultation","Clear covers unused for 30 days","30日間未使用の表紙を削除","Limpiar tras 30 días sin uso","Seit 30 Tagen ungenutzte Cover löschen","Limpar após 30 dias sem uso","清理 30 天未使用的封面"],
+ coverKeep:["Les jaquettes restent sur cet ordinateur jusqu’au nettoyage manuel.","Covers stay on this computer until you clean them up.","手動で削除するまで表紙を保存します。","Las portadas se conservan hasta que las borres.","Cover bleiben bis zur manuellen Bereinigung gespeichert.","As capas ficam guardadas até a limpeza manual.","封面会保留到手动清理。"],
+ coverOld:["Supprimer les jaquettes non consultées depuis 30 jours","Clear covers unused for 30 days","30日間未使用の表紙を削除","Limpiar tras 30 días sin uso","Seit 30 Tagen ungenutzte Cover löschen","Limpar após 30 dias sem uso","清理 30 天未使用的封面"],
  coverAll:["Vider le cache des jaquettes","Clear cover cache","表紙キャッシュを消去","Vaciar caché de portadas","Cover-Cache leeren","Limpar cache de capas","清空封面缓存"],
  coverEmpty:["Aucune jaquette à retirer.","No covers to remove.","削除する表紙がありません。","No hay portadas para eliminar.","Keine Cover zu löschen.","Nenhuma capa para remover.","没有可清理的封面。"],
  coverConfirm:["Retirer ces jaquettes du cache ? Elles seront indisponibles hors ligne jusqu’au prochain téléchargement.","Remove these cached covers? They will be unavailable offline until downloaded again.","表紙を削除しますか？再ダウンロードするまでオフラインでは表示できません。","¿Quitar estas portadas? No estarán disponibles sin conexión hasta la próxima descarga.","Diese Cover entfernen? Bis zum erneuten Download sind sie offline nicht verfügbar.","Remover estas capas? Ficarão indisponíveis offline até o próximo download.","要清理这些封面吗？重新下载前将无法离线查看。"],
@@ -89,22 +90,23 @@
   const nav=$('settingsSections'),main=document.querySelector('#settingsDialog .settings-main');if(nav&&main){
    const button=document.createElement('button'),panel=document.createElement('section');button.id='settingsTab-storage';button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-controls','settingsPanel-storage');button.innerHTML=D.icon('shield')+'<span data-design-text="storageTitle"></span>';button.setAttribute('aria-selected','false');panel.id='settingsPanel-storage';panel.className='settings-tab-panel storage-section';panel.hidden=true;panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',button.id);
    panel.innerHTML='<h2 data-design-text="storageTitle"></h2><p data-design-text="storageHelp"></p><div id="storageFacts" class="storage-facts"></div><div class="storage-actions"><button id="storageCheck" type="button" data-design-text="storageCheck"></button><button id="storageClean" type="button" data-design-text="storageClean"></button><button type="button" data-alm-diagnostic></button></div><p id="storageState" role="status"></p>';
-   panel.insertAdjacentHTML('beforeend','<section id="storageCovers" hidden><h3 data-design-text="imageCache"></h3><p id="coverUsage"></p><div class="storage-actions"><button type="button" id="coverOld" data-design-text="coverOld"></button><button type="button" id="coverAll" data-design-text="coverAll"></button></div><p role="status" id="coverResult"></p></section>');
+   panel.insertAdjacentHTML('beforeend','<section id="storageCovers" hidden><h3 data-design-text="imageCache"></h3><p data-design-text="coverKeep"></p><p id="coverUsage"></p><div class="storage-actions"><button type="button" id="coverOld" data-design-text="coverOld"></button></div><p role="status" id="coverResult"></p></section>');
    const sizeOf=bytes=>bytes>0&&bytes<104858?Math.ceil(bytes/1024)+' KiB':Number((bytes/1048576).toFixed(1))+' MiB';
    function describeCovers(covers){
     $('storageCovers').hidden=!covers;
     if(!covers)return;
     const updated=covers.latest&&new Date(covers.latest).toLocaleString(D.language?.()||document.documentElement.lang||'fr');
-    $('coverUsage').textContent=[covers.count,sizeOf(covers.bytes)+' / '+sizeOf(covers.maxBytes),updated&&t('coverLatest')+' · '+updated,covers.lowSpace&&t('coverLow')].filter(v=>v||v===0).join(' · ');
+    $('coverUsage').textContent=[covers.count,sizeOf(covers.bytes),updated&&t('coverLatest')+' · '+updated,covers.lowSpace&&t('coverLow')].filter(v=>v||v===0).join(' · ');
    }
    nav.append(button);main.append(panel);const request=async(url,body)=>{const r=await fetch(url,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(t('searchError'));return r.json();};
    const stateEngine=data=>data.database.engine;
    const refresh=async()=>{try{const data=await request('/api/storage');describeCovers(data.covers);$('storageFacts').replaceChildren();for(const file of [...data.files,{name:t('storageImages'),bytes:data.images.bytes},{name:'RAM · '+stateEngine(data),bytes:data.memory.rss}]){const box=document.createElement('div'),name=document.createElement('strong');name.textContent=file.name;box.append(name,document.createTextNode((file.bytes/1048576).toFixed(1)+' MiB'));$('storageFacts').append(box);}for(const [label,value]of [[window.ALM_COMMUNITY_T('library'),data.collection.total],[t('catalogueRecords'),data.catalogue]]){const box=document.createElement('div'),name=document.createElement('strong');name.textContent=label;box.append(name,document.createTextNode(String(value)));$('storageFacts').append(box);}const state=data.database;$('storageState').textContent=[state.engine,state.error,state.mirrorPending?t('storageMirror'):'',data.catalogue+' '+t('catalogueRecords')].filter(Boolean).join(' · ');}catch(e){$('storageState').textContent=e.message;}};
    nav.addEventListener('click',event=>{const isStorage=event.target.closest('button')===button;panel.hidden=!isStorage;button.setAttribute('aria-selected',String(isStorage));if(isStorage){for(const p of main.querySelectorAll('.settings-tab-panel'))p.hidden=p!==panel;for(const b of nav.querySelectorAll('button')){b.setAttribute('aria-selected',String(b===button));b.tabIndex=b===button?0:-1;}main.scrollTop=0;refresh();}});
-   for(const [id,scope] of [['coverOld','old'],['coverAll','all']]){
+   {
+    const id='coverOld',scope='old';
     $(id).onclick=async()=>{
      const status=$('coverResult');
-     $('coverAll').disabled=$('coverOld').disabled=true;
+     $('coverOld').disabled=true;
      status.textContent='';
      try{
       const preview=await request('/api/storage/covers/preview',{scope});
@@ -114,7 +116,7 @@
       await refresh();
       status.textContent=t('coverDone',{count:result.count,size:sizeOf(result.bytes),skip:result.skipped});
      }catch{status.textContent=t('coverError');}
-     finally{$('coverAll').disabled=$('coverOld').disabled=false;}
+     finally{$('coverOld').disabled=false;}
     };
    }
    $('storageCheck').onclick=async()=>{try{const result=await request('/api/storage/check',{});$('storageState').textContent=result.ok?t('storageHealthy'):t('searchError');window.ALM_SUPPORT?.record('storage',result.ok?null:'ALM_STORAGE_INTEGRITY');}catch(e){$('storageState').textContent=e.message;}};

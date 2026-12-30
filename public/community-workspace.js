@@ -187,7 +187,7 @@
     if (!Number.isSafeInteger(malId) || malId < 1) throw Error('INVALID_INPUT');
     const ctx = C().context();
     const items = ctx.tab === 'friend-library' ? selectedData?.items || []
-      : ['inbox','notifications'].includes(ctx.tab) ? (ctx.inbox?.items || []).filter(r => !r.read_at).map(r => r.anime)
+      : ['inbox','notifications'].includes(ctx.tab) ? (ctx.inbox?.items || []).filter(r => ctx.tab==='inbox'||!r.read_at).map(r => r.anime)
       : ctx.view?.items || [];
     const item = items.find(i => Number(i.mal_id) === malId);
     if (!item) throw Error('INVALID_INPUT');
@@ -214,7 +214,7 @@
     dialog.setAttribute('aria-label', item.title);
     dialog.addEventListener('close', () => {dialog.removeAttribute('aria-label');if(source?.isConnected)source.focus({preventScroll:true});}, {once:true});
   }
-  async function addAnime(malId, status) {
+  async function addAnime(malId, status, fromRecommendation=false) {
     if (window.ALM_COMMUNITY_WEB) throw Error('INVALID_INPUT');
     if (!M.STATUSES.includes(status)) throw Error('INVALID_INPUT');
     const ctx = C().context(), item = [...(ctx.view?.items||[]),...(selectedData?.items||[]),...(ctx.inbox?.items||[]).map(r=>r.anime)].find(i=>Number(i.mal_id)===Number(malId));
@@ -223,9 +223,19 @@
     const existing = current.find(i=>Number(i.malId||i.mal_id)===Number(malId));
     let payload = existing ? {status} : {title:item.title,malId:Number(malId),status,episodesSeen:'0',score:'0',autoInfo:false,catalogAdd:true};
     if (status === 'Completed') payload.episodesSeen=String(existing?.episodesTotal||item.episodes_total||0);
+    if(status==='Completed')await window.ALM_CATALOG?.rateCompletion?.(payload,existing||{title:item.title});
     const response = await fetch(existing?'/api/animes/'+encodeURIComponent(existing.id):'/api/animes',{method:existing?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if (!response.ok) throw Error('ALM_NETWORK');
-    window.markAnimeLibraryStale?.();await window.ensureAnimeLibraryFresh?.();await C().refresh();
+    const saved=fromRecommendation&&!existing?await response.json():null;
+    const added=saved?._addOutcome?.status==='added'&&Number(saved.malId)===malId;
+    window.markAnimeLibraryStale?.();
+    if(fromRecommendation){
+      // A refresh failure cannot undo the local write or turn a duplicate into an add.
+      try{await window.ensureAnimeLibraryFresh?.();}catch{window.markAnimeLibraryStale?.();}
+      return added;
+    }
+    await window.ensureAnimeLibraryFresh?.();await C().refresh();
+    return false;
   }
   function accountHtml(state) {
     if (!state) return `<p class="comm-account-loading" role="status" aria-live="polite">${e(t('running'))}</p><button type="button" data-comm-account-refresh>${e(t('retry'))}</button>`;
@@ -333,7 +343,12 @@
       const owner=state.user?.id,owned=state.own.items.find(i=>i.mal_id===id);
       // The authoritative catalogue policy still gates every send, including a
       // card that has not been included in the cached account snapshot yet.
-      if(!M.shareAllowed(owned||id,state.own.age))throw Error('CONTENT_NOT_SHARED');
+      if(!M.shareAllowed(owned||id,state.own.age)){
+        const policy=window.ALM_COMMUNITY_CONTENT;
+        if(!policy)throw Error('CONTENT_NOT_SHARED');
+        const status=waiting.querySelector('[role=status]');status.classList.remove('comm-loading');
+        status.textContent=policy.adult(id)?t('recMutual'):!policy.allowed(id)?t('recUnknown'):t('contentNotShared');return;
+      }
       const item=owned||{mal_id:id,title:String(record?.officialTitle||record?.title||('MAL #'+id)).slice(0,300)};
       const people=accepted();
       if(!people.length){C().modal(`<h2>${e(t('recommendFriend'))}</h2><p>${e(t('noAcceptedFriends'))}</p><button type="button" data-close>${e(t('close'))}</button>`);return;}
@@ -348,7 +363,7 @@
           // must not close a newer dialog or expose the previous account's state.
           if(C().snapshot()?.user?.id===owner){if(dialog.open&&dialog.contains(form))dialog.close();C().toast(t('sent'));}
         }catch(error){
-          if(dialog.open&&dialog.contains(form)&&C().snapshot()?.user?.id===owner)form.querySelector('[role=status]').textContent=window.ALM_COMMUNITY_ERROR(error);
+          if(dialog.open&&dialog.contains(form)&&C().snapshot()?.user?.id===owner)form.querySelector('[role=status]').textContent=error.message==='CONTENT_NOT_SHARED'&&window.ALM_COMMUNITY_CONTENT?.adult(id)?t('recMutual'):window.ALM_COMMUNITY_ERROR(error);
           window.ALM_COMMUNITY_PLUS?.report(error);
         }finally{sending=false;if(submit.isConnected)submit.disabled=false;}
       };
@@ -361,7 +376,7 @@
   }
   function init() {
     const nav=document.querySelector('.side-nav'), anchor=document.getElementById('navSettings');
-    if(nav&&anchor){const group=document.createElement('div');group.className='comm-side-group';group.innerHTML=`${[['navFriends','friends','friends'],['navFriendLibrary','friendsLibrary','friend-library'],['navCommunityInbox','receivedRecommendations','inbox']].map(([id,key,section])=>`<button class="nav-item" type="button" id="${id}" data-comm-section="${section}" aria-label="${e(t(key))}" title="${e(t(key))}">${D.icon(section==='friends'?'heart':section==='friend-library'?'library':'news')}<span class="studio-nav-label">${e(t(key))}</span></button>`).join('')}`;group.insertAdjacentHTML('beforeend', '<a class="nav-item" href="https://discord.gg/9KJ8MqhKh7" target="_blank" rel="noopener noreferrer" aria-label="Discord ALM" title="Discord ALM">'+D.icon('compass')+'<span class="studio-nav-label" data-design-text="discordALM">'+e(t('discordALM'))+'</span></a>');anchor.before(group);}
+    if(nav&&anchor){const group=document.createElement('div');group.className='comm-side-group';group.innerHTML=`${[['navFriends','friends','friends'],['navFriendLibrary','friendsLibrary','friend-library'],['navCommunityInbox',window.ALM_COMMUNITY_WEB?'receivedRecommendations':'recHistory','inbox']].map(([id,key,section])=>`<button class="nav-item" type="button" id="${id}" data-comm-section="${section}" aria-label="${e(t(key))}" title="${e(t(key))}">${D.icon(section==='friends'?'heart':section==='friend-library'?'library':'news')}<span class="studio-nav-label">${e(t(key))}</span></button>`).join('')}`;group.insertAdjacentHTML('beforeend', '<a class="nav-item" href="https://discord.gg/9KJ8MqhKh7" target="_blank" rel="noopener noreferrer" aria-label="Discord ALM" title="Discord ALM">'+D.icon('compass')+'<span class="studio-nav-label" data-design-text="discordALM">'+e(t('discordALM'))+'</span></a>');anchor.before(group);}
     document.addEventListener('click',ev=>{
       const series=ev.target.closest('[data-comm-series]');if(series){try{openSeries(series.dataset.commSeries,series);}catch(error){C().toast(window.ALM_COMMUNITY_ERROR(error),true);}return;}
       const record=ev.target.closest('.comm-series-dialog-records [data-comm-action]');if(record){
@@ -382,7 +397,7 @@
       const name=action.dataset.commAction;
       if(name==='edit'||name==='login'||name==='signup'){closeSettings();name==='edit'?C().edit():C().auth(name);}
       else if(name==='account-copy')window.ALM_COMMUNITY_PLUS.copy(S.tag(C().snapshot().identity||C().snapshot().own.profile));else if(name==='account-diagnostic'){if(window.ALM_SUPPORT)window.ALM_SUPPORT.copy();else window.ALM_COMMUNITY_PLUS.copy(window.ALM_COMMUNITY_PLUS.diagnostic());}
-      else if(name==='account-sessions'){closeSettings();C().open('','sessions');}
+      else if(name==='account-sessions'){closeSettings();action.closest('dialog[open]')?.close();C().open('','sessions');}
       else if(['publish','withdraw','logout'].includes(name)){action.disabled=true;C().api(name,'POST',{}).then(()=>C().refresh()).then(()=>{renderAccount();C().paint();}).catch(error=>{document.getElementById('commSettingsStatus').textContent=window.ALM_COMMUNITY_ERROR(error);action.disabled=false;}).finally(()=>{if(action.isConnected)action.disabled=false;});}
     });
     const copyIdentity=ev=>{const target=ev.target.closest('[data-comm-copy-id]');if(!target)return;ev.preventDefault();ev.stopPropagation();window.ALM_COMMUNITY_PLUS.copy(target.dataset.commCopyId).catch(error=>C().toast(window.ALM_COMMUNITY_ERROR(error),true));};
@@ -397,7 +412,7 @@
       selectedData=null;selectionLoading=false;commonOnly=false;if(C()?.context()?.tab==='friend-library')C().paint();else refreshStats();
     });window.addEventListener('alm:community-changed',updateRecommendationButtons);window.addEventListener('alm:library-rendered',updateRecommendationButtons);window.addEventListener('alm:language-changed',updateRecommendationButtons);
     window.addEventListener('alm:community-changed',renderAccount);
-    window.addEventListener('alm:language-changed',()=>{renderAccount();for(const [id,key]of [['navFriends','friends'],['navFriendLibrary','friendsLibrary'],['navCommunityInbox','receivedRecommendations']]){const b=document.getElementById(id);if(b){b.querySelector('span').textContent=t(key);b.setAttribute('aria-label',t(key));b.title=t(key);}}const h=document.querySelector('.comm-side-heading');if(h)h.textContent=t('communityTitle');});
+    window.addEventListener('alm:language-changed',()=>{renderAccount();for(const [id,key]of [['navFriends','friends'],['navFriendLibrary','friendsLibrary'],['navCommunityInbox',window.ALM_COMMUNITY_WEB?'receivedRecommendations':'recHistory']]){const b=document.getElementById(id);if(b){b.querySelector('span').textContent=t(key);b.setAttribute('aria-label',t(key));b.title=t(key);}}const h=document.querySelector('.comm-side-heading');if(h)h.textContent=t('communityTitle');});
   }
   window.ALM_COMMUNITY_WORKSPACE={readAvatar,commonCount:rows=>groupedRows(rows).length,library,bindLibrary,friendLibrary,stats,visit,addAnime,openAnime,hydratePosters,openAccount,renderAccount,showAccountRefreshError,pendingRecommendations,recommendAnime,updateRecommendationButtons,sourceItems:()=>selectedData?.items||[],reset(){visibleSeries.clear();selectedFriend='';selectedData=null;commonOnly=false;selectionLoading=false;selectionEpoch++;filters.clear();}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

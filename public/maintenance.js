@@ -23,15 +23,29 @@
   node.querySelector('span').textContent=t('last')+' · '+stamp(row.lastSuccess);
   const retry=node.querySelector('button'),detail=node.querySelector('small');
   const message=[];
+  const setup=['needs-source','no-fallback'].includes(row.reason)&&row.phase!=='running';
+  let configure=node.querySelector('[data-configure-source]');
+  if(setup&&!configure){
+   configure=document.createElement('button');configure.type='button';configure.dataset.configureSource='';
+   configure.onclick=()=>{window.ALM_SETTINGS?.select('connections');$('malClientId')?.focus();};
+   node.append(configure);
+  }
+  if(configure){configure.hidden=!setup;configure.textContent=D.t('malConnection');}
   if(row.phase==='running')message.push(t('running'));
   if(['error','skipped'].includes(row.phase)){
    const index=({ALM_MAINTENANCE_INTERRUPTED:5,ALM_MAINTENANCE_PARTIAL:6,ALM_MAINTENANCE_SOURCE:7,ALM_MAINTENANCE_RSS:7,ALM_MAINTENANCE_AIRING:7})[row.error];
    message.push(label(1)+' · '+stamp(row.lastAttempt)+' · '+label(row.phase==='skipped'?8:index||4));
-   if(Date.parse(row.nextRetry)>Date.now())message.push(label(2)+' · '+stamp(row.nextRetry));
+   if(setup)message.push(D.t('malLocal'));
+   if(row.reason==='provider-cooldown')message.push('AniList · '+label(8));
+   if(row.error==='ALM_MAINTENANCE_PARTIAL'&&row.result?.checked){
+    const missing=(row.result.deferred||0)+(row.result.failed||0);
+    message.push(Math.max(0,row.result.checked-missing)+' / '+row.result.checked);
+   }
+   if(!setup&&Date.parse(row.nextRetry)>Date.now())message.push(label(2)+' '+stamp(row.nextRetry));
   }
-  detail.textContent=message.join(' · ');
-  retry.hidden=row.phase!=='error'||!state.settings.tasks[id].enabled||state.localOnly;
-  retry.disabled=state.running;
+  detail.textContent=message.join('\n');
+  retry.hidden=(row.phase!=='error'&&!setup)||!state.settings.tasks[id].enabled||state.localOnly;
+  retry.disabled=state.running||row.reason==='provider-cooldown'&&Date.parse(row.nextRetry)>Date.now();
  }
  function paintStatus(){if(!$('autoStatus')||!state)return;const task=$('autoScheduler');if(task){const s=state.schedulerState;task.textContent=state.schedulerSupported&&s?.platform==='win32'?t(!s.verified?'scheduleUnknown':s.registered&&s.matches?s.enabled?'scheduleRegistered':'scheduleDisabled':'scheduleMissing'):'';} $('autoStatus').textContent=lastFailure?failureText(lastFailure.code)+' · '+lastFailure.code+(lastFailure.hresult?' · '+lastFailure.hresult:''):state.reason==='offline'?t('offline'):['metered','network-unknown'].includes(state.reason)?t('unknown'):state.running?t('running'):'';for(const id of Object.keys(state.settings.tasks))paintTask(id);
   $('autoRun').disabled=state.running||state.localOnly;
@@ -43,7 +57,7 @@
   button.disabled=true;
   try{await json('run','POST',{task:button.dataset.retryTask});await load();}
   catch{$('autoStatus').textContent=t('error');}
-  finally{button.disabled=!!state.running;}
+  finally{paintTask(button.dataset.retryTask);}
  };$('autoRun').onclick=async()=>{try{await json('run','POST',{});await load();}catch{$('autoStatus').textContent=t('error');}};paintStatus();}
  async function init(){const parent=$('settingsPanel-updates')||document.querySelector('#settingsDialog .settings-main');if(!parent)return;const host=document.createElement('section');host.id='autoMaintenance';host.className='auto-maintenance';host.setAttribute('data-no-i18n','');parent.prepend(host);await load();render();poll=setInterval(()=>{if($('settingsDialog')?.open)load();},3000);window.addEventListener('alm:language-changed',render);window.addEventListener('pagehide',()=>clearInterval(poll),{once:true});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

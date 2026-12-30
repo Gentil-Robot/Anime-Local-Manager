@@ -273,6 +273,7 @@ button.lexicon-example{font:inherit;text-align:left;color:inherit;cursor:pointer
 
 /* VM review: stable compact cards, accessible floating actions and bounded source lists. */
 #animeGrid .card .alm-card-options{display:block;width:100%;margin-top:8px;white-space:nowrap;min-width:0}
+#animeGrid:is(.view-cards,.view-compact) .card .alm-card-options{margin-top:auto}
 #animeGrid .card .actions.alm-options-menu:not(.alm-options-open){display:none!important}
 #animeGrid .card .actions.alm-options-menu.alm-options-open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px;position:fixed;inset:auto;margin:0!important;padding:10px;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:var(--panel,#151d33);color:var(--text);border:1px solid var(--border,#655ca3);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);z-index:10000}
 html body #animeGrid .card .actions.alm-options-menu.alm-options-open{align-items:stretch;justify-items:stretch}
@@ -522,4 +523,44 @@ html body #memoryPage .memory-page-hero{min-height:120px;padding:16px 24px!impor
   #calendarPage .calendar-day .calendar-event span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #calendarPage .calendar-day .calendar-event:focus-visible span{white-space:normal;overflow-wrap:anywhere}
   #calendarPage .calendar-more{font-size:12px;min-height:25px;padding:3px 6px;margin:0}
+}
+
+/* The episode counter and Options share the bottom of a poster card. */
+#animeGrid:is(.view-cards,.view-compact) .card-body>.episode-stepper{margin-top:auto}
+#animeGrid:is(.view-cards,.view-compact) .card .episode-stepper+.alm-card-options{margin-top:0}
+#animeGrid.view-compact .episode-stepper{
+ display:grid;grid-template-columns:28px minmax(0,1fr) 28px;
+ gap:4px;align-items:center;width:100%;min-width:0
+}
+#animeGrid.view-compact .episode-stepper>span{min-width:0;font-size:12px;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance}
+#animeGrid.view-compact .episode-stepper>button{padding:4px;min-width:0}
+#animeGrid.view-compact .episode-stepper>.episode-finish{grid-column:1/-1;white-space:normal}
+
+/* Keep the list's title, tags, season notes and import warning on the left.
+   Empty rows take no space. The last row holds the two sets of controls. */
+#animeGrid.view-list .card-body{
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto) 1fr auto;
+ align-items:start;row-gap:0
+}
+#animeGrid.view-list .card-body>:is(.title,.tags,.series-card-hint,.series-gap){grid-column:1;min-width:0;margin:0 0 7px}
+#animeGrid.view-list .card-body>.tags{align-items:flex-start;align-content:flex-start}
+#animeGrid.view-list .card-body>.meta{grid-column:2;grid-row:1/-2}
+#animeGrid.view-list .card-body>.episode-stepper{grid-column:1;grid-row:-2;align-self:end;margin:0}
+#animeGrid.view-list .card-body>.alm-card-options{grid-column:2;grid-row:-2;align-self:end}
+@media(max-width:720px){
+ #animeGrid.view-list .card .card-body{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+ #animeGrid.view-list .card-body>.episode-stepper{align-self:stretch}
+}
+
+/* Settings and manual maintenance */
+html body #settingsDialog #autoForm .auto-row{grid-template-columns:minmax(145px,.8fr) minmax(140px,165px) minmax(210px,1.3fr);gap:14px;align-items:center}
+html body #settingsDialog #autoForm .auto-row .alm-select-trigger{display:flex;align-items:center;justify-content:space-between;line-height:1.25;gap:6px;white-space:nowrap;box-sizing:border-box;width:100%;margin:0}
+html body #settingsDialog #autoForm .alm-select-trigger::after{line-height:1;align-self:center;transform:translateY(-2px)}
+#autoForm .alm-task-state{min-width:0;font-variant-numeric:tabular-nums}
+#autoForm .alm-task-state small{white-space:pre-line;font-size:inherit;line-height:1.45}
+#autoForm .alm-task-state button{white-space:normal;margin:0}
+html body #settingsDialog .settings-tab-panel[hidden]{display:none!important}
+@media(max-width:980px){
+ html body #settingsDialog #autoForm .auto-row{grid-template-columns:minmax(0,1fr) minmax(124px,155px)}
+ #autoForm .auto-row>.alm-task-state{grid-column:1/-1}
 }
