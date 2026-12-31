@@ -420,8 +420,27 @@
    }finally{if(current()){submit.disabled=false;input.readOnly=false;}}
   };
  }
- async function auth(mode){const signup=mode==='signup';const dialog=modal(`<form>${signup?signupSteps(1):''}<div class="comm-auth-fields"><h2>${e(t(mode))}</h2>${signup?`${window.ALM_COMMUNITY_CHARTER.fields(D.language())}<p class="comm-help">${e(t('accountNotice'))}</p>${privacy()}`:''}<label>${e(t('email'))}<input type="email" name="email" required autocomplete="email" maxlength="254"></label><label>${e(t('password'))}<input type="password" name="password" required minlength="${signup?12:1}" maxlength="128" autocomplete="${signup?'new-password':'current-password'}"></label>${signup?`<label>${e(t('confirmPassword'))}<input type="password" name="confirm_password" required minlength="12" maxlength="128" autocomplete="new-password"></label><p class="comm-help">${e(t('passwordHint'))}</p>`:''}${signup?window.ALM_COMMUNITY_AGE?.fields(D.language())||'':''}${window.ALM_COMMUNITY_MFA?.authOptions(signup)||''}<button type="button" id="commShowPassword">${e(t('showPassword'))}</button></div><div class="alm-captcha"></div><p class="comm-status" id="commFormStatus" role="status"></p><div class="comm-actions comm-auth-actions"><div class="comm-check-notice" hidden><span role="status"></span><button type="button" class="comm-check-retry">${e(t('retry'))}</button></div><button type="submit" disabled>${e(t(mode))}</button>${signup?`<button type="button" id="commResend" disabled>${e(t('resend'))}</button>`:''}<button type="button" id="commRecovery" disabled>${e(t('recovery'))}</button><button type="button" data-close>${e(t('close'))}</button></div></form>`);const form=dialog.querySelector('form'),button=form.querySelector('[type=submit]'),status=$('commFormStatus');let captcha,cooldown=0,timer;
- $('commShowPassword').onclick=()=>{for(const input of form.querySelectorAll('input[name=password],input[name=confirm_password]'))input.type=input.type==='password'?'text':'password';};
+ function passwordField(name,signup){
+  const confirm=name==='confirm_password',id='comm-'+name;
+  return `<div class="comm-password"><label for="${id}">${e(t(confirm?'confirmPassword':'password'))}</label>
+   <div class="comm-secret"><input id="${id}" type="password" name="${name}" required minlength="${signup?12:1}" maxlength="128" autocomplete="${signup?'new-password':'current-password'}">
+   <button type="button" class="comm-eye" aria-controls="${id}"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="comm-eye-slash" d="M3 3L21 21"/></svg></button></div></div>`;
+ }
+ function setVisible(control,visible){
+  const input=control.previousElementSibling;
+  input.type=visible?'text':'password';
+  control.dataset.visible=String(visible);
+  control.title=t((visible?'conceal':'reveal')+(input.name==='password'?'Secret':'Confirmation'));
+  control.setAttribute('aria-label',control.title);
+ }
+ async function auth(mode){const signup=mode==='signup';const dialog=modal(`<form>${signup?signupSteps(1):''}<div class="comm-auth-fields"><h2>${e(t(mode))}</h2>${signup?`${window.ALM_COMMUNITY_CHARTER.fields(D.language())}<p class="comm-help">${e(t('accountNotice'))}</p>${privacy()}`:''}<label>${e(t('email'))}<input type="email" name="email" required autocomplete="email" maxlength="254"></label>${passwordField('password',signup)}${signup?`${passwordField('confirm_password',true)}<p class="comm-help">${e(t('passwordHint'))}</p>`:''}${signup?window.ALM_COMMUNITY_AGE?.fields(D.language())||'':''}${window.ALM_COMMUNITY_MFA?.authOptions(signup)||''}</div><div class="alm-captcha"></div><p class="comm-status" id="commFormStatus" role="status"></p><div class="comm-actions comm-auth-actions"><div class="comm-check-notice" hidden><span role="status"></span><button type="button" class="comm-check-retry">${e(t('retry'))}</button></div><button type="submit" disabled>${e(t(mode))}</button>${signup?`<button type="button" id="commResend" disabled>${e(t('resend'))}</button>`:''}<button type="button" id="commRecovery" disabled>${e(t('recovery'))}</button><button type="button" data-close>${e(t('close'))}</button></div></form>`);const form=dialog.querySelector('form'),button=form.querySelector('[type=submit]'),status=$('commFormStatus');let captcha,cooldown=0,timer;
+ const maskPasswords=()=>{
+  for(const control of form.querySelectorAll('.comm-eye'))setVisible(control,false);
+ };
+ for(const control of form.querySelectorAll('.comm-eye')){
+  control.onclick=()=>setVisible(control,control.previousElementSibling.type==='password');
+ }
+ maskPasswords();
  const resend=$('commResend'),recovery=$('commRecovery'),box=form.querySelector('.alm-captcha');
  const notice=form.querySelector('.comm-check-notice'),retry=notice.querySelector('button');
  const current=()=>dialog.open&&form.isConnected;
@@ -443,7 +462,7 @@
   }
   controls();
  }
- dialog.onclose=()=>{clearTimeout(delay);clearInterval(timer);captcha?.destroy();form.reset();};
+ dialog.onclose=()=>{clearTimeout(delay);clearInterval(timer);captcha?.destroy();maskPasswords();form.reset();};
  async function loadCheck(){
   if(loading||busy||!current())return;
   loading=true;verification('pending');
@@ -482,6 +501,7 @@
   if(resend)waitToResend();
  }else if(r.mfaRequired){dialog.close();if(await window.ALM_COMMUNITY_MFA.challenge(r.mfa)){await open();if(data.enable_mfa==='on')await window.ALM_COMMUNITY_MFA.settings();}}else{dialog.close();await open();if(data.enable_mfa==='on')await window.ALM_COMMUNITY_MFA?.settings();}}catch(error){status.textContent=window.ALM_COMMUNITY_ERROR(error);window.ALM_COMMUNITY_PLUS?.report(error);}finally{
    if(submitted){
+    maskPasswords();
     for(const input of form.querySelectorAll('input[name=password],input[name=confirm_password]'))input.value='';
     resetCheck();
    }

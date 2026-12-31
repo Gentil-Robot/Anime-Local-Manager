@@ -1,7 +1,7 @@
 {
   "name": "anime-local-manager",
-  "version": "2.3.6",
-  "description": "Anime Local Manager V2.3.6 Bêta stable — bibliothèque anime locale, import protégé, recommandations multi-source, actualités et dictionnaire intégré",
+  "version": "2.3.7",
+  "description": "Anime Local Manager V2.3.7 Bêta stable — bibliothèque anime locale, import protégé, recommandations multi-source, actualités et dictionnaire intégré",
   "main": "main.js",
   "scripts": {
     "start": "node server.js",
@@ -32,16 +32,16 @@
       ".": "5.1.0",
       "undici": "7.30.5"
     },
-    "tar": "8.1.7",
-    "ws": "8.23.2",
+    "tar": "8.2.3",
+    "ws": "8.23.4",
     "node-gyp": {
       "undici": "6.29.2"
     },
     "semver@7": "7.8.6",
     "parse5@7": "8.1.1",
     "plist@3": "5.0.1",
-    "minimatch@9": "11.0.21",
-    "minimatch@10": "11.0.21"
+    "minimatch@9": "11.0.31",
+    "minimatch@10": "11.0.31"
   },
   "homepage": "https://animelocalmanager.com/"
 }

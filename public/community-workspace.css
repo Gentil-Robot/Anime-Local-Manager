@@ -326,3 +326,11 @@ html body #aboutPage .alm-wallpapers .wallpaper-grid{flex:1;grid-template-rows:r
 .comm-auth-fields~.alm-captcha{scroll-margin-block:16px 140px}
 @media(max-width:600px),(max-height:600px){.comm-dialog-scroll .comm-auth-actions{position:static;padding-right:0!important}}
 .comm-dialog .comm-auth-actions button:disabled{opacity:.55;cursor:not-allowed}
+
+.comm-password{display:grid;gap:6px;min-width:0}
+.comm-secret{position:relative;min-width:0}
+.comm-dialog .comm-secret input{display:block;width:100%;min-height:46px;box-sizing:border-box;padding-inline-end:52px}
+.comm-dialog .comm-secret .comm-eye{position:absolute;inset-inline-end:1px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;min-width:0;padding:0;background:transparent;border:0;color:inherit;cursor:pointer}
+.comm-secret .comm-eye:focus-visible{outline:2px solid #b69aff;outline-offset:-4px}
+.comm-secret .comm-eye:hover{color:#c5afff}
+.comm-eye[data-visible="false"] .comm-eye-slash{display:none}

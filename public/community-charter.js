@@ -2,6 +2,7 @@
  'use strict';
  const version='2026-10-18',languages=['fr','en','es','de','ja','pt-BR','zh-CN'];
  const rows=`
+readCharter|Lire la charte|Read the charter|Leer la carta|Charta lesen|規約を読む|Ler a carta|阅读公约
 versionLabel|Version|Version|Versión|Version|バージョン|Versão|版本
 privacyLabel|Politique de confidentialité|Privacy policy|Política de privacidad|Datenschutzerklärung|プライバシーポリシー|Política de privacidade|隐私政策
 title|Charte de bienveillance et conditions d’utilisation|Community charter and terms of use|Carta de convivencia y condiciones de uso|Gemeinschaftsregeln und Nutzungsbedingungen|コミュニティ規約と利用条件|Carta de convivência e termos de uso|社区公约与使用条款
@@ -19,7 +20,9 @@ website|Visiter le site ALM|Visit the ALM website|Visitar el sitio ALM|ALM-Websi
  const copy=Object.fromEntries(languages.map(l=>[l,{}]));for(const row of rows){const [key,...values]=row.split('|');languages.forEach((l,i)=>copy[l][key]=values[i]);}
  const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function contents(language){const c=copy[language]||copy.en;return `<p>${escape(c.intro)}</p><ol>${['kindness','content','account','moderation','service','data'].map(key=>`<li>${escape(c[key])}</li>`).join('')}</ol><p class="comm-help">${escape(c.versionLabel)} ${version} · <a href="/privacy-policy.html?lang=${escape(language)}" target="_blank" rel="noopener noreferrer">${escape(c.privacyLabel)} ↗</a></p>`;}
- function fields(language){const c=copy[language]||copy.en;return `<fieldset class="comm-charter"><legend>${escape(c.title)}</legend><details><summary>${escape(c.title)} · ${version}</summary>${contents(language)}</details><p><a href="/community-charter.html?lang=${escape(language)}" target="_blank" rel="noopener noreferrer">${escape(c.title)} ↗</a></p><label class="comm-check"><input type="checkbox" name="charterAccepted" required><span>${escape(c.accept)}</span></label></fieldset>`;}
+ function fields(language){
+  const web=typeof window==='object'&&window.ALM_COMMUNITY_WEB===true;
+  const c=copy[language]||copy.en;return `<fieldset class="comm-charter"><legend>${escape(c.title)}</legend><details><summary>${escape(web?c.title:c.readCharter)} · ${version}</summary>${contents(language)}</details>${web?`<p><a href="/community-charter.html?lang=${escape(language)}" target="_blank" rel="noopener noreferrer">${escape(c.title)} ↗</a></p>`:''}<label class="comm-check"><input type="checkbox" name="charterAccepted" required><span>${escape(c.accept)}</span></label></fieldset>`;}
  function metadata(input={}){if(input.charterAccepted!==true||input.charterVersion!==version)throw Error('TERMS_REQUIRED');return {alm_charter_accepted:true,alm_charter_version:version};}
  if(typeof window==='object'&&window.document){
   const install=()=>{for(const language of languages){const c=copy[language];for(const [key,value]of Object.entries({charterTitle:c.title,termsRequired:c.required,siteWebsite:c.website})){if(window.ALM_COMMUNITY_COPY?.[language])window.ALM_COMMUNITY_COPY[language][key]=value;if(window.ALM_DESIGN_COPY?.[language])window.ALM_DESIGN_COPY[language][key]=value;}}};install();

@@ -5,6 +5,10 @@
 captchaDomain|Cloudflare n’autorise pas ce site.|Cloudflare has not authorized this site.|Cloudflare no autoriza esta dirección.|Cloudflare lässt diese Adresse nicht zu.|このアドレスは Cloudflare で許可されていません。|Este endereço não é autorizado pela Cloudflare.|Cloudflare 未授权此地址。
 captchaFailed|Vérification anti-robot indisponible. Vérifie ta connexion.|Bot check unavailable. Check your connection.|Verificación no disponible. Revisa tu conexión.|Bot-Prüfung nicht verfügbar. Prüfe deine Verbindung.|認証できません。接続を確認してください。|Verificação indisponível. Confira sua conexão.|验证暂不可用，请检查网络连接。
 captchaExpired|La vérification anti-robot a expiré.|The bot check expired.|La verificación ha caducado.|Die Bot-Prüfung ist abgelaufen.|認証の有効期限が切れました。|A verificação expirou.|验证已过期。
+revealSecret|Afficher le mot de passe|Show password|Mostrar contraseña|Passwort anzeigen|パスワードを表示|Mostrar senha|显示密码
+concealSecret|Masquer le mot de passe|Hide password|Ocultar contraseña|Passwort ausblenden|パスワードを隠す|Ocultar senha|隐藏密码
+revealConfirmation|Afficher le mot de passe de confirmation|Show confirmation password|Mostrar contraseña de confirmación|Bestätigungspasswort anzeigen|確認用パスワードを表示|Mostrar senha de confirmação|显示确认密码
+concealConfirmation|Masquer le mot de passe de confirmation|Hide confirmation password|Ocultar contraseña de confirmación|Bestätigungspasswort ausblenden|確認用パスワードを隠す|Ocultar senha de confirmação|隐藏确认密码
 mailStep|E-mail|Email|Correo|E-Mail|メール|E-mail|邮箱
 welcomeTitle|Bienvenue dans ALM !|Welcome to ALM!|¡Te damos la bienvenida a ALM!|Willkommen bei ALM!|ALM へようこそ！|Boas-vindas ao ALM!|欢迎使用 ALM！
 choosePseudo|Comment souhaites-tu qu’on t’appelle ?|What should we call you?|¿Cómo quieres que te llamemos?|Wie sollen wir dich nennen?|どんな名前で呼びましょうか？|Como quer ser chamado?|我们该怎么称呼你？
